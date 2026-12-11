@@ -9,7 +9,7 @@ export function QuantLabTabletPreview() {
       aria-label="Quant Lab statistical validation and equity analytics preview"
       className="relative w-full select-none"
     >
-      <div className="rounded-xl bg-[#0D0916] border border-[#8755E8]/55 shadow-[0_18px_40px_rgba(10,6,20,0.75)] p-3.5 transform lg:-rotate-1 transition-transform duration-300">
+      <div className="rounded-xl bg-[#0D0916] border border-[#AD78FF]/60 shadow-[0_20px_48px_rgba(135,85,232,0.42)] p-3.5 transform lg:-rotate-1 transition-transform duration-300">
         {/* Top Chrome */}
         <div className="flex items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-[#241638]">
           <div className="flex items-center gap-1.5 shrink-0">
@@ -141,7 +141,7 @@ export function StrategyLabTabletPreview() {
       aria-label="Strategy Lab visual builder and MQL5 validation preview"
       className="relative w-full select-none"
     >
-      <div className="rounded-xl bg-[#0B111E] border border-[#55D8F2]/45 shadow-[0_18px_40px_rgba(6,16,32,0.78)] p-3.5 transform lg:rotate-1 transition-transform duration-300">
+      <div className="rounded-xl bg-[#0B111E] border border-[#55D8F2]/60 shadow-[0_20px_48px_rgba(85,216,242,0.32)] p-3.5 transform lg:rotate-1 transition-transform duration-300">
         {/* Top Chrome */}
         <div className="flex items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-[#1E2A45]">
           <div className="flex items-center gap-1.5 shrink-0">

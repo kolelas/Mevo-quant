@@ -71,6 +71,15 @@ export function ProductDetailPage() {
               )}
 
               <div className="mt-8 flex flex-wrap items-center gap-4">
+                {product.slug === 'strategy-lab' && (
+                  <Link
+                    to="/strategy-lab"
+                    className="inline-flex items-center gap-2 px-6 py-3 text-sm font-medium text-white bg-gradient-to-r from-[#6D28D9] to-[#4F46E5] hover:brightness-110 rounded-lg shadow-[0_0_24px_rgba(135,85,232,0.4)] transition-all whitespace-nowrap"
+                  >
+                    <span>Open Strategy Lab Studio</span>
+                    <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                  </Link>
+                )}
                 <Link
                   to="/register"
                   className="inline-flex items-center gap-2 px-6 py-3 text-sm font-medium text-white bg-[#8755E8] hover:bg-[#AD78FF] rounded-lg transition-colors whitespace-nowrap"

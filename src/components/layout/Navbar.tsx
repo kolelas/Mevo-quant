@@ -61,16 +61,16 @@ export function Navbar() {
   }, []);
 
   const navLinkClass = ({ isActive }: { isActive: boolean }) =>
-    `px-3 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap shrink-0 transition-colors duration-150 ${
+    `px-3.5 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap shrink-0 transition-colors duration-150 ${
       isActive
-        ? 'bg-gradient-to-b from-[#8755E8]/45 to-[#241638] text-white border border-[#AD78FF]/45 shadow-[0_0_16px_rgba(135,85,232,0.35)]'
-        : 'text-[#F5F3F8]/80 hover:text-white hover:bg-[#241638]/70 border border-transparent'
+        ? 'bg-gradient-to-b from-[#8755E8]/65 to-[#3D1E7A]/70 text-white border border-[#AD78FF]/60 shadow-[0_0_20px_rgba(135,85,232,0.5)]'
+        : 'text-[#F5F3F8]/85 hover:text-white hover:bg-[#241638]/75 border border-transparent'
     }`;
 
   return (
-    <header className="sticky top-0 z-50 bg-white/85 backdrop-blur-md">
+    <header className="sticky top-0 z-50 bg-white/90 backdrop-blur-md">
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2.5">
-        <div className="rounded-2xl bg-gradient-to-r from-[#100D18] via-[#1C1230] to-[#100D18] border border-[#352252] shadow-[0_12px_32px_-12px_rgba(16,13,24,0.55)] px-4 sm:px-6 h-14 flex items-center justify-between gap-6">
+        <div className="rounded-2xl bg-gradient-to-r from-[#0B0715] via-[#1B1035] to-[#0B0715] border border-[#6C46C7]/45 shadow-[0_14px_36px_-12px_rgba(32,14,68,0.68)] px-4 sm:px-6 h-14 flex items-center justify-between gap-6">
           {/* Zone 1: Brand Wordmark */}
           <Link
             to="/"
@@ -95,10 +95,10 @@ export function Navbar() {
                 aria-expanded={megaOpen}
                 aria-haspopup="true"
                 onClick={() => setMegaOpen((prev) => !prev)}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap shrink-0 transition-colors duration-150 ${
+                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap shrink-0 transition-colors duration-150 ${
                   megaOpen || location.pathname.startsWith('/products')
-                    ? 'bg-gradient-to-b from-[#8755E8]/45 to-[#241638] text-white border border-[#AD78FF]/45 shadow-[0_0_16px_rgba(135,85,232,0.35)]'
-                    : 'text-[#F5F3F8]/80 hover:text-white hover:bg-[#241638]/70 border border-transparent'
+                    ? 'bg-gradient-to-b from-[#8755E8]/65 to-[#3D1E7A]/70 text-white border border-[#AD78FF]/60 shadow-[0_0_20px_rgba(135,85,232,0.5)]'
+                    : 'text-[#F5F3F8]/85 hover:text-white hover:bg-[#241638]/75 border border-transparent'
                 }`}
               >
                 <span>Products</span>
@@ -125,14 +125,24 @@ export function Navbar() {
                         Modular quantitative research, engineering, and trading automation platforms
                       </p>
                     </div>
-                    <Link
-                      to="/products"
-                      onClick={() => setMegaOpen(false)}
-                      className="inline-flex items-center gap-1.5 text-xs font-medium text-[#55D8F2] hover:text-white transition-colors whitespace-nowrap shrink-0"
-                    >
-                      <span>All Products</span>
-                      <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-                    </Link>
+                    <div className="flex items-center gap-4">
+                      <Link
+                        to="/strategy-lab"
+                        onClick={() => setMegaOpen(false)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#8755E8]/25 border border-[#8755E8] text-xs font-medium text-white hover:bg-[#8755E8] transition-colors whitespace-nowrap shrink-0"
+                      >
+                        <span>Open Strategy Lab Studio</span>
+                        <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                      </Link>
+                      <Link
+                        to="/products"
+                        onClick={() => setMegaOpen(false)}
+                        className="inline-flex items-center gap-1.5 text-xs font-medium text-[#55D8F2] hover:text-white transition-colors whitespace-nowrap shrink-0"
+                      >
+                        <span>All Products</span>
+                        <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                      </Link>
+                    </div>
                   </div>
 
                   <div className="grid grid-cols-2 gap-3">

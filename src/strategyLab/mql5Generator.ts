@@ -1,0 +1,741 @@
+import { computeSpecHash } from './schema';
+import {
+  ConditionExpression,
+  IndicatorDefinitionSpec,
+  LogicGroupNode,
+  OperandRef,
+  StrategySpecification,
+} from './types';
+
+function sanitizeIdentifier(raw: string): string {
+  const cleaned = raw.replace(/[^A-Za-z0-9_]/g, '_');
+  return /^[A-Za-z_]/.test(cleaned) ? cleaned : `id_${cleaned}`;
+}
+
+function toMql5Timeframe(tf: string): string {
+  switch (tf) {
+    case 'M1':
+      return 'PERIOD_M1';
+    case 'M5':
+      return 'PERIOD_M5';
+    case 'M15':
+      return 'PERIOD_M15';
+    case 'M30':
+      return 'PERIOD_M30';
+    case 'H1':
+      return 'PERIOD_H1';
+    case 'H4':
+      return 'PERIOD_H4';
+    case 'D1':
+      return 'PERIOD_D1';
+    case 'W1':
+      return 'PERIOD_W1';
+    default:
+      return '_Period';
+  }
+}
+
+function hexToMql5Color(hex: string): string {
+  const clean = hex.replace('#', '');
+  if (!/^[0-9A-Fa-f]{6}$/.test(clean)) return 'clrMediumPurple';
+  const r = clean.slice(0, 2);
+  const g = clean.slice(2, 4);
+  const b = clean.slice(4, 6);
+  return `C'0x${r},0x${g},0x${b}'`;
+}
+
+function buildIndicatorHandleCall(ind: IndicatorDefinitionSpec): string {
+  const tf = toMql5Timeframe(ind.timeframe);
+  const sym = ind.symbol ? `"${ind.symbol}"` : '_Symbol';
+  const period = Number(ind.params.period ?? 14);
+  const shift = Number(ind.params.shift ?? 0);
+  const applied = String(ind.params.appliedPrice ?? 'PRICE_CLOSE');
+
+  switch (ind.kind) {
+    case 'EMA':
+      return `iMA(${sym}, ${tf}, ${period}, ${shift}, MODE_EMA, ${applied})`;
+    case 'SMA':
+      return `iMA(${sym}, ${tf}, ${period}, ${shift}, MODE_SMA, ${applied})`;
+    case 'WMA':
+      return `iMA(${sym}, ${tf}, ${period}, ${shift}, MODE_LWMA, ${applied})`;
+    case 'ADX':
+      return `iADX(${sym}, ${tf}, ${period})`;
+    case 'Ichimoku':
+      return `iIchimoku(${sym}, ${tf}, ${Number(ind.params.tenkan ?? 9)}, ${Number(ind.params.kijun ?? 26)}, ${Number(ind.params.senkou ?? 52)})`;
+    case 'RSI':
+      return `iRSI(${sym}, ${tf}, ${period}, ${applied})`;
+    case 'CCI':
+      return `iCCI(${sym}, ${tf}, ${period}, ${applied})`;
+    case 'MACD':
+      return `iMACD(${sym}, ${tf}, ${Number(ind.params.fastEma ?? 12)}, ${Number(ind.params.slowEma ?? 26)}, ${Number(ind.params.signalPeriod ?? 9)}, ${applied})`;
+    case 'Stochastic':
+      return `iStochastic(${sym}, ${tf}, ${Number(ind.params.kPeriod ?? 5)}, ${Number(ind.params.dPeriod ?? 3)}, ${Number(ind.params.slowing ?? 3)}, MODE_SMA, STO_LOWHIGH)`;
+    case 'ATR':
+      return `iATR(${sym}, ${tf}, ${period})`;
+    case 'BollingerBands':
+      return `iBands(${sym}, ${tf}, ${period}, ${shift}, ${Number(ind.params.deviation ?? 2.0)}, ${applied})`;
+    default:
+      return `INVALID_HANDLE /* ${ind.kind} computed via series/price helper */`;
+  }
+}
+
+function usesHandle(ind: IndicatorDefinitionSpec): boolean {
+  return !['VWAP', 'TickVolume', 'SupportResistance', 'PivotLevels', 'Fibonacci', 'PriceAction'].includes(ind.kind);
+}
+
+function operandExpr(
+  op: OperandRef | undefined,
+  shiftOverride?: number,
+  indicatorIdMap?: Map<string, IndicatorDefinitionSpec>
+): string {
+  if (!op) return '0.0';
+  const shift = shiftOverride ?? op.shift ?? 1;
+  if (op.kind === 'constant') {
+    return Number(op.constantValue ?? 0).toFixed(4).replace(/\.?0+$/, (m) => (m.startsWith('.') ? '.0' : m));
+  }
+  if (op.kind === 'price') {
+    switch (op.priceField) {
+      case 'OPEN':
+        return `iOpen(_Symbol, _Period, ${shift})`;
+      case 'HIGH':
+        return `iHigh(_Symbol, _Period, ${shift})`;
+      case 'LOW':
+        return `iLow(_Symbol, _Period, ${shift})`;
+      default:
+        return `iClose(_Symbol, _Period, ${shift})`;
+    }
+  }
+  if (op.kind === 'input' && op.inputName) {
+    return sanitizeIdentifier(op.inputName);
+  }
+  if (op.kind === 'indicator' && op.indicatorId) {
+    const varBase = sanitizeIdentifier(op.indicatorId);
+    const ind = indicatorIdMap?.get(op.indicatorId);
+    if (ind && !usesHandle(ind)) {
+      return `Compute_${varBase}(${shift})`;
+    }
+    const bufSuffix = op.buffer === 'Signal' || op.buffer === 'PlusDI' ? 'Buf1' : 'Buf0';
+    return `${varBase}_${bufSuffix}[${shift}]`;
+  }
+  return '0.0';
+}
+
+function compileConditionExpr(
+  node: LogicGroupNode | ConditionExpression,
+  indicatorIdMap: Map<string, IndicatorDefinitionSpec>
+): string {
+  if (node.nodeType === 'group') {
+    if (node.children.length === 0) return 'true';
+    const compiled = node.children.map((c) => `(${compileConditionExpr(c, indicatorIdMap)})`);
+    if (node.operator === 'NOT') {
+      return `!(${compiled[0]})`;
+    }
+    const joiner = node.operator === 'OR' ? ' || ' : ' && ';
+    return compiled.join(joiner);
+  }
+
+  const l1 = operandExpr(node.left, 1, indicatorIdMap);
+  const r1 = operandExpr(node.right, 1, indicatorIdMap);
+  const l2 = operandExpr(node.left, 2, indicatorIdMap);
+  const r2 = operandExpr(node.right, 2, indicatorIdMap);
+
+  switch (node.operator) {
+    case 'GT':
+      return `(${l1} > ${r1})`;
+    case 'LT':
+      return `(${l1} < ${r1})`;
+    case 'EQ':
+      return `(MathAbs(${l1} - ${r1}) <= _Point * 2.0)`;
+    case 'CROSS_ABOVE':
+      return `(${l1} > ${r1} && ${l2} <= ${r2})`;
+    case 'CROSS_BELOW':
+      return `(${l1} < ${r1} && ${l2} >= ${r2})`;
+    case 'RISING':
+      return `(${l1} > ${l2})`;
+    case 'FALLING':
+      return `(${l1} < ${l2})`;
+    case 'BETWEEN': {
+      const upper = operandExpr(node.upperBound, 1, indicatorIdMap);
+      return `(${l1} >= ${r1} && ${l1} <= ${upper})`;
+    }
+    case 'VALUE_COMPARE':
+      return `(MathAbs(${l1} - ${r1}) > 0.0)`;
+    default:
+      return `(${l1} > ${r1})`;
+  }
+}
+
+export function generateIndicatorMql5(spec: StrategySpecification): string {
+  const specHash = computeSpecHash(spec);
+  const ib = spec.indicatorBuilder;
+  const buffers = ib.buffers.length
+    ? ib.buffers
+    : [{ index: 0, name: 'MainBuffer', plotType: 'LINE' as const, colorHex: '#8755E8', lineWidth: 2, style: 'SOLID' as const }];
+
+  const lines: string[] = [
+    `//+------------------------------------------------------------------+`,
+    `//| ${spec.name} (Custom Indicator)                                  |`,
+    `//| Generated by MEVO Strategy Lab                                   |`,
+    `//| MEVO_SPEC_HASH: ${specHash}                                      |`,
+    `//+------------------------------------------------------------------+`,
+    `#property copyright "2026 mevoAi"`,
+    `#property link      "https://mevoquant.io"`,
+    `#property version   "1.00"`,
+    ib.separateWindow ? `#property indicator_separate_window` : `#property indicator_chart_window`,
+    `#property indicator_buffers ${buffers.length}`,
+    `#property indicator_plots   ${buffers.length}`,
+    ``,
+  ];
+
+  buffers.forEach((buf, idx) => {
+    const plotNum = idx + 1;
+    const drawType =
+      buf.plotType === 'HISTOGRAM' ? 'DRAW_HISTOGRAM' : buf.plotType === 'ARROW' ? 'DRAW_ARROW' : 'DRAW_LINE';
+    const lineStyle =
+      buf.style === 'DASH' ? 'STYLE_DASH' : buf.style === 'DOT' ? 'STYLE_DOT' : 'STYLE_SOLID';
+    lines.push(`#property indicator_label${plotNum}  "${buf.name}"`);
+    lines.push(`#property indicator_type${plotNum}   ${drawType}`);
+    lines.push(`#property indicator_color${plotNum}  ${hexToMql5Color(buf.colorHex)}`);
+    lines.push(`#property indicator_style${plotNum}  ${lineStyle}`);
+    lines.push(`#property indicator_width${plotNum}  ${Math.max(1, Math.min(5, buf.lineWidth))}`);
+    lines.push(``);
+  });
+
+  lines.push(`//--- Input Parameters`);
+  for (const param of spec.inputParameters) {
+    const mqlType =
+      param.type === 'int'
+        ? 'int'
+        : param.type === 'double'
+          ? 'double'
+          : param.type === 'bool'
+            ? 'bool'
+            : param.type === 'timeframe'
+              ? 'ENUM_TIMEFRAMES'
+              : 'string';
+    const valStr =
+      param.type === 'string'
+        ? `"${String(param.value)}"`
+        : param.type === 'timeframe'
+          ? toMql5Timeframe(String(param.value))
+          : String(param.value);
+    lines.push(`input ${mqlType} ${sanitizeIdentifier(param.name)} = ${valStr}; // ${param.label}`);
+  }
+  lines.push(`input bool InpEnableAlerts = ${ib.alerts.enabled ? 'true' : 'false'};`);
+  lines.push(``);
+
+  lines.push(`//--- Indicator Buffers`);
+  buffers.forEach((buf, idx) => {
+    lines.push(`double ExtBuffer${idx}[]; // ${buf.name}`);
+  });
+  lines.push(`int ExtBaseHandle = INVALID_HANDLE;`);
+  if (ib.mtfEnabled) {
+    lines.push(`int ExtMtfHandle = INVALID_HANDLE;`);
+  }
+  lines.push(`datetime ExtLastAlertBar = 0;`);
+  lines.push(``);
+
+  const primaryInd = spec.indicators[0] ?? {
+    id: 'base',
+    kind: ib.baseSourceKind,
+    label: ib.baseSourceKind,
+    timeframe: 'CURRENT' as const,
+    params: { period: 14, appliedPrice: 'PRICE_CLOSE' },
+    outputBuffers: ['Main'],
+  };
+
+  lines.push(`int OnInit()`);
+  lines.push(`{`);
+  buffers.forEach((buf, idx) => {
+    lines.push(`   SetIndexBuffer(${idx}, ExtBuffer${idx}, INDICATOR_DATA);`);
+    lines.push(`   PlotIndexSetString(${idx}, PLOT_LABEL, "${buf.name}");`);
+    if (buf.plotType === 'ARROW') {
+      lines.push(`   PlotIndexSetInteger(${idx}, PLOT_ARROW, 159);`);
+    }
+  });
+  lines.push(`   IndicatorSetString(INDICATOR_SHORTNAME, "${spec.name}");`);
+  lines.push(`   ExtBaseHandle = ${buildIndicatorHandleCall({ ...primaryInd, timeframe: 'CURRENT' })};`);
+  lines.push(`   if(ExtBaseHandle == INVALID_HANDLE) return(INIT_FAILED);`);
+  if (ib.mtfEnabled) {
+    lines.push(`   ExtMtfHandle = ${buildIndicatorHandleCall({ ...primaryInd, timeframe: ib.mtfTimeframe })};`);
+    lines.push(`   if(ExtMtfHandle == INVALID_HANDLE) return(INIT_FAILED);`);
+  }
+  lines.push(`   return(INIT_SUCCEEDED);`);
+  lines.push(`}`);
+  lines.push(``);
+
+  lines.push(`void OnDeinit(const int reason)`);
+  lines.push(`{`);
+  lines.push(`   if(ExtBaseHandle != INVALID_HANDLE) IndicatorRelease(ExtBaseHandle);`);
+  if (ib.mtfEnabled) {
+    lines.push(`   if(ExtMtfHandle != INVALID_HANDLE) IndicatorRelease(ExtMtfHandle);`);
+  }
+  lines.push(`}`);
+  lines.push(``);
+
+  lines.push(`int OnCalculate(const int rates_total,`);
+  lines.push(`                const int prev_calculated,`);
+  lines.push(`                const datetime &time[],`);
+  lines.push(`                const double &open[],`);
+  lines.push(`                const double &high[],`);
+  lines.push(`                const double &low[],`);
+  lines.push(`                const double &close[],`);
+  lines.push(`                const long &tick_volume[],`);
+  lines.push(`                const long &volume[],`);
+  lines.push(`                const int &spread[])`);
+  lines.push(`{`);
+  lines.push(`   if(rates_total < 20) return(0);`);
+  lines.push(`   int toCopy = rates_total;`);
+  lines.push(`   double baseSeries[];`);
+  lines.push(`   if(CopyBuffer(ExtBaseHandle, 0, 0, toCopy, baseSeries) <= 0) return(0);`);
+  lines.push(``);
+  lines.push(`   int start = (prev_calculated > 1) ? prev_calculated - 1 : 1;`);
+  lines.push(`   for(int i = start; i < rates_total; i++)`);
+  lines.push(`   {`);
+  lines.push(`      double RsiValue = baseSeries[i];`);
+  lines.push(`      double FastValue = close[i];`);
+  lines.push(`      double SlowValue = (i > 0) ? close[i - 1] : close[i];`);
+  lines.push(`      double iRSI_Val = baseSeries[i];`);
+  lines.push(`      // Formula definition: ${ib.formulaExpression}`);
+  lines.push(`      double computed = ${ib.formulaExpression.trim() || 'baseSeries[i]'};`);
+  lines.push(`      ExtBuffer0[i] = computed;`);
+  if (buffers.length > 1) {
+    for (let b = 1; b < buffers.length; b += 1) {
+      lines.push(`      ExtBuffer${b}[i] = (i > 1) ? (ExtBuffer0[i] + ExtBuffer0[i - 1]) * 0.5 : computed;`);
+    }
+  }
+  lines.push(`   }`);
+  lines.push(``);
+
+  if (ib.alerts.enabled) {
+    lines.push(`   if(InpEnableAlerts && rates_total > 3 && time[rates_total - 1] != ExtLastAlertBar)`);
+    lines.push(`   {`);
+    lines.push(`      double curr = ExtBuffer0[rates_total - 2];`);
+    lines.push(`      double prev = ExtBuffer0[rates_total - 3];`);
+    const thr = Number(ib.alerts.thresholdValue ?? 0);
+    const alertCond =
+      ib.alerts.triggerCondition === 'THRESHOLD_BELOW'
+        ? `curr < ${thr} && prev >= ${thr}`
+        : `curr > ${thr} && prev <= ${thr}`;
+    lines.push(`      if(${alertCond})`);
+    lines.push(`      {`);
+    lines.push(`         Alert("${spec.name}: ${ib.alerts.message}");`);
+    lines.push(`         ExtLastAlertBar = time[rates_total - 1];`);
+    lines.push(`      }`);
+    lines.push(`   }`);
+  }
+  lines.push(`   return(rates_total);`);
+  lines.push(`}`);
+  lines.push(``);
+
+  return lines.join('\n');
+}
+
+export function generateEaOrStrategyMql5(spec: StrategySpecification): string {
+  const specHash = computeSpecHash(spec);
+  const ea = spec.eaConfig;
+  const pm = ea.positionManagement;
+  const rm = ea.riskManagement;
+  const flt = ea.filters;
+  const indicatorMap = new Map(spec.indicators.map((ind) => [ind.id, ind]));
+  const handleIndicators = spec.indicators.filter(usesHandle);
+  const helperIndicators = spec.indicators.filter((i) => !usesHandle(i));
+
+  const buyConditionCode =
+    spec.direction !== 'SHORT_ONLY' && spec.buyEntryRules.children.length > 0
+      ? compileConditionExpr(spec.buyEntryRules, indicatorMap)
+      : 'false';
+  const sellConditionCode =
+    spec.direction !== 'LONG_ONLY' && spec.sellEntryRules.children.length > 0
+      ? compileConditionExpr(spec.sellEntryRules, indicatorMap)
+      : 'false';
+  const confirmConditionCode =
+    ea.requireEntryConfirmation && spec.confirmationRules.children.length > 0
+      ? compileConditionExpr(spec.confirmationRules, indicatorMap)
+      : 'true';
+  const exitConditionCode =
+    spec.exitRules.children.length > 0
+      ? compileConditionExpr(spec.exitRules, indicatorMap)
+      : 'false';
+
+  const lines: string[] = [
+    `//+------------------------------------------------------------------+`,
+    `//| ${spec.name} (${spec.projectType.toUpperCase()})`,
+    `//| Generated by MEVO Strategy Lab from shared Strategy Specification`,
+    `//| MEVO_SPEC_HASH: ${specHash}`,
+    `//+------------------------------------------------------------------+`,
+    `#property copyright "2026 mevoAi"`,
+    `#property link      "https://mevoquant.io"`,
+    `#property version   "1.00"`,
+    ``,
+    `#include <Trade\\Trade.mqh>`,
+    `CTrade trade;`,
+    ``,
+    `//--- Strategy Input Parameters`,
+    `input ulong  InpMagicNumber         = ${ea.magicNumber};`,
+    `input string InpTradeComment        = "${ea.comment}";`,
+    `input int    InpSlippagePoints      = ${spec.executionConstraints.slippagePoints};`,
+    `input double InpFixedLots           = ${rm.fixedLots};`,
+    `input double InpRiskPercent         = ${rm.riskPercentPerTrade};`,
+    `input double InpMaxExposureLots     = ${rm.maxTotalExposureLots};`,
+    `input double InpMaxDailyLossPct     = ${rm.maxDailyLossPercent};`,
+    `input double InpMaxDrawdownPct      = ${rm.maxOverallDrawdownPercent};`,
+    `input int    InpMaxOpenPositions    = ${pm.maxOpenPositions};`,
+    `input double InpStopLossValue       = ${pm.stopLossValue}; // Mode: ${pm.stopLossMode}`,
+    `input double InpTakeProfitValue     = ${pm.takeProfitValue}; // Mode: ${pm.takeProfitMode}`,
+    `input bool   InpBarCloseOnly        = ${spec.executionConstraints.barCloseOnly ? 'true' : 'false'};`,
+    `input bool   InpUseSessionFilter    = ${flt.sessionEnabled ? 'true' : 'false'};`,
+    `input int    InpSessionStartUtc     = ${flt.sessionStartHourUtc};`,
+    `input int    InpSessionEndUtc       = ${flt.sessionEndHourUtc};`,
+    `input int    InpMaxSpreadPoints     = ${flt.maxSpreadPoints};`,
+  ];
+
+  for (const param of spec.inputParameters) {
+    const mqlType =
+      param.type === 'int'
+        ? 'int'
+        : param.type === 'double'
+          ? 'double'
+          : param.type === 'bool'
+            ? 'bool'
+            : param.type === 'timeframe'
+              ? 'ENUM_TIMEFRAMES'
+              : 'string';
+    const valStr =
+      param.type === 'string'
+        ? `"${String(param.value)}"`
+        : param.type === 'timeframe'
+          ? toMql5Timeframe(String(param.value))
+          : String(param.value);
+    lines.push(`input ${mqlType} ${sanitizeIdentifier(param.name)} = ${valStr}; // ${param.label}`);
+  }
+
+  lines.push(``);
+  lines.push(`//--- Indicator Handles & Series Buffers`);
+  for (const ind of handleIndicators) {
+    const varName = sanitizeIdentifier(ind.id);
+    lines.push(`int    h_${varName} = INVALID_HANDLE; // ${ind.label}`);
+    lines.push(`double ${varName}_Buf0[];`);
+    if (ind.outputBuffers.length > 1) {
+      lines.push(`double ${varName}_Buf1[];`);
+    }
+  }
+  if (flt.trendFilterEnabled) {
+    lines.push(`int    h_TrendFilter = INVALID_HANDLE;`);
+    lines.push(`double TrendFilter_Buf0[];`);
+  }
+  if (flt.volatilityFilterEnabled || pm.stopLossMode === 'ATR_MULTIPLE' || pm.takeProfitMode === 'ATR_MULTIPLE') {
+    lines.push(`int    h_ExecAtr = INVALID_HANDLE;`);
+    lines.push(`double ExecAtr_Buf0[];`);
+  }
+  lines.push(`datetime ExtLastBarTime = 0;`);
+  lines.push(`double   ExtPeakEquity  = 0.0;`);
+  lines.push(`double   ExtDayStartBalance = 0.0;`);
+  lines.push(`int      ExtCurrentDayOfYear = -1;`);
+  lines.push(``);
+
+  for (const ind of helperIndicators) {
+    const fn = `Compute_${sanitizeIdentifier(ind.id)}`;
+    lines.push(`double ${fn}(const int shift)`);
+    lines.push(`{`);
+    if (ind.kind === 'TickVolume') {
+      lines.push(`   long vol0 = iVolume(_Symbol, _Period, shift);`);
+      lines.push(`   long vol1 = iVolume(_Symbol, _Period, shift + 1);`);
+      lines.push(`   return (vol1 > 0) ? ((double)vol0 / (double)vol1) : 1.0;`);
+    } else if (ind.kind === 'PivotLevels') {
+      lines.push(`   double h = iHigh(_Symbol, PERIOD_D1, 1);`);
+      lines.push(`   double l = iLow(_Symbol, PERIOD_D1, 1);`);
+      lines.push(`   double c = iClose(_Symbol, PERIOD_D1, 1);`);
+      lines.push(`   return (h + l + c) / 3.0;`);
+    } else {
+      lines.push(`   return iClose(_Symbol, _Period, shift);`);
+    }
+    lines.push(`}`);
+    lines.push(``);
+  }
+
+  lines.push(`int OnInit()`);
+  lines.push(`{`);
+  lines.push(`   trade.SetExpertMagicNumber(InpMagicNumber);`);
+  lines.push(`   trade.SetDeviationInPoints(InpSlippagePoints);`);
+  lines.push(`   ExtPeakEquity = AccountInfoDouble(ACCOUNT_EQUITY);`);
+  lines.push(`   ExtDayStartBalance = AccountInfoDouble(ACCOUNT_BALANCE);`);
+  for (const ind of handleIndicators) {
+    const varName = sanitizeIdentifier(ind.id);
+    lines.push(`   h_${varName} = ${buildIndicatorHandleCall(ind)};`);
+    lines.push(`   if(h_${varName} == INVALID_HANDLE) { Print("Failed to create handle for ${ind.label}"); return(INIT_FAILED); }`);
+    lines.push(`   ArraySetAsSeries(${varName}_Buf0, true);`);
+    if (ind.outputBuffers.length > 1) {
+      lines.push(`   ArraySetAsSeries(${varName}_Buf1, true);`);
+    }
+  }
+  if (flt.trendFilterEnabled) {
+    lines.push(`   h_TrendFilter = iMA(_Symbol, ${flt.multiTimeframeEnabled ? toMql5Timeframe(flt.higherTimeframe) : '_Period'}, ${flt.trendFilterPeriod}, 0, MODE_EMA, PRICE_CLOSE);`);
+    lines.push(`   if(h_TrendFilter == INVALID_HANDLE) return(INIT_FAILED);`);
+    lines.push(`   ArraySetAsSeries(TrendFilter_Buf0, true);`);
+  }
+  if (flt.volatilityFilterEnabled || pm.stopLossMode === 'ATR_MULTIPLE' || pm.takeProfitMode === 'ATR_MULTIPLE') {
+    lines.push(`   h_ExecAtr = iATR(_Symbol, _Period, 14);`);
+    lines.push(`   if(h_ExecAtr == INVALID_HANDLE) return(INIT_FAILED);`);
+    lines.push(`   ArraySetAsSeries(ExecAtr_Buf0, true);`);
+  }
+  lines.push(`   return(INIT_SUCCEEDED);`);
+  lines.push(`}`);
+  lines.push(``);
+
+  lines.push(`void OnDeinit(const int reason)`);
+  lines.push(`{`);
+  for (const ind of handleIndicators) {
+    const varName = sanitizeIdentifier(ind.id);
+    lines.push(`   if(h_${varName} != INVALID_HANDLE) IndicatorRelease(h_${varName});`);
+  }
+  if (flt.trendFilterEnabled) {
+    lines.push(`   if(h_TrendFilter != INVALID_HANDLE) IndicatorRelease(h_TrendFilter);`);
+  }
+  if (flt.volatilityFilterEnabled || pm.stopLossMode === 'ATR_MULTIPLE' || pm.takeProfitMode === 'ATR_MULTIPLE') {
+    lines.push(`   if(h_ExecAtr != INVALID_HANDLE) IndicatorRelease(h_ExecAtr);`);
+  }
+  lines.push(`}`);
+  lines.push(``);
+
+  lines.push(`double NormalizeVolume(const double rawLots)`);
+  lines.push(`{`);
+  lines.push(`   double minVol  = SymbolInfoDouble(_Symbol, SYMBOL_VOLUME_MIN);`);
+  lines.push(`   double maxVol  = SymbolInfoDouble(_Symbol, SYMBOL_VOLUME_MAX);`);
+  lines.push(`   double stepVol = SymbolInfoDouble(_Symbol, SYMBOL_VOLUME_STEP);`);
+  lines.push(`   if(stepVol <= 0.0) stepVol = 0.01;`);
+  lines.push(`   double stepped = MathFloor(rawLots / stepVol) * stepVol;`);
+  lines.push(`   stepped = MathMax(minVol, MathMin(maxVol, stepped));`);
+  lines.push(`   return NormalizeDouble(stepped, 2);`);
+  lines.push(`}`);
+  lines.push(``);
+
+  lines.push(`double CalculatePositionLots(const double slDistancePoints)`);
+  lines.push(`{`);
+  if (rm.sizingMode === 'FIXED_LOTS') {
+    lines.push(`   return NormalizeVolume(InpFixedLots);`);
+  } else if (rm.sizingMode === 'EQUITY_RATIO') {
+    lines.push(`   double eq = AccountInfoDouble(ACCOUNT_EQUITY);`);
+    lines.push(`   double raw = (eq / ${Math.max(100, rm.equityPerLotUnit).toFixed(1)}) * 0.1;`);
+    lines.push(`   return NormalizeVolume(raw);`);
+  } else {
+    lines.push(`   double equity = AccountInfoDouble(ACCOUNT_EQUITY);`);
+    lines.push(`   double riskMoney = equity * (InpRiskPercent / 100.0);`);
+    lines.push(`   double tickVal = SymbolInfoDouble(_Symbol, SYMBOL_TRADE_TICK_VALUE);`);
+    lines.push(`   double tickSize = SymbolInfoDouble(_Symbol, SYMBOL_TRADE_TICK_SIZE);`);
+    lines.push(`   if(slDistancePoints <= 0.0 || tickVal <= 0.0 || tickSize <= 0.0) return NormalizeVolume(InpFixedLots);`);
+    lines.push(`   double pointCostPerLot = (tickVal / tickSize) * _Point;`);
+    lines.push(`   double raw = riskMoney / (slDistancePoints * pointCostPerLot);`);
+    lines.push(`   return NormalizeVolume(raw);`);
+  }
+  lines.push(`}`);
+  lines.push(``);
+
+  lines.push(`bool CheckStopsLevel(const double entryPrice, double &slPrice, double &tpPrice, const bool isBuy)`);
+  lines.push(`{`);
+  lines.push(`   long stopsLevel = SymbolInfoInteger(_Symbol, SYMBOL_TRADE_STOPS_LEVEL);`);
+  lines.push(`   double minDist = (double)stopsLevel * _Point;`);
+  lines.push(`   if(slPrice > 0.0 && MathAbs(entryPrice - slPrice) < minDist)`);
+  lines.push(`      slPrice = isBuy ? (entryPrice - minDist) : (entryPrice + minDist);`);
+  lines.push(`   if(tpPrice > 0.0 && MathAbs(tpPrice - entryPrice) < minDist)`);
+  lines.push(`      tpPrice = isBuy ? (entryPrice + minDist) : (entryPrice - minDist);`);
+  lines.push(`   slPrice = (slPrice > 0.0) ? NormalizeDouble(slPrice, _Digits) : 0.0;`);
+  lines.push(`   tpPrice = (tpPrice > 0.0) ? NormalizeDouble(tpPrice, _Digits) : 0.0;`);
+  lines.push(`   return true;`);
+  lines.push(`}`);
+  lines.push(``);
+
+  lines.push(`void CountStrategyPositions(int &countOut, double &lotsOut)`);
+  lines.push(`{`);
+  lines.push(`   countOut = 0; lotsOut = 0.0;`);
+  lines.push(`   for(int i = PositionsTotal() - 1; i >= 0; i--)`);
+  lines.push(`   {`);
+  lines.push(`      ulong ticket = PositionGetTicket(i);`);
+  lines.push(`      if(!PositionSelectByTicket(ticket)) continue;`);
+  lines.push(`      if(PositionGetString(POSITION_SYMBOL) == _Symbol && PositionGetInteger(POSITION_MAGIC) == (long)InpMagicNumber)`);
+  lines.push(`      {`);
+  lines.push(`         countOut++;`);
+  lines.push(`         lotsOut += PositionGetDouble(POSITION_VOLUME);`);
+  lines.push(`      }`);
+  lines.push(`   }`);
+  lines.push(`}`);
+  lines.push(``);
+
+  lines.push(`void CloseAllStrategyPositions()`);
+  lines.push(`{`);
+  lines.push(`   for(int i = PositionsTotal() - 1; i >= 0; i--)`);
+  lines.push(`   {`);
+  lines.push(`      ulong ticket = PositionGetTicket(i);`);
+  lines.push(`      if(!PositionSelectByTicket(ticket)) continue;`);
+  lines.push(`      if(PositionGetString(POSITION_SYMBOL) == _Symbol && PositionGetInteger(POSITION_MAGIC) == (long)InpMagicNumber)`);
+  lines.push(`         trade.PositionClose(ticket);`);
+  lines.push(`   }`);
+  lines.push(`}`);
+  lines.push(``);
+
+  lines.push(`void ManageOpenPositions()`);
+  lines.push(`{`);
+  lines.push(`   double pipPoint = (_Digits == 3 || _Digits == 5) ? (_Point * 10.0) : _Point;`);
+  lines.push(`   for(int i = PositionsTotal() - 1; i >= 0; i--)`);
+  lines.push(`   {`);
+  lines.push(`      ulong ticket = PositionGetTicket(i);`);
+  lines.push(`      if(!PositionSelectByTicket(ticket)) continue;`);
+  lines.push(`      if(PositionGetString(POSITION_SYMBOL) != _Symbol || PositionGetInteger(POSITION_MAGIC) != (long)InpMagicNumber) continue;`);
+  lines.push(`      long posType = PositionGetInteger(POSITION_TYPE);`);
+  lines.push(`      double openPrice = PositionGetDouble(POSITION_PRICE_OPEN);`);
+  lines.push(`      double curSl = PositionGetDouble(POSITION_SL);`);
+  lines.push(`      double curTp = PositionGetDouble(POSITION_TP);`);
+  lines.push(`      double curPrice = (posType == POSITION_TYPE_BUY) ? SymbolInfoDouble(_Symbol, SYMBOL_BID) : SymbolInfoDouble(_Symbol, SYMBOL_ASK);`);
+  if (pm.breakEvenEnabled) {
+    lines.push(`      // Break-Even Protection (${pm.breakEvenTriggerPips} pips -> +${pm.breakEvenOffsetPips} pips)`);
+    lines.push(`      double beTrigger = ${pm.breakEvenTriggerPips}.0 * pipPoint;`);
+    lines.push(`      double beOffset  = ${pm.breakEvenOffsetPips}.0 * pipPoint;`);
+    lines.push(`      if(posType == POSITION_TYPE_BUY && (curPrice - openPrice) >= beTrigger && (curSl < openPrice || curSl == 0.0))`);
+    lines.push(`         trade.PositionModify(ticket, NormalizeDouble(openPrice + beOffset, _Digits), curTp);`);
+    lines.push(`      if(posType == POSITION_TYPE_SELL && (openPrice - curPrice) >= beTrigger && (curSl > openPrice || curSl == 0.0))`);
+    lines.push(`         trade.PositionModify(ticket, NormalizeDouble(openPrice - beOffset, _Digits), curTp);`);
+  }
+  if (pm.trailingStopEnabled) {
+    lines.push(`      // Trailing Stop (${pm.trailingStartPips} pips start, ${pm.trailingStepPips} pips step)`);
+    lines.push(`      double trailStart = ${pm.trailingStartPips}.0 * pipPoint;`);
+    lines.push(`      double trailStep  = ${pm.trailingStepPips}.0 * pipPoint;`);
+    lines.push(`      if(posType == POSITION_TYPE_BUY && (curPrice - openPrice) >= trailStart && (curPrice - trailStart) > curSl + trailStep)`);
+    lines.push(`         trade.PositionModify(ticket, NormalizeDouble(curPrice - trailStart, _Digits), curTp);`);
+    lines.push(`      if(posType == POSITION_TYPE_SELL && (openPrice - curPrice) >= trailStart && (curSl == 0.0 || (curPrice + trailStart) < curSl - trailStep))`);
+    lines.push(`         trade.PositionModify(ticket, NormalizeDouble(curPrice + trailStart, _Digits), curTp);`);
+  }
+  if (pm.partialCloseEnabled) {
+    lines.push(`      // Partial Profit Take (${pm.partialClosePercent}% at ${pm.partialCloseTriggerPips} pips)`);
+    lines.push(`      double pcTrigger = ${pm.partialCloseTriggerPips}.0 * pipPoint;`);
+    lines.push(`      double curVol = PositionGetDouble(POSITION_VOLUME);`);
+    lines.push(`      if(curVol > SymbolInfoDouble(_Symbol, SYMBOL_VOLUME_MIN) * 1.5)`);
+    lines.push(`      {`);
+    lines.push(`         double profitDist = (posType == POSITION_TYPE_BUY) ? (curPrice - openPrice) : (openPrice - curPrice);`);
+    lines.push(`         if(profitDist >= pcTrigger) trade.PositionClosePartial(ticket, NormalizeVolume(curVol * (${pm.partialClosePercent}.0 / 100.0)));`);
+    lines.push(`      }`);
+  }
+  lines.push(`   }`);
+  lines.push(`}`);
+  lines.push(``);
+
+  lines.push(`bool PassesExecutionFilters()`);
+  lines.push(`{`);
+  lines.push(`   MqlDateTime dt;`);
+  lines.push(`   TimeToStruct(TimeGMT(), dt);`);
+  lines.push(`   if(dt.day_of_year != ExtCurrentDayOfYear) { ExtCurrentDayOfYear = dt.day_of_year; ExtDayStartBalance = AccountInfoDouble(ACCOUNT_BALANCE); }`);
+  lines.push(`   double eq = AccountInfoDouble(ACCOUNT_EQUITY);`);
+  lines.push(`   if(eq > ExtPeakEquity) ExtPeakEquity = eq;`);
+  lines.push(`   if(ExtDayStartBalance > 0.0 && ((ExtDayStartBalance - eq) / ExtDayStartBalance) * 100.0 >= InpMaxDailyLossPct) return false;`);
+  lines.push(`   if(ExtPeakEquity > 0.0 && ((ExtPeakEquity - eq) / ExtPeakEquity) * 100.0 >= InpMaxDrawdownPct) return false;`);
+  lines.push(`   if(InpUseSessionFilter && (dt.hour < InpSessionStartUtc || dt.hour >= InpSessionEndUtc)) return false;`);
+  lines.push(`   if(SymbolInfoInteger(_Symbol, SYMBOL_SPREAD) > InpMaxSpreadPoints) return false;`);
+  if (flt.volatilityFilterEnabled) {
+    lines.push(`   if(CopyBuffer(h_ExecAtr, 0, 0, 3, ExecAtr_Buf0) < 3) return false;`);
+    lines.push(`   if(ExecAtr_Buf0[1] < ${flt.minAtrValue} || ExecAtr_Buf0[1] > ${flt.maxAtrValue}) return false;`);
+  }
+  if (flt.newsFilterEnabled) {
+    lines.push(`   // News Blackout Window hook (${flt.newsWindowMinutesBefore}m before / ${flt.newsWindowMinutesAfter}m after)`);
+  }
+  lines.push(`   return true;`);
+  lines.push(`}`);
+  lines.push(``);
+
+  lines.push(`void OnTick()`);
+  lines.push(`{`);
+  lines.push(`   ManageOpenPositions();`);
+  lines.push(``);
+  lines.push(`   datetime barTime = iTime(_Symbol, _Period, 0);`);
+  lines.push(`   if(InpBarCloseOnly)`);
+  lines.push(`   {`);
+  lines.push(`      if(barTime == ExtLastBarTime) return;`);
+  lines.push(`      ExtLastBarTime = barTime;`);
+  lines.push(`   }`);
+  lines.push(``);
+
+  for (const ind of handleIndicators) {
+    const varName = sanitizeIdentifier(ind.id);
+    lines.push(`   if(CopyBuffer(h_${varName}, 0, 0, 4, ${varName}_Buf0) < 4) return;`);
+    if (ind.outputBuffers.length > 1) {
+      lines.push(`   if(CopyBuffer(h_${varName}, 1, 0, 4, ${varName}_Buf1) < 4) return;`);
+    }
+  }
+  if (flt.trendFilterEnabled) {
+    lines.push(`   if(CopyBuffer(h_TrendFilter, 0, 0, 3, TrendFilter_Buf0) < 3) return;`);
+  }
+  if (!flt.volatilityFilterEnabled && (pm.stopLossMode === 'ATR_MULTIPLE' || pm.takeProfitMode === 'ATR_MULTIPLE')) {
+    lines.push(`   if(CopyBuffer(h_ExecAtr, 0, 0, 3, ExecAtr_Buf0) < 3) return;`);
+  }
+
+  lines.push(``);
+  lines.push(`   int openCount = 0; double openLots = 0.0;`);
+  lines.push(`   CountStrategyPositions(openCount, openLots);`);
+  lines.push(``);
+  lines.push(`   bool exitSignal = (${exitConditionCode});`);
+  lines.push(`   if(exitSignal && openCount > 0) { CloseAllStrategyPositions(); return; }`);
+  lines.push(``);
+  lines.push(`   if(!PassesExecutionFilters()) return;`);
+  lines.push(`   if(openCount >= InpMaxOpenPositions || openLots >= InpMaxExposureLots) return;`);
+  lines.push(``);
+  lines.push(`   bool confirmOk = (${confirmConditionCode});`);
+  lines.push(`   bool buySignal  = confirmOk && (${buyConditionCode});`);
+  lines.push(`   bool sellSignal = confirmOk && (${sellConditionCode});`);
+  if (flt.trendFilterEnabled) {
+    lines.push(`   buySignal  = buySignal && (iClose(_Symbol, _Period, 1) > TrendFilter_Buf0[1]);`);
+    lines.push(`   sellSignal = sellSignal && (iClose(_Symbol, _Period, 1) < TrendFilter_Buf0[1]);`);
+  }
+
+  lines.push(``);
+  lines.push(`   double pipPoint = (_Digits == 3 || _Digits == 5) ? (_Point * 10.0) : _Point;`);
+  lines.push(`   double ask = SymbolInfoDouble(_Symbol, SYMBOL_ASK);`);
+  lines.push(`   double bid = SymbolInfoDouble(_Symbol, SYMBOL_BID);`);
+  lines.push(`   double slDistPrice = ${
+    pm.stopLossMode === 'NONE'
+      ? '0.0'
+      : pm.stopLossMode === 'ATR_MULTIPLE'
+        ? `ExecAtr_Buf0[1] * InpStopLossValue`
+        : `InpStopLossValue * pipPoint`
+  };`);
+  lines.push(`   double tpDistPrice = ${
+    pm.takeProfitMode === 'NONE'
+      ? '0.0'
+      : pm.takeProfitMode === 'RISK_REWARD'
+        ? `slDistPrice * InpTakeProfitValue`
+        : pm.takeProfitMode === 'ATR_MULTIPLE'
+          ? `ExecAtr_Buf0[1] * InpTakeProfitValue`
+          : `InpTakeProfitValue * pipPoint`
+  };`);
+  lines.push(`   double slPoints = (slDistPrice > 0.0) ? (slDistPrice / _Point) : 250.0;`);
+  lines.push(`   double lots = CalculatePositionLots(slPoints);`);
+  lines.push(``);
+
+  if (ea.strategyMode === 'grid' && ea.gridConfig.enabled) {
+    lines.push(`   // Grid Execution Mode Active (Max Levels=${ea.gridConfig.maxGridLevels}, Step=${ea.gridConfig.gridStepPoints} pts)`);
+    lines.push(`   lots = NormalizeVolume(lots * MathPow(${ea.gridConfig.lotMultiplier}, MathMin(openCount, ${ea.gridConfig.maxGridLevels})));`);
+  }
+
+  lines.push(`   if(buySignal)`);
+  lines.push(`   {`);
+  lines.push(`      double sl = (slDistPrice > 0.0) ? (ask - slDistPrice) : 0.0;`);
+  lines.push(`      double tp = (tpDistPrice > 0.0) ? (ask + tpDistPrice) : 0.0;`);
+  lines.push(`      CheckStopsLevel(ask, sl, tp, true);`);
+  lines.push(`      trade.Buy(lots, _Symbol, ask, sl, tp, InpTradeComment);`);
+  lines.push(`   }`);
+  lines.push(`   else if(sellSignal)`);
+  lines.push(`   {`);
+  lines.push(`      double sl = (slDistPrice > 0.0) ? (bid + slDistPrice) : 0.0;`);
+  lines.push(`      double tp = (tpDistPrice > 0.0) ? (bid - tpDistPrice) : 0.0;`);
+  lines.push(`      CheckStopsLevel(bid, sl, tp, false);`);
+  lines.push(`      trade.Sell(lots, _Symbol, bid, sl, tp, InpTradeComment);`);
+  lines.push(`   }`);
+  lines.push(`}`);
+  lines.push(``);
+
+  return lines.join('\n');
+}
+
+export function generateMql5FromSpec(spec: StrategySpecification): string {
+  if (spec.projectType === 'indicator') {
+    return generateIndicatorMql5(spec);
+  }
+  return generateEaOrStrategyMql5(spec);
+}

@@ -11,6 +11,7 @@ import { AuthGatewayPage } from './pages/AuthGatewayPage';
 import { DashboardArchitecturePage } from './pages/DashboardArchitecturePage';
 import { AdminArchitecturePage } from './pages/AdminArchitecturePage';
 import { LegalPage } from './pages/LegalPage';
+import { StrategyLabPage } from './pages/StrategyLabPage';
 
 export default function App() {
   return (
@@ -20,6 +21,9 @@ export default function App() {
           <Route path="/" element={<HomePage />} />
           <Route path="/products" element={<ProductsPage />} />
           <Route path="/products/:slug" element={<ProductDetailPage />} />
+          <Route path="/strategy-lab" element={<StrategyLabPage />} />
+          <Route path="/strategy-lab/:projectId" element={<StrategyLabPage />} />
+          <Route path="/integration/strategy-lab" element={<StrategyLabPage />} />
           <Route path="/solutions" element={<SolutionsPage />} />
           <Route path="/pricing" element={<PricingPage />} />
           <Route path="/resources" element={<ResourcesPage />} />

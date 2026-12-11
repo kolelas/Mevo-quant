@@ -4,6 +4,8 @@ import { createServer as createViteServer } from 'vite';
 import { INTEGRATION_CONTRACTS, PRODUCT_CATEGORIES, PRODUCTS } from './src/data/products';
 import { RESOURCES } from './src/data/resources';
 import { getProductBySlug, validateContactInquiry } from './src/utils/catalog';
+import { createStrategyLabRouter } from './server/strategyLabRoutes';
+import { StrategyLabStore } from './server/strategyLabStore';
 
 const PORT = 3000;
 
@@ -21,7 +23,9 @@ const inquiries: StoredInquiry[] = [];
 
 async function startServer() {
   const app = express();
-  app.use(express.json({ limit: '256kb' }));
+  app.use(express.json({ limit: '1mb' }));
+  const strategyLabStore = new StrategyLabStore();
+  app.use('/api/v1/strategy-lab', createStrategyLabRouter(strategyLabStore));
 
   // Health & Readiness
   app.get('/api/health', (_req, res) => {

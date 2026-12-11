@@ -1,0 +1,128 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import express from 'express';
+import { createStrategyLabRouter } from './strategyLabRoutes';
+import { StoreError, StrategyLabStore } from './strategyLabStore';
+
+test('StrategyLabStore enforces scrypt auth, cross-user 403 isolation, disk reload persistence, versions, and proposal accept/reject', () => {
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mevo-sl-test-'));
+  try {
+    const store1 = new StrategyLabStore(tempDir);
+
+    // Register User A & User B
+    const alice = store1.registerUser({
+      email: 'alice@mevoquant.io',
+      password: 'StrongPassword!1',
+      fullName: 'Alice Quant',
+    });
+    const bob = store1.registerUser({
+      email: 'bob@mevoquant.io',
+      password: 'StrongPassword!2',
+      fullName: 'Bob Trader',
+    });
+
+    assert.ok(alice.token);
+    const aliceProjects = store1.listProjectsForUser(alice.user.id);
+    assert.equal(aliceProjects.length, 1);
+    const aliceProjId = aliceProjects[0].id;
+
+    // Cross-user isolation: Bob cannot read or mutate Alice's project
+    assert.throws(
+      () => store1.getProjectForUser(bob.user.id, aliceProjId),
+      (err: unknown) => err instanceof StoreError && err.status === 403
+    );
+    assert.throws(
+      () => store1.deleteProject(bob.user.id, aliceProjId),
+      (err: unknown) => err instanceof StoreError && err.status === 403
+    );
+
+    // Save version v2 after editing name, then restore v1
+    store1.updateProject(alice.user.id, aliceProjId, { name: 'Updated Alice EA' });
+    const withV2 = store1.saveVersion(alice.user.id, aliceProjId, 'Renamed v2');
+    assert.equal(withV2.currentVersionNumber, 2);
+    assert.equal(withV2.versions.length, 2);
+
+    const v1 = withV2.versions.find((v) => v.versionNumber === 1)!;
+    const restored = store1.restoreVersion(alice.user.id, aliceProjId, v1.versionId);
+    assert.equal(restored.name, 'EMA Cross + RSI Reversal EA');
+
+    // Verify persistence across fresh store instance reload from disk
+    const store2 = new StrategyLabStore(tempDir);
+    const reloaded = store2.getProjectForUser(alice.user.id, aliceProjId);
+    assert.equal(reloaded.versions.length, 2);
+    assert.equal(reloaded.name, 'EMA Cross + RSI Reversal EA');
+
+    // Verify AI proposal reject vs accept workflow
+    const propSpec = JSON.parse(JSON.stringify(reloaded.spec));
+    propSpec.name = 'AI Optimized Trend EA';
+    store2.recordAiProposal(alice.user.id, aliceProjId, {
+      id: 'prop-1',
+      mode: 'build-together',
+      prompt: 'Rename and optimize',
+      status: 'pending',
+      summary: 'Rename project to AI Optimized Trend EA',
+      explanation: 'Test proposal',
+      proposedSpec: propSpec,
+      diffSummary: ['Renamed project'],
+      createdAt: new Date().toISOString(),
+      model: 'gemini-4-hydrogen',
+    });
+    const accepted = store2.resolveAiProposal(alice.user.id, aliceProjId, 'prop-1', 'accept');
+    assert.equal(accepted.name, 'AI Optimized Trend EA');
+    assert.equal(accepted.aiProposals[0].status, 'accepted');
+  } finally {
+    fs.rmSync(tempDir, { recursive: true, force: true });
+  }
+});
+
+test('StrategyLab HTTP router enforces 401 unauthenticated and 403 cross-user access over live Express server', async () => {
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mevo-sl-http-'));
+  const store = new StrategyLabStore(tempDir);
+  const app = express();
+  app.use(express.json());
+  app.use('/api/v1/strategy-lab', createStrategyLabRouter(store));
+
+  const server = app.listen(0);
+  const address = server.address();
+  const port = typeof address === 'object' && address ? address.port : 0;
+  const baseUrl = `http://127.0.0.1:${port}/api/v1/strategy-lab`;
+
+  try {
+    // 1. Unauthenticated /projects must return 401
+    const unauthRes = await fetch(`${baseUrl}/projects`);
+    assert.equal(unauthRes.status, 401);
+
+    // 2. Register two users and check 403 boundary
+    const r1 = await fetch(`${baseUrl}/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'u1@test.io', password: 'Password123!', fullName: 'User One' }),
+    });
+    assert.equal(r1.status, 201);
+    const d1 = (await r1.json()) as { token: string };
+
+    const r2 = await fetch(`${baseUrl}/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'u2@test.io', password: 'Password123!', fullName: 'User Two' }),
+    });
+    assert.equal(r2.status, 201);
+    const d2 = (await r2.json()) as { token: string };
+
+    const list1 = await fetch(`${baseUrl}/projects`, {
+      headers: { Authorization: `Bearer ${d1.token}` },
+    });
+    const p1 = ((await list1.json()) as { projects: Array<{ id: string }> }).projects[0];
+
+    const crossRes = await fetch(`${baseUrl}/projects/${p1.id}`, {
+      headers: { Authorization: `Bearer ${d2.token}` },
+    });
+    assert.equal(crossRes.status, 403);
+  } finally {
+    server.close();
+    fs.rmSync(tempDir, { recursive: true, force: true });
+  }
+});

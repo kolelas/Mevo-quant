@@ -131,25 +131,25 @@ export function HomePage() {
   return (
     <div className="bg-white text-[#100D18]">
       {/* Section 1 — Hero (Reference Composition on Clean White) */}
-      <section className="bg-white pt-6 pb-10 lg:pt-10 lg:pb-12">
+      <section className="bg-white pt-5 pb-9 lg:pt-8 lg:pb-11 overflow-hidden">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-6 items-center">
-            <div className="lg:col-span-6">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+            <div className="lg:col-span-6 relative z-10">
               <h1
-                className="font-display font-bold tracking-tight text-[#100D18] leading-[1.08]"
-                style={{ fontSize: 'clamp(2.25rem, 4.1vw, 3.65rem)', textWrap: 'balance' }}
+                className="font-display font-bold tracking-tight text-[#0B0D24] leading-[1.06]"
+                style={{ fontSize: 'clamp(2.2rem, 3.95vw, 3.55rem)', textWrap: 'balance' }}
               >
                 The Complete Quantitative Trading{' '}
-                <span className="bg-gradient-to-r from-[#8755E8] via-[#6B5CE7] to-[#3B82F6] bg-clip-text text-transparent">
+                <span className="bg-gradient-to-r from-[#7B3FE4] via-[#5E72EB] to-[#24B4F2] bg-clip-text text-transparent">
                   Ecosystem
                 </span>
               </h1>
 
-              <p className="mt-4 font-display text-lg sm:text-xl font-semibold text-[#100D18]">
+              <p className="mt-4 font-display text-lg sm:text-xl font-bold text-[#0B0D24]">
                 Build. Test. Optimise. Trade Smarter.
               </p>
 
-              <p className="mt-3 text-base text-slate-600 leading-relaxed max-w-xl">
+              <p className="mt-3 text-sm sm:text-base text-slate-600 leading-relaxed max-w-xl">
                 From rigorous quantitative validation in Quant Lab to AI-assisted strategy and
                 MQL5 engineering in Strategy Lab, MEVO QUANT connects every stage of systematic
                 trading technology.
@@ -158,7 +158,7 @@ export function HomePage() {
               <div className="mt-7 flex flex-wrap items-center gap-4">
                 <Link
                   to="/products"
-                  className="inline-flex items-center gap-2 px-6 py-3 text-sm font-medium text-white bg-gradient-to-r from-[#8755E8] to-[#AD78FF] hover:brightness-110 rounded-full shadow-[0_10px_28px_-6px_rgba(135,85,232,0.65)] transition-all whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-2 px-6 py-3 text-sm font-medium text-white bg-gradient-to-r from-[#7B3FE4] to-[#AD78FF] hover:brightness-110 rounded-full shadow-[0_10px_28px_-6px_rgba(123,63,228,0.65)] transition-all whitespace-nowrap shrink-0"
                 >
                   <span>Explore Products</span>
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -184,11 +184,11 @@ export function HomePage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Left Panel — QUANT LAB (Purple) */}
-            <article className="rounded-2xl mevo-quant-panel border border-[#8755E8]/45 p-6 sm:p-7 text-white flex flex-col justify-between">
+            <article className="rounded-2xl mevo-quant-panel border border-[#9D6BFF]/50 p-6 sm:p-7 text-white flex flex-col justify-between">
               <div className="grid grid-cols-1 sm:grid-cols-12 gap-5 items-center">
                 <div className="sm:col-span-6">
                   <div className="flex items-center gap-3 mb-4">
-                    <div className="w-10 h-10 rounded-xl bg-[#8755E8]/25 border border-[#AD78FF]/40 flex items-center justify-center shrink-0">
+                    <div className="w-11 h-11 rounded-xl bg-[#8755E8]/30 border border-[#AD78FF]/55 shadow-[0_0_22px_rgba(135,85,232,0.45)] flex items-center justify-center shrink-0">
                       <BarChart3 className="w-5 h-5 text-[#AD78FF]" aria-hidden="true" />
                     </div>
                     <div>
@@ -201,22 +201,28 @@ export function HomePage() {
                     </div>
                   </div>
 
-                  <p className="text-xs sm:text-sm text-[#F5F3F8]/80 leading-relaxed">
+                  <p className="text-xs sm:text-sm text-[#F5F3F8]/85 leading-relaxed">
                     Independent research platform for backtesting, parameter optimization, and
                     statistical stress testing.
                   </p>
 
-                  <ul className="mt-4 space-y-2 text-xs text-[#F5F3F8]/85">
-                    <li className="flex items-center gap-2">
-                      <Check className="w-3.5 h-3.5 text-[#AD78FF] shrink-0" aria-hidden="true" />
+                  <ul className="mt-4 space-y-2.5 text-xs text-[#F5F3F8]/90">
+                    <li className="flex items-center gap-2.5">
+                      <span className="w-4 h-4 rounded-full bg-[#8755E8]/35 border border-[#AD78FF]/60 flex items-center justify-center shrink-0">
+                        <Check className="w-2.5 h-2.5 text-[#AD78FF]" aria-hidden="true" />
+                      </span>
                       <span>Backtesting &amp; Optimization Loops</span>
                     </li>
-                    <li className="flex items-center gap-2">
-                      <Check className="w-3.5 h-3.5 text-[#AD78FF] shrink-0" aria-hidden="true" />
+                    <li className="flex items-center gap-2.5">
+                      <span className="w-4 h-4 rounded-full bg-[#8755E8]/35 border border-[#AD78FF]/60 flex items-center justify-center shrink-0">
+                        <Check className="w-2.5 h-2.5 text-[#AD78FF]" aria-hidden="true" />
+                      </span>
                       <span>Monte Carlo &amp; Walk-Forward Analysis</span>
                     </li>
-                    <li className="flex items-center gap-2">
-                      <Check className="w-3.5 h-3.5 text-[#AD78FF] shrink-0" aria-hidden="true" />
+                    <li className="flex items-center gap-2.5">
+                      <span className="w-4 h-4 rounded-full bg-[#8755E8]/35 border border-[#AD78FF]/60 flex items-center justify-center shrink-0">
+                        <Check className="w-2.5 h-2.5 text-[#AD78FF]" aria-hidden="true" />
+                      </span>
                       <span>Strategy Comparison &amp; AI Research</span>
                     </li>
                   </ul>
@@ -224,7 +230,7 @@ export function HomePage() {
                   <div className="mt-5">
                     <Link
                       to="/products/quant-lab"
-                      className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-white bg-[#100D18]/85 hover:bg-[#8755E8] border border-[#8755E8]/60 rounded-full transition-colors whitespace-nowrap"
+                      className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-white bg-[#100D18]/85 hover:bg-[#8755E8] border border-[#AD78FF]/60 rounded-full transition-colors whitespace-nowrap"
                     >
                       <span>Explore Quant Lab</span>
                       <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -239,11 +245,11 @@ export function HomePage() {
             </article>
 
             {/* Right Panel — STRATEGY LAB (Cyan) */}
-            <article className="rounded-2xl mevo-strategy-panel border border-[#55D8F2]/40 p-6 sm:p-7 text-white flex flex-col justify-between">
+            <article className="rounded-2xl mevo-strategy-panel border border-[#55D8F2]/45 p-6 sm:p-7 text-white flex flex-col justify-between">
               <div className="grid grid-cols-1 sm:grid-cols-12 gap-5 items-center">
                 <div className="sm:col-span-6">
                   <div className="flex items-center gap-3 mb-4">
-                    <div className="w-10 h-10 rounded-xl bg-[#55D8F2]/15 border border-[#55D8F2]/40 flex items-center justify-center shrink-0">
+                    <div className="w-11 h-11 rounded-xl bg-[#55D8F2]/20 border border-[#55D8F2]/50 shadow-[0_0_22px_rgba(85,216,242,0.35)] flex items-center justify-center shrink-0">
                       <GitBranch className="w-5 h-5 text-[#55D8F2]" aria-hidden="true" />
                     </div>
                     <div>
@@ -256,22 +262,28 @@ export function HomePage() {
                     </div>
                   </div>
 
-                  <p className="text-xs sm:text-sm text-[#F5F3F8]/80 leading-relaxed">
+                  <p className="text-xs sm:text-sm text-[#F5F3F8]/85 leading-relaxed">
                     Build Expert Advisors, indicators, and rule logic visually, with AI, or via
                     manual MQL5 coding.
                   </p>
 
-                  <ul className="mt-4 space-y-2 text-xs text-[#F5F3F8]/85">
-                    <li className="flex items-center gap-2">
-                      <Check className="w-3.5 h-3.5 text-[#55D8F2] shrink-0" aria-hidden="true" />
+                  <ul className="mt-4 space-y-2.5 text-xs text-[#F5F3F8]/90">
+                    <li className="flex items-center gap-2.5">
+                      <span className="w-4 h-4 rounded-full bg-[#55D8F2]/25 border border-[#55D8F2]/60 flex items-center justify-center shrink-0">
+                        <Check className="w-2.5 h-2.5 text-[#55D8F2]" aria-hidden="true" />
+                      </span>
                       <span>Visual Strategy &amp; Condition Builder</span>
                     </li>
-                    <li className="flex items-center gap-2">
-                      <Check className="w-3.5 h-3.5 text-[#55D8F2] shrink-0" aria-hidden="true" />
+                    <li className="flex items-center gap-2.5">
+                      <span className="w-4 h-4 rounded-full bg-[#55D8F2]/25 border border-[#55D8F2]/60 flex items-center justify-center shrink-0">
+                        <Check className="w-2.5 h-2.5 text-[#55D8F2]" aria-hidden="true" />
+                      </span>
                       <span>AI-Assisted EA &amp; Indicator Creation</span>
                     </li>
-                    <li className="flex items-center gap-2">
-                      <Check className="w-3.5 h-3.5 text-[#55D8F2] shrink-0" aria-hidden="true" />
+                    <li className="flex items-center gap-2.5">
+                      <span className="w-4 h-4 rounded-full bg-[#55D8F2]/25 border border-[#55D8F2]/60 flex items-center justify-center shrink-0">
+                        <Check className="w-2.5 h-2.5 text-[#55D8F2]" aria-hidden="true" />
+                      </span>
                       <span>Manual MQL5 Editing &amp; Validation</span>
                     </li>
                   </ul>
@@ -295,7 +307,7 @@ export function HomePage() {
           </div>
 
           {/* Horizontal Feature-and-Benefits Strip (Matching Reference) */}
-          <div className="mt-8 py-5 border-y border-slate-200 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-6 lg:gap-0 lg:divide-x lg:divide-slate-200">
+          <div className="mt-8 py-5 border-y border-slate-200/80 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-6 lg:gap-0 lg:divide-x lg:divide-slate-200/80">
             {FEATURE_STRIP_ITEMS.map((item) => {
               const Icon = item.icon;
               return (
@@ -303,8 +315,8 @@ export function HomePage() {
                   key={item.label}
                   className="flex items-center justify-start lg:justify-center gap-3 px-2 lg:px-4"
                 >
-                  <Icon className="w-5 h-5 text-[#8755E8] shrink-0" aria-hidden="true" />
-                  <span className="font-display text-xs sm:text-sm font-semibold text-[#100D18]">
+                  <Icon className="w-5 h-5 text-[#6C42E8] shrink-0" aria-hidden="true" />
+                  <span className="font-display text-xs sm:text-sm font-semibold text-[#0B0D24]">
                     {item.label}
                   </span>
                 </div>
@@ -313,9 +325,27 @@ export function HomePage() {
           </div>
 
           {/* Wide Dark MEVO CHARTING Promotional Banner (Matching Reference) */}
-          <div className="mt-8 rounded-2xl mevo-charting-banner border border-[#8755E8]/40 px-6 py-6 sm:px-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6 text-white">
-            <div className="flex items-start sm:items-center gap-4">
-              <div className="w-12 h-12 rounded-xl bg-[#8755E8]/25 border border-[#AD78FF]/45 flex items-center justify-center shrink-0">
+          <div className="relative overflow-hidden mt-8 rounded-2xl mevo-charting-banner border border-[#9D6BFF]/45 px-6 py-6 sm:px-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6 text-white">
+            {/* Subtle candlestick silhouette backdrop */}
+            <svg
+              viewBox="0 0 400 80"
+              aria-hidden="true"
+              className="pointer-events-none hidden md:block absolute left-1/3 top-0 h-full w-auto opacity-20"
+            >
+              {[18, 42, 66, 90, 114, 138, 162, 186, 210, 234, 258, 282].map((x, idx) => {
+                const h = 16 + ((idx * 11) % 34);
+                const y = 52 - h;
+                return (
+                  <g key={x} fill="#8755E8">
+                    <rect x={x + 4} y={y - 8} width="2" height={h + 16} />
+                    <rect x={x} y={y} width="10" height={h} rx="2" />
+                  </g>
+                );
+              })}
+            </svg>
+
+            <div className="relative z-10 flex items-start sm:items-center gap-4">
+              <div className="w-12 h-12 rounded-xl bg-[#8755E8]/30 border border-[#AD78FF]/55 shadow-[0_0_20px_rgba(135,85,232,0.45)] flex items-center justify-center shrink-0">
                 <Monitor className="w-6 h-6 text-[#AD78FF]" aria-hidden="true" />
               </div>
               <div>
@@ -325,13 +355,13 @@ export function HomePage() {
                   </h2>
                   <StatusLabel status="Coming Soon" surface="dark" />
                 </div>
-                <p className="text-xs sm:text-sm text-[#F5F3F8]/75 mt-1">
+                <p className="text-xs sm:text-sm text-[#F5F3F8]/80 mt-1">
                   A future independent charting platform—separate from Strategy Lab.
                 </p>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-1.5 text-xs text-[#F5F3F8]/85">
+            <div className="relative z-10 grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-1.5 text-xs text-[#F5F3F8]/90">
               <div className="flex items-center gap-2">
                 <Check className="w-3.5 h-3.5 text-[#AD78FF] shrink-0" aria-hidden="true" />
                 <span>Multi-Timeframe Market Visualization</span>
@@ -348,7 +378,7 @@ export function HomePage() {
 
             <Link
               to="/products/charting"
-              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-xs sm:text-sm font-medium text-white bg-[#100D18]/80 hover:bg-[#8755E8] border border-[#8755E8]/60 rounded-full transition-colors whitespace-nowrap shrink-0"
+              className="relative z-10 inline-flex items-center justify-center gap-2 px-5 py-2.5 text-xs sm:text-sm font-medium text-white bg-[#100D18]/80 hover:bg-[#8755E8] border border-[#AD78FF]/60 rounded-full transition-colors whitespace-nowrap shrink-0"
             >
               <span>View Roadmap</span>
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -358,11 +388,11 @@ export function HomePage() {
       </section>
 
       {/* Section 3 — Why MEVO QUANT */}
-      <section className="bg-[#F5F3F8]/60 py-20 border-y border-slate-200">
+      <section className="bg-white py-16 border-b border-slate-200/80">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="max-w-3xl mb-12">
-            <p className="text-sm font-medium text-[#8755E8] mb-2">Why MEVO QUANT</p>
-            <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-[#100D18]">
+          <div className="max-w-3xl mb-10">
+            <p className="text-sm font-medium text-[#7B3FE4] mb-2">Why MEVO QUANT</p>
+            <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-[#0B0D24]">
               Purpose-built platforms connected by central architecture
             </h2>
             <p className="mt-3 text-base text-slate-600 leading-relaxed">
@@ -375,12 +405,12 @@ export function HomePage() {
             {WHY_PILLARS.map((pillar) => (
               <div
                 key={pillar.number}
-                className="rounded-xl bg-white border border-slate-200 p-6"
+                className="rounded-xl mevo-soft-glow-card p-6 transition-shadow hover:shadow-[0_14px_34px_-12px_rgba(135,85,232,0.28)]"
               >
-                <span className="font-mono text-sm font-semibold text-[#8755E8] tabular-nums">
+                <span className="font-mono text-sm font-semibold text-[#7B3FE4] tabular-nums">
                   {pillar.number}
                 </span>
-                <h3 className="font-display text-lg font-semibold text-[#100D18] mt-2">
+                <h3 className="font-display text-lg font-semibold text-[#0B0D24] mt-2">
                   {pillar.title}
                 </h3>
                 <p className="text-sm text-slate-600 mt-2 leading-relaxed">

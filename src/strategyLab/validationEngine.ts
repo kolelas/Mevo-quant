@@ -1,0 +1,400 @@
+import { isValidNodeConnection } from './graphSync';
+import { computeSpecHash, validateSpecAgainstSchema } from './schema';
+import {
+  StrategyLabProject,
+  TimeframeCode,
+  ValidationIssue,
+  ValidationReport,
+} from './types';
+
+const VALID_TIMEFRAMES = new Set<TimeframeCode>(['M1', 'M5', 'M15', 'M30', 'H1', 'H4', 'D1', 'W1']);
+
+function checkStaticMql5Syntax(
+  source: string,
+  projectType: 'strategy' | 'expert-advisor' | 'indicator',
+  filePath: string
+): ValidationIssue[] {
+  const issues: ValidationIssue[] = [];
+  const trimmed = source.trim();
+
+  if (!trimmed) {
+    issues.push({
+      id: 'mql5-empty',
+      layer: 'staticCode',
+      severity: 'error',
+      code: 'MQL5_EMPTY_SOURCE',
+      message: 'MQL5 source file is empty.',
+      filePath,
+      line: 1,
+    });
+    return issues;
+  }
+
+  // Check balanced braces and parentheses
+  let braceBalance = 0;
+  let parenBalance = 0;
+  const lines = source.split('\n');
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i].replace(/\/\/.*$/, '');
+    for (const ch of line) {
+      if (ch === '{') braceBalance += 1;
+      if (ch === '}') braceBalance -= 1;
+      if (ch === '(') parenBalance += 1;
+      if (ch === ')') parenBalance -= 1;
+      if (braceBalance < 0) {
+        issues.push({
+          id: `mql5-brace-neg-${i}`,
+          layer: 'staticCode',
+          severity: 'error',
+          code: 'MQL5_UNBALANCED_BRACES',
+          message: `Unexpected closing brace '}' on line ${i + 1}.`,
+          filePath,
+          line: i + 1,
+        });
+        braceBalance = 0;
+      }
+    }
+  }
+
+  if (braceBalance !== 0) {
+    issues.push({
+      id: 'mql5-brace-eof',
+      layer: 'staticCode',
+      severity: 'error',
+      code: 'MQL5_UNCLOSED_BLOCK',
+      message: `Unclosed '{' block detected (${braceBalance} unclosed brace(s) at EOF).`,
+      filePath,
+      line: lines.length,
+    });
+  }
+
+  if (parenBalance !== 0) {
+    issues.push({
+      id: 'mql5-paren-eof',
+      layer: 'staticCode',
+      severity: 'error',
+      code: 'MQL5_UNBALANCED_PARENS',
+      message: `Unbalanced parentheses across file (balance=${parenBalance}).`,
+      filePath,
+      line: lines.length,
+    });
+  }
+
+  if (projectType === 'indicator') {
+    if (!source.includes('#property indicator_')) {
+      issues.push({
+        id: 'mql5-ind-prop',
+        layer: 'staticCode',
+        severity: 'error',
+        code: 'MQL5_MISSING_INDICATOR_PROPERTY',
+        message: 'MQL5 indicator requires #property indicator_chart_window or indicator_separate_window.',
+        filePath,
+        line: 1,
+      });
+    }
+    if (!/\bint\s+OnCalculate\s*\(/.test(source)) {
+      issues.push({
+        id: 'mql5-oncalculate',
+        layer: 'staticCode',
+        severity: 'error',
+        code: 'MQL5_MISSING_ONCALCULATE',
+        message: 'MQL5 custom indicator must define OnCalculate(...).',
+        filePath,
+      });
+    }
+    if (!source.includes('SetIndexBuffer(')) {
+      issues.push({
+        id: 'mql5-setindexbuffer',
+        layer: 'staticCode',
+        severity: 'error',
+        code: 'MQL5_MISSING_SETINDEXBUFFER',
+        message: 'MQL5 custom indicator must bind at least one buffer via SetIndexBuffer(...).',
+        filePath,
+      });
+    }
+  } else {
+    if (!/\bint\s+OnInit\s*\(/.test(source)) {
+      issues.push({
+        id: 'mql5-oninit',
+        layer: 'staticCode',
+        severity: 'error',
+        code: 'MQL5_MISSING_ONINIT',
+        message: 'MQL5 Expert Advisor requires int OnInit().',
+        filePath,
+      });
+    }
+    if (!/\bvoid\s+OnTick\s*\(/.test(source)) {
+      issues.push({
+        id: 'mql5-ontick',
+        layer: 'staticCode',
+        severity: 'error',
+        code: 'MQL5_MISSING_ONTICK',
+        message: 'MQL5 Expert Advisor requires void OnTick().',
+        filePath,
+      });
+    }
+    if (/\b(OrderSend\s*\(|iMA\s*\()/.test(source) && /\b(Ask|Bid)\b(?!_)/.test(source) && !source.includes('SymbolInfoDouble')) {
+      issues.push({
+        id: 'mql4-legacy-price',
+        layer: 'staticCode',
+        severity: 'error',
+        code: 'MQL4_LEGACY_SYMBOL',
+        message: 'Use MQL5 SymbolInfoDouble(_Symbol, SYMBOL_ASK/SYMBOL_BID) rather than legacy MQL4 Ask/Bid globals.',
+        filePath,
+      });
+    }
+  }
+
+  return issues;
+}
+
+export function validateProject(project: StrategyLabProject): ValidationReport {
+  const spec = project.spec;
+  const specHash = computeSpecHash(spec);
+
+  // Layer 1: Specification Validation
+  const schemaResult = validateSpecAgainstSchema(spec);
+  const specIssues: ValidationIssue[] = schemaResult.errors.map((err, idx) => ({
+    id: `spec-${idx}`,
+    layer: 'specification',
+    severity: 'error',
+    code: 'SPEC_SCHEMA_VIOLATION',
+    message: `${err.path}: ${err.message}`,
+  }));
+
+  // Layer 2: Logical Consistency Validation
+  const logicalIssues: ValidationIssue[] = [];
+  const indicatorIds = new Set(spec.indicators.map((i) => i.id));
+
+  // Check timeframes & parameter bounds
+  for (const ind of spec.indicators) {
+    if (ind.timeframe !== 'CURRENT' && !VALID_TIMEFRAMES.has(ind.timeframe)) {
+      logicalIssues.push({
+        id: `ind-tf-${ind.id}`,
+        layer: 'logical',
+        severity: 'error',
+        code: 'INVALID_TIMEFRAME',
+        message: `Indicator "${ind.label}" references invalid timeframe "${ind.timeframe}".`,
+        nodeId: ind.id,
+      });
+    }
+    const period = Number(ind.params.period ?? 1);
+    if (!Number.isFinite(period) || period < 1 || period > 1000) {
+      logicalIssues.push({
+        id: `ind-period-${ind.id}`,
+        layer: 'logical',
+        severity: 'error',
+        code: 'INVALID_PARAMETER_BOUNDS',
+        message: `Indicator "${ind.label}" has invalid period (${period}). Period must be between 1 and 1000.`,
+        nodeId: ind.id,
+      });
+    }
+  }
+
+  // Check missing entry or exit rules for EAs/strategies
+  if (spec.projectType !== 'indicator') {
+    const hasBuy = spec.buyEntryRules.children.length > 0;
+    const hasSell = spec.sellEntryRules.children.length > 0;
+    if (!hasBuy && !hasSell) {
+      logicalIssues.push({
+        id: 'logic-missing-entry',
+        layer: 'logical',
+        severity: 'error',
+        code: 'MISSING_ENTRY_CONDITION',
+        message: 'Strategy/EA has neither Buy entry rules nor Sell entry rules configured.',
+      });
+    }
+    const hasSl = spec.eaConfig.positionManagement.stopLossMode !== 'NONE';
+    const hasTp = spec.eaConfig.positionManagement.takeProfitMode !== 'NONE';
+    const hasExitRule = spec.exitRules.children.length > 0;
+    if (!hasSl && !hasTp && !hasExitRule) {
+      logicalIssues.push({
+        id: 'logic-missing-exit',
+        layer: 'logical',
+        severity: 'warning',
+        code: 'MISSING_EXIT_PROTECTION',
+        message: 'No Stop-Loss, Take-Profit, or programmatic Exit rule configured. Positions risk remaining open indefinitely.',
+      });
+    }
+
+    if (spec.eaConfig.riskManagement.sizingMode === 'PERCENT_RISK' && spec.eaConfig.riskManagement.riskPercentPerTrade > 10) {
+      logicalIssues.push({
+        id: 'logic-high-risk',
+        layer: 'logical',
+        severity: 'warning',
+        code: 'EXCESSIVE_RISK_PER_TRADE',
+        message: `Risk per trade (${spec.eaConfig.riskManagement.riskPercentPerTrade}%) exceeds standard 10% threshold.`,
+      });
+    }
+  } else {
+    if (spec.indicatorBuilder.buffers.length === 0) {
+      logicalIssues.push({
+        id: 'ind-no-buffers',
+        layer: 'logical',
+        severity: 'error',
+        code: 'MISSING_INDICATOR_BUFFERS',
+        message: 'Custom indicator requires at least one plotted output buffer.',
+      });
+    }
+    if (!spec.indicatorBuilder.formulaExpression.trim()) {
+      logicalIssues.push({
+        id: 'ind-no-formula',
+        layer: 'logical',
+        severity: 'error',
+        code: 'MISSING_INDICATOR_FORMULA',
+        message: 'Custom indicator calculation formula cannot be empty.',
+      });
+    }
+  }
+
+  // Validate graph edge compatibility, cycles, and unreachable nodes
+  for (const edge of project.visualGraph.edges) {
+    const others = project.visualGraph.edges.filter((e) => e.id !== edge.id);
+    const check = isValidNodeConnection(project.visualGraph.nodes, others, edge);
+    if (!check.valid) {
+      logicalIssues.push({
+        id: `edge-invalid-${edge.id}`,
+        layer: 'logical',
+        severity: 'error',
+        code: 'GRAPH_CONNECTION_INVALID',
+        message: check.reason ?? `Invalid graph connection ${edge.source} -> ${edge.target}.`,
+        nodeId: edge.target,
+      });
+    }
+  }
+
+  // Reachability check for non-indicator strategy graphs when action nodes exist
+  if (spec.projectType !== 'indicator' && project.visualGraph.nodes.length > 1) {
+    const actionNodes = project.visualGraph.nodes.filter(
+      (n) => n.data.componentType === 'BUY_SIGNAL' || n.data.componentType === 'SELL_SIGNAL' || n.data.componentType === 'EXIT_CONDITION'
+    );
+    if (actionNodes.length === 0) {
+      logicalIssues.push({
+        id: 'graph-no-action-node',
+        layer: 'logical',
+        severity: 'warning',
+        code: 'GRAPH_MISSING_TRADING_ACTION',
+        message: 'Visual graph has no BUY_SIGNAL, SELL_SIGNAL, or EXIT_CONDITION terminal node.',
+      });
+    } else {
+      const reverseAdj = new Map<string, string[]>();
+      for (const edge of project.visualGraph.edges) {
+        const list = reverseAdj.get(edge.target) ?? [];
+        list.push(edge.source);
+        reverseAdj.set(edge.target, list);
+      }
+      const reachable = new Set<string>();
+      const queue = actionNodes.map((n) => n.id);
+      while (queue.length > 0) {
+        const curr = queue.shift()!;
+        if (reachable.has(curr)) continue;
+        reachable.add(curr);
+        for (const prev of reverseAdj.get(curr) ?? []) {
+          queue.push(prev);
+        }
+      }
+      for (const node of project.visualGraph.nodes) {
+        if (
+          !reachable.has(node.id) &&
+          node.data.componentType !== 'STOP_LOSS_RULE' &&
+          node.data.componentType !== 'TAKE_PROFIT_RULE'
+        ) {
+          logicalIssues.push({
+            id: `graph-unreachable-${node.id}`,
+            layer: 'logical',
+            severity: 'warning',
+            code: 'GRAPH_UNREACHABLE_NODE',
+            message: `Visual node "${node.data.label}" is not wired into any trading signal.`,
+            nodeId: node.id,
+          });
+        }
+      }
+    }
+  }
+
+  // Check rule indicator references exist
+  const inspectOperands = (rule: typeof spec.buyEntryRules | typeof spec.buyEntryRules.children[number]) => {
+    if (rule.nodeType === 'group') {
+      rule.children.forEach(inspectOperands);
+    } else {
+      if (rule.left.kind === 'indicator' && rule.left.indicatorId && !indicatorIds.has(rule.left.indicatorId)) {
+        logicalIssues.push({
+          id: `missing-ref-${rule.id}-left`,
+          layer: 'logical',
+          severity: 'error',
+          code: 'INVALID_INDICATOR_REFERENCE',
+          message: `Condition "${rule.label}" references missing indicator "${rule.left.indicatorId}".`,
+        });
+      }
+      if (rule.right?.kind === 'indicator' && rule.right.indicatorId && !indicatorIds.has(rule.right.indicatorId)) {
+        logicalIssues.push({
+          id: `missing-ref-${rule.id}-right`,
+          layer: 'logical',
+          severity: 'error',
+          code: 'INVALID_INDICATOR_REFERENCE',
+          message: `Condition "${rule.label}" references missing indicator "${rule.right.indicatorId}".`,
+        });
+      }
+    }
+  };
+  inspectOperands(spec.buyEntryRules);
+  inspectOperands(spec.sellEntryRules);
+  inspectOperands(spec.confirmationRules);
+  inspectOperands(spec.exitRules);
+
+  // Layer 3: Static Code Validation + Spec-Source Sync Check
+  const entryFile = project.files.find((f) => f.path === spec.sourceAssociations.entryFilePath) ?? project.files[0];
+  const staticIssues: ValidationIssue[] = entryFile
+    ? checkStaticMql5Syntax(entryFile.content, spec.projectType, entryFile.path)
+    : [
+        {
+          id: 'missing-entry-file',
+          layer: 'staticCode',
+          severity: 'error',
+          code: 'MISSING_MQL5_FILE',
+          message: 'Primary MQL5 source file is missing from project.',
+        },
+      ];
+
+  const specHashMatch = entryFile?.content.includes(`MEVO_SPEC_HASH: ${specHash}`) ?? false;
+  if (!specHashMatch) {
+    staticIssues.push({
+      id: 'spec-source-drift',
+      layer: 'staticCode',
+      severity: 'warning',
+      code: 'SPEC_SOURCE_DRIFT',
+      message: 'MQL5 source file was manually edited or predates the current Strategy Specification. Regenerate or reconcile before export.',
+      filePath: entryFile?.path,
+      line: 1,
+    });
+  }
+
+  return {
+    checkedAt: new Date().toISOString(),
+    specHash,
+    specification: {
+      valid: specIssues.every((i) => i.severity !== 'error'),
+      issues: specIssues,
+    },
+    logical: {
+      valid: logicalIssues.every((i) => i.severity !== 'error'),
+      issues: logicalIssues,
+    },
+    staticCode: {
+      valid: staticIssues.every((i) => i.severity !== 'error'),
+      issues: staticIssues,
+      specSourceInSync: specHashMatch,
+    },
+    compiler: {
+      connected: false,
+      status: 'not_executed',
+      message:
+        'Actual MetaEditor 5 compiler is not connected in this web environment. Compilation was NOT executed; static MQL5 validation above is not a substitute for MetaEditor compilation.',
+    },
+    runtimeSimulation: {
+      status: 'deferred_to_quant_lab',
+      message:
+        'Strategy simulation, backtesting, Monte Carlo, and walk-forward execution are deferred to MEVO Quant Lab via the Quant Lab export package.',
+    },
+  };
+}

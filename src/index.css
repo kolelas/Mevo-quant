@@ -1,0 +1,87 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Sora", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-mevo-violet: #8755E8;
+  --color-mevo-electric: #AD78FF;
+  --color-mevo-deep: #241638;
+  --color-mevo-midnight: #100D18;
+  --color-mevo-cyan: #55D8F2;
+  --color-mevo-emerald: #35D6A0;
+  --color-mevo-coral: #FF657A;
+  --color-mevo-soft: #F5F3F8;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    background-color: #ffffff;
+    color: #100D18;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+
+  code, pre, .font-mono {
+    font-family: var(--font-mono);
+  }
+
+  *:focus-visible {
+    outline: 2px solid #8755E8;
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.mevo-dark-panel {
+  background: linear-gradient(155deg, #241638 0%, #140E22 55%, #100D18 100%);
+}
+
+.mevo-quant-panel {
+  background:
+    radial-gradient(circle at 18% 20%, rgba(135, 85, 232, 0.32), transparent 55%),
+    radial-gradient(circle at 82% 85%, rgba(173, 120, 255, 0.22), transparent 52%),
+    linear-gradient(150deg, #241638 0%, #140E22 52%, #0D0A16 100%);
+  box-shadow: 0 22px 48px -18px rgba(36, 22, 56, 0.55);
+}
+
+.mevo-strategy-panel {
+  background:
+    radial-gradient(circle at 18% 20%, rgba(85, 216, 242, 0.24), transparent 55%),
+    radial-gradient(circle at 82% 85%, rgba(135, 85, 232, 0.22), transparent 52%),
+    linear-gradient(150deg, #131D34 0%, #16122B 52%, #0D0A16 100%);
+  box-shadow: 0 22px 48px -18px rgba(16, 13, 24, 0.52);
+}
+
+.mevo-charting-banner {
+  background:
+    radial-gradient(circle at 12% 50%, rgba(135, 85, 232, 0.35), transparent 42%),
+    radial-gradient(circle at 88% 50%, rgba(85, 216, 242, 0.16), transparent 40%),
+    linear-gradient(90deg, #1A102E 0%, #120E1E 50%, #100D18 100%);
+  box-shadow: 0 18px 40px -16px rgba(16, 13, 24, 0.5);
+}
+
+.mevo-glass-panel {
+  background: rgba(36, 22, 56, 0.72);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}

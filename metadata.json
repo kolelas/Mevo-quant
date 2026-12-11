@@ -1,0 +1,6 @@
+{
+  "name": "MEVO QUANT",
+  "description": "Integrated quantitative research, algorithmic strategy engineering, and automated trading technology ecosystem.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

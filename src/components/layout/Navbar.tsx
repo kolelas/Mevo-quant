@@ -1,0 +1,266 @@
+import { useEffect, useRef, useState } from 'react';
+import { Link, NavLink, useLocation } from 'react-router-dom';
+import { ChevronDown, Menu, X, ArrowRight } from 'lucide-react';
+import { PRODUCTS } from '../../data/products';
+
+export function MevoLogoMark() {
+  return (
+    <svg
+      width="28"
+      height="22"
+      viewBox="0 0 36 28"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+      className="shrink-0"
+    >
+      <defs>
+        <linearGradient id="mevoMarkGrad" x1="0" y1="0" x2="36" y2="28" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#55D8F2" />
+          <stop offset="50%" stopColor="#8755E8" />
+          <stop offset="100%" stopColor="#AD78FF" />
+        </linearGradient>
+      </defs>
+      <path
+        d="M3 25L9.5 4H14.5L18 14.5L21.5 4H26.5L33 25H27.5L23.5 11.5L19.8 22H16.2L12.5 11.5L8.5 25H3Z"
+        fill="url(#mevoMarkGrad)"
+      />
+    </svg>
+  );
+}
+
+export function Navbar() {
+  const [megaOpen, setMegaOpen] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+  const location = useLocation();
+
+  useEffect(() => {
+    setMegaOpen(false);
+    setMobileOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setMegaOpen(false);
+        setMobileOpen(false);
+      }
+    }
+    function handleClickOutside(event: MouseEvent) {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setMegaOpen(false);
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, []);
+
+  const navLinkClass = ({ isActive }: { isActive: boolean }) =>
+    `px-3 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap shrink-0 transition-colors duration-150 ${
+      isActive
+        ? 'bg-gradient-to-b from-[#8755E8]/45 to-[#241638] text-white border border-[#AD78FF]/45 shadow-[0_0_16px_rgba(135,85,232,0.35)]'
+        : 'text-[#F5F3F8]/80 hover:text-white hover:bg-[#241638]/70 border border-transparent'
+    }`;
+
+  return (
+    <header className="sticky top-0 z-50 bg-white/85 backdrop-blur-md">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2.5">
+        <div className="rounded-2xl bg-gradient-to-r from-[#100D18] via-[#1C1230] to-[#100D18] border border-[#352252] shadow-[0_12px_32px_-12px_rgba(16,13,24,0.55)] px-4 sm:px-6 h-14 flex items-center justify-between gap-6">
+          {/* Zone 1: Brand Wordmark */}
+          <Link
+            to="/"
+            className="inline-flex items-center gap-2.5 font-display text-base sm:text-lg font-bold tracking-tight text-white whitespace-nowrap shrink-0"
+          >
+            <MevoLogoMark />
+            <span>MEVO QUANT</span>
+          </Link>
+
+          {/* Zone 2: Primary Navigation */}
+          <nav
+            aria-label="Primary navigation"
+            className="hidden lg:flex items-center gap-2"
+          >
+            <NavLink to="/" end className={navLinkClass}>
+              Home
+            </NavLink>
+
+            <div className="relative" ref={dropdownRef}>
+              <button
+                type="button"
+                aria-expanded={megaOpen}
+                aria-haspopup="true"
+                onClick={() => setMegaOpen((prev) => !prev)}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap shrink-0 transition-colors duration-150 ${
+                  megaOpen || location.pathname.startsWith('/products')
+                    ? 'bg-gradient-to-b from-[#8755E8]/45 to-[#241638] text-white border border-[#AD78FF]/45 shadow-[0_0_16px_rgba(135,85,232,0.35)]'
+                    : 'text-[#F5F3F8]/80 hover:text-white hover:bg-[#241638]/70 border border-transparent'
+                }`}
+              >
+                <span>Products</span>
+                <ChevronDown
+                  className={`w-4 h-4 transition-transform duration-150 ${
+                    megaOpen ? 'rotate-180' : ''
+                  }`}
+                  aria-hidden="true"
+                />
+              </button>
+
+              {megaOpen && (
+                <div
+                  role="region"
+                  aria-label="Products menu"
+                  className="absolute left-1/2 -translate-x-1/2 top-full mt-3 w-[740px] rounded-2xl bg-[#100D18] border border-[#352252] shadow-2xl p-6"
+                >
+                  <div className="flex items-center justify-between pb-4 mb-4 border-b border-[#241638]">
+                    <div>
+                      <h2 className="font-display text-sm font-semibold text-white">
+                        MEVO QUANT Product Ecosystem
+                      </h2>
+                      <p className="text-xs text-[#F5F3F8]/65 mt-0.5">
+                        Modular quantitative research, engineering, and trading automation platforms
+                      </p>
+                    </div>
+                    <Link
+                      to="/products"
+                      onClick={() => setMegaOpen(false)}
+                      className="inline-flex items-center gap-1.5 text-xs font-medium text-[#55D8F2] hover:text-white transition-colors whitespace-nowrap shrink-0"
+                    >
+                      <span>All Products</span>
+                      <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                    </Link>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    {PRODUCTS.map((product) => (
+                      <Link
+                        key={product.id}
+                        to={`/products/${product.slug}`}
+                        onClick={() => setMegaOpen(false)}
+                        className="group rounded-xl p-3 bg-[#241638]/55 hover:bg-[#241638] border border-[#352252]/70 hover:border-[#8755E8] transition-colors"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-display text-sm font-semibold text-white group-hover:text-[#AD78FF] transition-colors whitespace-nowrap">
+                            {product.slug === 'charting'
+                              ? 'Charting — Coming Soon'
+                              : product.name}
+                          </span>
+                          <span className="text-[11px] font-mono text-[#F5F3F8]/65 whitespace-nowrap">
+                            {product.slug === 'charting' ? 'Roadmap' : product.status}
+                          </span>
+                        </div>
+                        <p className="text-xs text-[#F5F3F8]/70 mt-1 line-clamp-1">
+                          {product.tagline}
+                        </p>
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <NavLink to="/solutions" className={navLinkClass}>
+              Solutions
+            </NavLink>
+            <NavLink to="/pricing" className={navLinkClass}>
+              Pricing
+            </NavLink>
+            <NavLink to="/resources" className={navLinkClass}>
+              Resources
+            </NavLink>
+            <NavLink to="/company" className={navLinkClass}>
+              Company
+            </NavLink>
+          </nav>
+
+          {/* Zone 3: Account Actions */}
+          <div className="hidden lg:flex items-center gap-3 shrink-0">
+            <Link
+              to="/login"
+              className="px-4 py-1.5 text-sm font-medium text-[#F5F3F8] hover:text-white border border-[#352252] hover:border-[#8755E8] rounded-xl transition-colors whitespace-nowrap shrink-0"
+            >
+              Login
+            </Link>
+            <Link
+              to="/register"
+              className="inline-flex items-center gap-1.5 px-4 py-1.5 text-sm font-medium text-white bg-gradient-to-r from-[#8755E8] to-[#AD78FF] hover:brightness-110 rounded-xl shadow-[0_0_20px_rgba(135,85,232,0.45)] transition-all whitespace-nowrap shrink-0"
+            >
+              <span>Get Started</span>
+              <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+            </Link>
+          </div>
+
+          {/* Mobile Menu Toggle */}
+          <button
+            type="button"
+            aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-expanded={mobileOpen}
+            onClick={() => setMobileOpen((prev) => !prev)}
+            className="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-xl text-white hover:bg-[#241638] transition-colors"
+          >
+            {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          </button>
+        </div>
+
+        {/* Mobile Drawer */}
+        {mobileOpen && (
+          <div className="lg:hidden mt-2 rounded-2xl bg-[#100D18] border border-[#352252] shadow-2xl px-4 py-5 space-y-4 max-h-[80vh] overflow-y-auto">
+            <div className="flex flex-col space-y-2">
+              <Link to="/" className="py-2 text-sm font-medium text-white">
+                Home
+              </Link>
+              <Link to="/products" className="py-2 text-sm font-medium text-white">
+                All Products
+              </Link>
+              <div className="pl-3 border-l border-[#352252] grid grid-cols-1 gap-1.5 py-1">
+                {PRODUCTS.map((product) => (
+                  <Link
+                    key={product.id}
+                    to={`/products/${product.slug}`}
+                    className="py-1.5 text-xs text-[#F5F3F8]/80 hover:text-white flex items-center justify-between gap-2"
+                  >
+                    <span>
+                      {product.slug === 'charting' ? 'Charting — Coming Soon' : product.name}
+                    </span>
+                    <span className="font-mono text-[11px] text-[#55D8F2]">{product.status}</span>
+                  </Link>
+                ))}
+              </div>
+              <Link to="/solutions" className="py-2 text-sm font-medium text-white">
+                Solutions
+              </Link>
+              <Link to="/pricing" className="py-2 text-sm font-medium text-white">
+                Pricing
+              </Link>
+              <Link to="/resources" className="py-2 text-sm font-medium text-white">
+                Resources
+              </Link>
+              <Link to="/company" className="py-2 text-sm font-medium text-white">
+                Company
+              </Link>
+            </div>
+
+            <div className="pt-4 border-t border-[#241638] flex items-center gap-3">
+              <Link
+                to="/login"
+                className="flex-1 text-center py-2.5 text-sm font-medium text-white border border-[#352252] rounded-xl hover:bg-[#241638]"
+              >
+                Login
+              </Link>
+              <Link
+                to="/register"
+                className="flex-1 text-center py-2.5 text-sm font-medium text-white bg-gradient-to-r from-[#8755E8] to-[#AD78FF] rounded-xl"
+              >
+                Get Started
+              </Link>
+            </div>
+          </div>
+        )}
+      </div>
+    </header>
+  );
+}

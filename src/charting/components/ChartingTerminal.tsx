@@ -8,7 +8,7 @@ type Bar = { time: number; open: number; high: number; low: number; close: numbe
 type AssetClass = 'stocks' | 'forex' | 'crypto' | 'commodities';
 type SymbolInfo = { symbol: string; assetClass: AssetClass; label: string };
 type Study = IndicatorId | 'vwap' | 'volume';
-type IndicatorInstance = { id: string; indicatorId: IndicatorId; params: Record<string, number>; color: string };
+type IndicatorInstance = { id: string; indicatorId: IndicatorId; params: Record<string, number>; color: string; visible: boolean };
 type Drawing = ({ id: string; kind: 'level'; y: number; price?: number } | { id: string; kind: 'trend' | 'ray' | 'rectangle' | 'fib' | 'vertical' | 'text'; x1: number; y1: number; x2: number; y2: number; time1?: number; price1?: number; time2?: number; price2?: number }) & { hidden?: boolean; locked?: boolean; label?: string; color?: string };
 type DrawingTool = 'select' | 'level' | 'trend' | 'ray' | 'rectangle' | 'fib' | 'vertical' | 'text';
 type IndicatorSettings = { rsiPeriod: number; macdFast: number; macdSlow: number; macdSignal: number };
@@ -198,7 +198,7 @@ function ChartPanel({ symbol, timeframe, studies, indicatorSettings, indicatorPa
       if (!definition?.overlay || definition.status !== 'available' || id === 'ema' || id === 'sma') return;
       getIndicatorSeries(metrics.indicatorOutputs[id] ?? {}).forEach(([, values]) => overlayArrays.push(values));
     });
-    indicatorInstances.forEach((instance) => {
+    indicatorInstances.filter((instance) => instance.visible).forEach((instance) => {
       const definition = INDICATOR_CATALOG.find((item) => item.id === instance.indicatorId);
       if (definition?.overlay) getIndicatorSeries(metrics.instanceOutputs[instance.id] ?? {}).forEach(([, values]) => overlayArrays.push(values));
     });
@@ -226,7 +226,7 @@ function ChartPanel({ symbol, timeframe, studies, indicatorSettings, indicatorPa
     ...(studies.includes('rsi') ? [{ name: 'RSI ' + indicatorSettings.rsiPeriod, value: metrics.rsi[activeInspectorIndex] }] : []),
     ...(studies.includes('macd') ? [{ name: 'MACD', value: metrics.macd[activeInspectorIndex] }, { name: 'Signal', value: metrics.signal[activeInspectorIndex] }, { name: 'Histogram', value: metrics.histogram[activeInspectorIndex] }] : []),
     ...studies.filter((id) => { const def = INDICATOR_CATALOG.find((item) => item.id === id); return def?.status === 'available' && !['ema','sma','rsi','macd'].includes(id); }).flatMap((id) => getIndicatorSeries(metrics.indicatorOutputs[id] ?? {}).map(([key, values]) => ({ name: id.toUpperCase() + ' · ' + key, value: values[activeInspectorIndex] }))),
-    ...indicatorInstances.flatMap((instance) => getIndicatorSeries(metrics.instanceOutputs[instance.id] ?? {}).map(([key, values]) => ({ name: (INDICATOR_CATALOG.find((item) => item.id === instance.indicatorId)?.name ?? instance.indicatorId) + ' #' + instance.id.slice(-3) + ' · ' + key, value: values[activeInspectorIndex] })))
+    ...indicatorInstances.filter((instance) => instance.visible).flatMap((instance) => getIndicatorSeries(metrics.instanceOutputs[instance.id] ?? {}).map(([key, values]) => ({ name: (INDICATOR_CATALOG.find((item) => item.id === instance.indicatorId)?.name ?? instance.indicatorId) + ' #' + instance.id.slice(-3) + ' · ' + key, value: values[activeInspectorIndex] })))
   ];
   const filteredSymbols = SYMBOLS.filter((item) => (item.symbol + ' ' + item.label).toLowerCase().includes(query.toLowerCase()));
   const last = bars[bars.length - 1];
@@ -309,7 +309,7 @@ function ChartPanel({ symbol, timeframe, studies, indicatorSettings, indicatorPa
                 {series.map(([seriesKey, values], seriesIndex) => <polyline key={seriesKey} points={plot.points(values)} className={'mevo-chart-study mevo-chart-dynamic-study series-' + seriesIndex} style={{ stroke: color, strokeDasharray: seriesKey === 'upper' || seriesKey === 'lower' ? '4 3' : 'none', strokeWidth: seriesKey === 'middle' ? 1.35 : 1.65 }} />)}
               </g>;
             })}
-            {indicatorInstances.filter((instance) => INDICATOR_CATALOG.find((item) => item.id === instance.indicatorId)?.overlay).map((instance) => {
+            {indicatorInstances.filter((instance) => instance.visible && INDICATOR_CATALOG.find((item) => item.id === instance.indicatorId)?.overlay).map((instance) => {
               const output = metrics.instanceOutputs[instance.id] ?? {};
               const series = getIndicatorSeries(output);
               const bandPaths = output.upper && output.lower ? buildIndicatorBandPaths(output.upper, output.lower, plot.start, plot.end, plot.x, plot.y) : [];
@@ -466,9 +466,9 @@ export function ChartingTerminal() {
     const definition = INDICATOR_CATALOG.find((item) => item.id === indicatorId);
     if (!definition || definition.status !== 'available') return;
     const palette = ['#b58cff', '#46c6ff', '#f3bd72', '#42d9b0', '#fb7185', '#facc15', '#60a5fa', '#e879f9'];
-    setIndicatorInstances((current) => [...current, { id: 'instance-' + Date.now().toString(36) + '-' + current.length, indicatorId, params: { ...definition.defaults }, color: palette[current.length % palette.length] }]);
+    setIndicatorInstances((current) => [...current, { id: 'instance-' + Date.now().toString(36) + '-' + current.length, indicatorId, params: { ...definition.defaults }, color: palette[current.length % palette.length], visible: true }]);
   };
-  const updateIndicatorInstance = (id: string, patch: Partial<Pick<IndicatorInstance, 'params' | 'color'>>) => setIndicatorInstances((current) => current.map((item) => item.id === id ? { ...item, ...patch, params: patch.params ? { ...item.params, ...patch.params } : item.params } : item));
+  const updateIndicatorInstance = (id: string, patch: Partial<Pick<IndicatorInstance, 'params' | 'color' | 'visible'>>) => setIndicatorInstances((current) => current.map((item) => item.id === id ? { ...item, ...patch, params: patch.params ? { ...item.params, ...patch.params } : item.params } : item));
   const removeIndicatorInstance = (id: string) => setIndicatorInstances((current) => current.filter((item) => item.id !== id));
   const persist = (items: SavedWorkspace[]) => { setSaved(items); try { localStorage.setItem(STORAGE_KEY, JSON.stringify(items)); } catch { setStatus('Browser storage is unavailable; workspace was not saved.'); } };
   const saveWorkspace = () => {
@@ -521,6 +521,7 @@ export function ChartingTerminal() {
           {indicatorInstances.length === 0 ? <p className="mevo-chart-empty">No extra instances yet. Use “+ Instance” beside a supported indicator above.</p> : <div className="mevo-chart-instance-list">{indicatorInstances.map((instance) => {
             const def = INDICATOR_CATALOG.find((item) => item.id === instance.indicatorId);
             return <div className="mevo-chart-instance-row" key={instance.id}>
+              <label className="mevo-chart-instance-visible"><input type="checkbox" checked={instance.visible} onChange={(event) => updateIndicatorInstance(instance.id, { visible: event.target.checked })} /><span>Show</span></label>
               <span className="mevo-chart-instance-name"><i style={{ background: instance.color }} />{def?.name ?? instance.indicatorId}</span>
               <label><span>Period</span><input aria-label={def?.name + ' instance period'} type="number" min="2" max="200" value={instance.params.period ?? def?.defaults.period ?? 20} onChange={(event) => { const value = Number(event.target.value); if (Number.isInteger(value) && value >= 2 && value <= 200) updateIndicatorInstance(instance.id, { params: { period: value } }); }} /></label>
               <label className="mevo-chart-instance-color"><span>Colour</span><input aria-label={def?.name + ' instance colour'} type="color" value={instance.color} onChange={(event) => updateIndicatorInstance(instance.id, { color: event.target.value })} /></label>

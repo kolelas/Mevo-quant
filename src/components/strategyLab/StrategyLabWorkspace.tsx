@@ -715,10 +715,30 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
           <div className="hidden items-center gap-2 text-[10px] text-[var(--mevo-text-muted)] sm:flex">
             <span className={saveState === 'error' ? 'h-2 w-2 rounded-full bg-[#B65B63]' : saveState === 'saved' ? 'h-2 w-2 rounded-full bg-[#1F8968]' : 'h-2 w-2 rounded-full bg-[#A9782D]'} />
             <span role="status" aria-live="polite" title={saveError ?? 'Project persistence status'} className="whitespace-nowrap">
-              {saveState === 'saving' ? 'Saving changes' : saveState === 'unsaved' ? 'Unsaved changes' : saveState === 'error' ? 'Save failed' : saving ? 'Working' : 'All changes saved'}
+              {saveState === 'saving'
+                ? 'Saving changes'
+                : saveState === 'unsaved'
+                  ? 'Unsaved changes'
+                  : saveState === 'error'
+                    ? currentProject.id.startsWith('proj-local-')
+                      ? 'Local-only · not saved'
+                      : 'Save failed'
+                    : saving
+                      ? 'Working'
+                      : 'All changes saved'}
             </span>
             {saveState === 'error' && (
-              <button type="button" onClick={() => void handleRetrySave()} className="font-semibold text-[var(--mevo-primary)] underline underline-offset-2" title={saveError ?? 'Retry project save'}>Retry</button>
+              <>
+                {currentProject.id.startsWith('proj-local-') && (
+                  <span
+                    className="hidden max-w-[190px] truncate text-[9px] font-medium text-[#A94752] xl:inline"
+                    title="This starter project is held in memory only. Refreshing the page will discard unsaved changes."
+                  >
+                    Session only · refresh discards changes
+                  </span>
+                )}
+                <button type="button" onClick={() => void handleRetrySave()} className="font-semibold text-[var(--mevo-primary)] underline underline-offset-2" title={saveError ?? 'Retry project save'}>Retry</button>
+              </>
             )}
           </div>
           <span className="hidden rounded-md border border-[var(--mevo-border)] bg-[var(--mevo-canvas)] px-2.5 py-1.5 text-[9px] font-semibold tracking-wide text-[var(--mevo-text-secondary)] lg:inline-flex">MT5 / MQL5</span>

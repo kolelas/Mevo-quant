@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { ArrowRight, CreditCard, Lock, ShieldCheck } from 'lucide-react';
 import { useAuth, type CentralUser } from '../../context/AuthContext';
 import { buildCentralAuthHeaders } from '../../utils/centralSession';
+import { BUILD_ADMIN_USER, MEVO_BUILD_MODE } from '../../config/buildMode';
 
 interface ModuleAccessGateProps {
   moduleSlug: 'quant-lab' | 'strategy-lab';
@@ -30,6 +31,10 @@ export function ModuleAccessGate({
   const [gateState, setGateState] = useState<ServerGateState>({ status: 'checking' });
 
   useEffect(() => {
+    if (MEVO_BUILD_MODE) {
+      setGateState({ status: 'granted' });
+      return;
+    }
     if (loading) {
       setGateState({ status: 'checking' });
       return;
@@ -85,6 +90,10 @@ export function ModuleAccessGate({
       cancelled = true;
     };
   }, [loading, user, moduleSlug, moduleName]);
+
+  if (MEVO_BUILD_MODE) {
+    return <>{children(BUILD_ADMIN_USER)}</>;
+  }
 
   if (loading || gateState.status === 'checking') {
     return (

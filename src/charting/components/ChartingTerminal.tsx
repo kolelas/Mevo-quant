@@ -11,9 +11,9 @@ type Drawing = { id: string; kind: 'level'; y: number } | { id: string; kind: 't
 type DrawingTool = 'select' | 'level' | 'trend';
 type IndicatorSettings = { rsiPeriod: number; macdFast: number; macdSlow: number; macdSignal: number };
 type SessionId = 'london' | 'newYork' | 'tokyo';
-type SessionPreferences = { showSessions: boolean; showCountdown: boolean; showNewsMarkers: boolean; sessions: Record<SessionId, boolean> };
+type SessionPreferences = { showSessions: boolean; showCountdown: boolean; showNewsMarkers: boolean; sessions: Record<SessionId, boolean>; newsImpacts: Record<'high' | 'medium' | 'low', boolean> };
 type NewsEvent = { id: string; title: string; time: string; impact: 'high' | 'medium' | 'low' };
-const DEFAULT_SESSION_PREFERENCES: SessionPreferences = { showSessions: true, showCountdown: true, showNewsMarkers: true, sessions: { london: true, newYork: true, tokyo: false } };
+const DEFAULT_SESSION_PREFERENCES: SessionPreferences = { showSessions: true, showCountdown: true, showNewsMarkers: true, sessions: { london: true, newYork: true, tokyo: false }, newsImpacts: { high: true, medium: true, low: true } };
 const SESSION_DEFINITIONS: { id: SessionId; label: string; timeZone: string; open: number; close: number; color: string }[] = [
   { id: 'london', label: 'London', timeZone: 'Europe/London', open: 480, close: 1020, color: '#58c7ff' },
   { id: 'newYork', label: 'New York', timeZone: 'America/New_York', open: 480, close: 1020, color: '#b58cff' },
@@ -30,12 +30,13 @@ const zonedEpoch = (year: number, month: number, day: number, minute: number, ti
   for (let i = 0; i < 3; i++) { const p = zonedParts(new Date(guess), timeZone); guess += target - Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second); }
   return guess;
 };
-const sessionActive = (date: Date, session: typeof SESSION_DEFINITIONS[number]) => { const p = zonedParts(date, session.timeZone); const minute = p.hour * 60 + p.minute; return { active: minute >= session.open && minute < session.close, parts: p }; };
+const sessionActive = (date: Date, session: typeof SESSION_DEFINITIONS[number]) => { const p = zonedParts(date, session.timeZone); const minute = p.hour * 60 + p.minute; const weekday = new Intl.DateTimeFormat('en-US', { timeZone: session.timeZone, weekday: 'short' }).format(date); return { active: weekday !== 'Sat' && weekday !== 'Sun' && minute >= session.open && minute < session.close, parts: p }; };
 const sessionCountdown = (prefs: SessionPreferences, now: Date) => {
   const next = SESSION_DEFINITIONS.filter((s) => prefs.sessions[s.id]).map((s) => {
     const state = sessionActive(now, s); const current = state.parts.hour * 60 + state.parts.minute;
     const opening = !state.active; const dayOffset = opening && current >= s.open ? 1 : 0;
-    const day = new Date(Date.UTC(state.parts.year, state.parts.month - 1, state.parts.day + dayOffset));
+    let day = new Date(Date.UTC(state.parts.year, state.parts.month - 1, state.parts.day + dayOffset));
+    if (opening) { while (['Sat', 'Sun'].includes(new Intl.DateTimeFormat('en-US', { timeZone: s.timeZone, weekday: 'short' }).format(zonedEpoch(day.getUTCFullYear(), day.getUTCMonth() + 1, day.getUTCDate(), s.open, s.timeZone)))) day = new Date(Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate() + 1)); }
     return { s, opening, target: zonedEpoch(day.getUTCFullYear(), day.getUTCMonth() + 1, day.getUTCDate(), opening ? s.open : s.close, s.timeZone) };
   }).sort((a,b)=>a.target-b.target)[0];
   if (!next) return 'No sessions selected';
@@ -215,7 +216,7 @@ function ChartPanel({ symbol, timeframe, studies, indicatorSettings, indicatorPa
               const active = bars.map((bar) => sessionActive(new Date(bar.time), session).active);
               return active.flatMap((inside, i) => inside ? [<rect key={session.id+'-shade-'+i} x={plot.x(i)-plot.xStep/2} y={plot.top} width={plot.xStep} height={plot.height-plot.top-plot.bottom} className="mevo-chart-session-shade" style={{fill:session.color}} />] : []).concat(active.flatMap((inside,i)=>inside&&(i===0||!active[i-1])?[<g key={session.id+'-line-'+i}><line x1={plot.x(i)-plot.xStep/2} x2={plot.x(i)-plot.xStep/2} y1={plot.top} y2={plot.height-plot.bottom} className="mevo-chart-session-boundary" style={{stroke:session.color}}/><text x={plot.x(i)+3} y={plot.top+12+SESSION_DEFINITIONS.findIndex(s=>s.id===session.id)*11} className="mevo-chart-session-label" style={{fill:session.color}}>{session.label}</text></g>]:[]));
             })}
-            {sessionPreferences.showNewsMarkers && newsEvents.flatMap((event) => {
+            {sessionPreferences.showNewsMarkers && newsEvents.filter((event) => sessionPreferences.newsImpacts[event.impact]).flatMap((event) => {
               const t=Date.parse(event.time); const i=bars.findIndex((bar)=>Math.abs(bar.time-t)<=60*60*1000); if(i<0)return [];
               const x=plot.x(i); return [<g key={event.id} className={'mevo-chart-news-marker impact-'+event.impact}><line x1={x} x2={x} y1={plot.top} y2={plot.height-plot.bottom}/><circle cx={x} cy={plot.top+8} r="5"/><text x={x+7} y={plot.top+11}>{event.title}</text></g>];
             })}
@@ -303,7 +304,7 @@ export function ChartingTerminal() {
 
   useEffect(() => {
     try {
-      const p=localStorage.getItem(CHART_PREFERENCES_KEY); if(p){const parsed=JSON.parse(p) as Partial<SessionPreferences>;setSessionPreferences({...DEFAULT_SESSION_PREFERENCES,...parsed,sessions:{...DEFAULT_SESSION_PREFERENCES.sessions,...(parsed.sessions??{})}});}
+      const p=localStorage.getItem(CHART_PREFERENCES_KEY); if(p){const parsed=JSON.parse(p) as Partial<SessionPreferences>;setSessionPreferences({...DEFAULT_SESSION_PREFERENCES,...parsed,sessions:{...DEFAULT_SESSION_PREFERENCES.sessions,...(parsed.sessions??{})},newsImpacts:{...DEFAULT_SESSION_PREFERENCES.newsImpacts,...(parsed.newsImpacts??{})}});}
       const e=localStorage.getItem(NEWS_EVENTS_KEY); if(e){const parsed=JSON.parse(e) as NewsEvent[];if(Array.isArray(parsed))setNewsEvents(parsed.filter(v=>v&&typeof v.id==='string'&&typeof v.title==='string'&&!Number.isNaN(Date.parse(v.time))));}
     } catch { /* ignore invalid saved display preferences */ }
   }, []);
@@ -349,6 +350,7 @@ export function ChartingTerminal() {
           <label><input type="checkbox" checked={sessionPreferences.showNewsMarkers} onChange={e=>updateSessionPreferences({...sessionPreferences,showNewsMarkers:e.target.checked})}/> Calendar markers</label>
         </div>
         <div className="mevo-chart-session-list">{SESSION_DEFINITIONS.map(s=><label key={s.id}><input type="checkbox" checked={sessionPreferences.sessions[s.id]} onChange={e=>updateSessionPreferences({...sessionPreferences,sessions:{...sessionPreferences.sessions,[s.id]:e.target.checked}})}/><i style={{background:s.color}}/><span><strong>{s.label}</strong><small>{String(Math.floor(s.open/60)).padStart(2,'0')}:00–{String(Math.floor(s.close/60)).padStart(2,'0')}:00 · {s.timeZone}</small></span></label>)}</div>
+        <div className="mevo-chart-news-impact-filters">{(['high','medium','low'] as const).map(level=><label key={level}><input type="checkbox" checked={sessionPreferences.newsImpacts[level]} onChange={e=>updateSessionPreferences({...sessionPreferences,newsImpacts:{...sessionPreferences.newsImpacts,[level]:e.target.checked}})}/>{level} impact</label>)}</div>
         <div className="mevo-chart-session-countdown-preview">{sessionCountdown(sessionPreferences,clock)}</div>
         <div className="mevo-chart-indicator-settings"><div className="mevo-chart-indicator-settings-title"><strong>Calendar events</strong><span>Manual events only; no live calendar source is connected.</span></div>
           <div className="mevo-chart-news-form"><input aria-label="Event title" value={newsTitle} onChange={e=>setNewsTitle(e.target.value)} placeholder="Event title" maxLength={48}/><input aria-label="Event date and time" type="datetime-local" value={newsTime} onChange={e=>setNewsTime(e.target.value)}/><select aria-label="Event impact" value={newsImpact} onChange={e=>setNewsImpact(e.target.value as NewsEvent['impact'])}><option value="high">High impact</option><option value="medium">Medium impact</option><option value="low">Low impact</option></select><button type="button" disabled={!newsTitle.trim()||!newsTime} onClick={addNewsEvent}>Add event</button></div>

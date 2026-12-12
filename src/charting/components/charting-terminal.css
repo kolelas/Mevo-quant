@@ -267,3 +267,20 @@
 .mevo-chart-dynamic-study{vector-effect:non-scaling-stroke}
 .mevo-chart-dynamic-study.series-0{stroke-linecap:round}
 .mevo-chart-dynamic-study.series-1,.mevo-chart-dynamic-study.series-2{stroke-linecap:round}
+
+/* Independent indicator instances */
+.mevo-chart-study-option-row{display:flex;align-items:center;gap:8px}
+.mevo-chart-study-option-row>label{flex:1;min-width:0}
+.mevo-chart-study-option-row>button{flex:0 0 auto;border:1px solid rgba(99,179,237,.25);border-radius:7px;background:rgba(56,189,248,.08);color:#b9e7ff;padding:7px 9px;font-size:10px;font-weight:700;cursor:pointer}
+.mevo-chart-study-option-row>button:hover{background:rgba(56,189,248,.16);border-color:rgba(99,179,237,.5)}
+.mevo-chart-instance-list{display:grid;gap:8px}
+.mevo-chart-instance-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:9px 10px;border:1px solid rgba(148,163,184,.15);border-radius:9px;background:rgba(255,255,255,.025)}
+.mevo-chart-instance-name{display:flex;align-items:center;gap:7px;flex:1 1 150px;color:#dce7f6;font-size:11px;font-weight:650}
+.mevo-chart-instance-name i{width:9px;height:9px;border-radius:50%;flex:0 0 auto}
+.mevo-chart-instance-row>label{display:flex;align-items:center;gap:6px;color:#9eacc1;font-size:10px}
+.mevo-chart-instance-row>label input[type=number]{width:65px;padding:6px 7px;border:1px solid rgba(148,163,184,.22);border-radius:6px;background:#101a2b;color:#e6edf8;font-size:11px}
+.mevo-chart-instance-row>label input[type=color]{width:27px;height:25px;padding:2px;border:1px solid rgba(148,163,184,.25);border-radius:5px;background:#101a2b}
+.mevo-chart-instance-visible{gap:4px!important}
+.mevo-chart-instance-visible input{accent-color:#55c8ff}
+.mevo-chart-instance-row>button{border:1px solid rgba(251,113,133,.24);border-radius:6px;background:rgba(251,113,133,.07);color:#fda4af;padding:6px 8px;font-size:10px;cursor:pointer}
+@media(max-width:600px){.mevo-chart-study-option-row{align-items:stretch}.mevo-chart-study-option-row>button{padding:6px}.mevo-chart-instance-row{gap:8px}.mevo-chart-instance-name{flex-basis:100%}}

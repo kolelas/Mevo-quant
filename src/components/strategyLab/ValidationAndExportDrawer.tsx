@@ -280,7 +280,7 @@ export function ValidationAndExportDrawer({
           <button
             type="submit"
             disabled={busy}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[#7357C8]/40 bg-[#7357C8] px-3 py-2.5 text-xs font-semibold text-[#1B2634] transition-colors hover:bg-[#9A6AF0] disabled:cursor-not-allowed disabled:opacity-45"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[#7357C8]/40 bg-[#7357C8] px-3 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#9A6AF0] disabled:cursor-not-allowed disabled:opacity-45"
           >
             <Save className="h-3.5 w-3.5" aria-hidden="true" />
             Save
@@ -339,7 +339,7 @@ export function ValidationAndExportDrawer({
           type="button"
           disabled={busy}
           onClick={() => void onPrepareQuantLabExport()}
-          className="flex w-full items-center justify-center gap-2 rounded-lg border border-[#7357C8]/40 bg-gradient-to-r from-[#7357C8] to-[#5F46AC] px-3 py-2.5 text-xs font-semibold text-[#1B2634] shadow-md shadow-[#7357C8]/10 transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-45"
+          className="flex w-full items-center justify-center gap-2 rounded-lg border border-[#7357C8]/40 bg-gradient-to-r from-[#7357C8] to-[#5F46AC] px-3 py-2.5 text-xs font-semibold text-white shadow-md shadow-[#7357C8]/10 transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-45"
         >
           <PackageCheck className="h-4 w-4" aria-hidden="true" />
           Generate Export Package

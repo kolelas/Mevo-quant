@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, NavLink, useLocation } from 'react-router-dom';
-import { ChevronDown, Menu, X, ArrowRight } from 'lucide-react';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { ChevronDown, Menu, X, ArrowRight, LogOut, LayoutDashboard, Shield } from 'lucide-react';
 import { PRODUCTS } from '../../data/products';
+import { useAuth } from '../../context/AuthContext';
 
 export function MevoLogoMark() {
   return (
@@ -29,11 +30,32 @@ export function MevoLogoMark() {
   );
 }
 
+const NAV_PRODUCT_GROUPS = [
+  {
+    title: 'Core Platforms',
+    slugs: ['quant-lab', 'strategy-lab', 'charting'],
+  },
+  {
+    title: 'Trade Copiers',
+    slugs: ['trade-copier-starter', 'trade-copier-pro', 'trade-copier-institutional'],
+  },
+  {
+    title: 'Market Screeners',
+    slugs: ['screener-stocks', 'screener-crypto', 'screener-forex'],
+  },
+  {
+    title: 'Automation, Indicators & Signals',
+    slugs: ['ea-directional', 'ea-grid', 'indicators', 'signals'],
+  },
+];
+
 export function Navbar() {
+  const { user, logout } = useAuth();
   const [megaOpen, setMegaOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
+  const navigate = useNavigate();
 
   useEffect(() => {
     setMegaOpen(false);
@@ -95,7 +117,7 @@ export function Navbar() {
                 aria-expanded={megaOpen}
                 aria-haspopup="true"
                 onClick={() => setMegaOpen((prev) => !prev)}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap shrink-0 transition-colors duration-150 ${
+                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap shrink-0 transition-colors duration-150 cursor-pointer ${
                   megaOpen || location.pathname.startsWith('/products')
                     ? 'bg-gradient-to-b from-[#8755E8]/65 to-[#3D1E7A]/70 text-white border border-[#AD78FF]/60 shadow-[0_0_20px_rgba(135,85,232,0.5)]'
                     : 'text-[#F5F3F8]/85 hover:text-white hover:bg-[#241638]/75 border border-transparent'
@@ -114,15 +136,15 @@ export function Navbar() {
                 <div
                   role="region"
                   aria-label="Products menu"
-                  className="absolute left-1/2 -translate-x-1/2 top-full mt-3 w-[740px] rounded-2xl bg-[#100D18] border border-[#352252] shadow-2xl p-6"
+                  className="absolute left-1/2 -translate-x-1/2 top-full mt-3 w-[820px] rounded-2xl bg-[#100D18] border border-[#352252] shadow-2xl p-6"
                 >
-                  <div className="flex items-center justify-between pb-4 mb-4 border-b border-[#241638]">
+                  <div className="flex items-center justify-between pb-4 mb-5 border-b border-[#241638]">
                     <div>
                       <h2 className="font-display text-sm font-semibold text-white">
-                        MEVO QUANT Product Ecosystem
+                        MEVO QUANT Product Directory
                       </h2>
                       <p className="text-xs text-[#F5F3F8]/65 mt-0.5">
-                        Modular quantitative research, engineering, and trading automation platforms
+                        13 dedicated product pages across research, authoring, copying, screeners, and execution
                       </p>
                     </div>
                     <div className="flex items-center gap-4">
@@ -131,7 +153,7 @@ export function Navbar() {
                         onClick={() => setMegaOpen(false)}
                         className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#8755E8]/25 border border-[#8755E8] text-xs font-medium text-white hover:bg-[#8755E8] transition-colors whitespace-nowrap shrink-0"
                       >
-                        <span>Open Strategy Lab Studio</span>
+                        <span>Open Studio App</span>
                         <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                       </Link>
                       <Link
@@ -145,29 +167,36 @@ export function Navbar() {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3">
-                    {PRODUCTS.map((product) => (
-                      <Link
-                        key={product.id}
-                        to={`/products/${product.slug}`}
-                        onClick={() => setMegaOpen(false)}
-                        className="group rounded-xl p-3 bg-[#241638]/55 hover:bg-[#241638] border border-[#352252]/70 hover:border-[#8755E8] transition-colors"
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="font-display text-sm font-semibold text-white group-hover:text-[#AD78FF] transition-colors whitespace-nowrap">
-                            {product.slug === 'charting'
-                              ? 'Charting — Coming Soon'
-                              : product.name}
-                          </span>
-                          <span className="text-[11px] font-mono text-[#F5F3F8]/65 whitespace-nowrap">
-                            {product.slug === 'charting' ? 'Roadmap' : product.status}
-                          </span>
+                  <div className="grid grid-cols-2 gap-5">
+                    {NAV_PRODUCT_GROUPS.map((group) => {
+                      const items = group.slugs
+                        .map((slug) => PRODUCTS.find((p) => p.slug === slug))
+                        .filter((p): p is NonNullable<typeof p> => Boolean(p));
+                      return (
+                        <div key={group.title} className="space-y-2">
+                          <p className="text-[11px] font-mono text-[#55D8F2] px-1">
+                            {group.title}
+                          </p>
+                          <div className="space-y-1.5">
+                            {items.map((product) => (
+                              <Link
+                                key={product.id}
+                                to={product.canonicalPath}
+                                onClick={() => setMegaOpen(false)}
+                                className="group flex items-center justify-between gap-2 rounded-lg px-3 py-2 bg-[#241638]/55 hover:bg-[#241638] border border-[#352252]/70 hover:border-[#8755E8] transition-colors"
+                              >
+                                <span className="font-display text-xs font-semibold text-white group-hover:text-[#AD78FF] transition-colors whitespace-nowrap">
+                                  {product.name}
+                                </span>
+                                <span className="text-[10px] font-mono text-[#F5F3F8]/60 whitespace-nowrap">
+                                  {product.status}
+                                </span>
+                              </Link>
+                            ))}
+                          </div>
                         </div>
-                        <p className="text-xs text-[#F5F3F8]/70 mt-1 line-clamp-1">
-                          {product.tagline}
-                        </p>
-                      </Link>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
               )}
@@ -188,20 +217,53 @@ export function Navbar() {
           </nav>
 
           {/* Zone 3: Account Actions */}
-          <div className="hidden lg:flex items-center gap-3 shrink-0">
-            <Link
-              to="/login"
-              className="px-4 py-1.5 text-sm font-medium text-[#F5F3F8] hover:text-white border border-[#352252] hover:border-[#8755E8] rounded-xl transition-colors whitespace-nowrap shrink-0"
-            >
-              Login
-            </Link>
-            <Link
-              to="/register"
-              className="inline-flex items-center gap-1.5 px-4 py-1.5 text-sm font-medium text-white bg-gradient-to-r from-[#8755E8] to-[#AD78FF] hover:brightness-110 rounded-xl shadow-[0_0_20px_rgba(135,85,232,0.45)] transition-all whitespace-nowrap shrink-0"
-            >
-              <span>Get Started</span>
-              <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-            </Link>
+          <div className="hidden lg:flex items-center gap-2.5 shrink-0">
+            {user ? (
+              <>
+                <Link
+                  to="/dashboard"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-sm font-medium text-white bg-[#241638] hover:bg-[#352252] border border-[#6C46C7]/50 rounded-xl transition-colors whitespace-nowrap shrink-0"
+                >
+                  <LayoutDashboard className="w-3.5 h-3.5 text-[#55D8F2]" aria-hidden="true" />
+                  <span>Dashboard</span>
+                </Link>
+                {user.role === 'admin' && (
+                  <Link
+                    to="/admin"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-amber-200 border border-amber-400/40 hover:bg-amber-400/15 rounded-xl transition-colors whitespace-nowrap shrink-0"
+                  >
+                    <Shield className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Admin</span>
+                  </Link>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    void logout().then(() => navigate('/'));
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-sm font-medium text-[#F5F3F8]/85 hover:text-white border border-[#352252] hover:border-[#8755E8] rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Sign Out</span>
+                </button>
+              </>
+            ) : (
+              <>
+                <Link
+                  to="/login"
+                  className="px-4 py-1.5 text-sm font-medium text-[#F5F3F8] hover:text-white border border-[#352252] hover:border-[#8755E8] rounded-xl transition-colors whitespace-nowrap shrink-0"
+                >
+                  Login
+                </Link>
+                <Link
+                  to="/register"
+                  className="inline-flex items-center gap-1.5 px-4 py-1.5 text-sm font-medium text-white bg-gradient-to-r from-[#8755E8] to-[#AD78FF] hover:brightness-110 rounded-xl shadow-[0_0_20px_rgba(135,85,232,0.45)] transition-all whitespace-nowrap shrink-0"
+                >
+                  <span>Get Started</span>
+                  <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                </Link>
+              </>
+            )}
           </div>
 
           {/* Mobile Menu Toggle */}
@@ -224,21 +286,31 @@ export function Navbar() {
                 Home
               </Link>
               <Link to="/products" className="py-2 text-sm font-medium text-white">
-                All Products
+                All Products Directory
               </Link>
-              <div className="pl-3 border-l border-[#352252] grid grid-cols-1 gap-1.5 py-1">
-                {PRODUCTS.map((product) => (
-                  <Link
-                    key={product.id}
-                    to={`/products/${product.slug}`}
-                    className="py-1.5 text-xs text-[#F5F3F8]/80 hover:text-white flex items-center justify-between gap-2"
-                  >
-                    <span>
-                      {product.slug === 'charting' ? 'Charting — Coming Soon' : product.name}
-                    </span>
-                    <span className="font-mono text-[11px] text-[#55D8F2]">{product.status}</span>
-                  </Link>
-                ))}
+              <div className="pl-3 border-l border-[#352252] space-y-3 py-1">
+                {NAV_PRODUCT_GROUPS.map((group) => {
+                  const items = group.slugs
+                    .map((slug) => PRODUCTS.find((p) => p.slug === slug))
+                    .filter((p): p is NonNullable<typeof p> => Boolean(p));
+                  return (
+                    <div key={group.title} className="space-y-1">
+                      <p className="text-[11px] font-mono text-[#AD78FF]">{group.title}</p>
+                      {items.map((product) => (
+                        <Link
+                          key={product.id}
+                          to={product.canonicalPath}
+                          className="py-1 text-xs text-[#F5F3F8]/80 hover:text-white flex items-center justify-between gap-2"
+                        >
+                          <span>{product.name}</span>
+                          <span className="font-mono text-[10px] text-[#55D8F2]">
+                            {product.status}
+                          </span>
+                        </Link>
+                      ))}
+                    </div>
+                  );
+                })}
               </div>
               <Link to="/solutions" className="py-2 text-sm font-medium text-white">
                 Solutions
@@ -255,18 +327,41 @@ export function Navbar() {
             </div>
 
             <div className="pt-4 border-t border-[#241638] flex items-center gap-3">
-              <Link
-                to="/login"
-                className="flex-1 text-center py-2.5 text-sm font-medium text-white border border-[#352252] rounded-xl hover:bg-[#241638]"
-              >
-                Login
-              </Link>
-              <Link
-                to="/register"
-                className="flex-1 text-center py-2.5 text-sm font-medium text-white bg-gradient-to-r from-[#8755E8] to-[#AD78FF] rounded-xl"
-              >
-                Get Started
-              </Link>
+              {user ? (
+                <>
+                  <Link
+                    to="/dashboard"
+                    className="flex-1 text-center py-2.5 text-sm font-medium text-white bg-[#241638] border border-[#6C46C7]/50 rounded-xl"
+                  >
+                    Dashboard
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileOpen(false);
+                      void logout().then(() => navigate('/'));
+                    }}
+                    className="flex-1 text-center py-2.5 text-sm font-medium text-white border border-[#352252] rounded-xl"
+                  >
+                    Sign Out
+                  </button>
+                </>
+              ) : (
+                <>
+                  <Link
+                    to="/login"
+                    className="flex-1 text-center py-2.5 text-sm font-medium text-white border border-[#352252] rounded-xl hover:bg-[#241638]"
+                  >
+                    Login
+                  </Link>
+                  <Link
+                    to="/register"
+                    className="flex-1 text-center py-2.5 text-sm font-medium text-white bg-gradient-to-r from-[#8755E8] to-[#AD78FF] rounded-xl"
+                  >
+                    Get Started
+                  </Link>
+                </>
+              )}
             </div>
           </div>
         )}

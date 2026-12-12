@@ -220,6 +220,20 @@ export interface ExecutionConstraintsSpec {
   barCloseOnly: boolean;
 }
 
+export interface SpecMetadata {
+  createdAt?: string;
+  updatedAt?: string;
+  author?: string;
+  tags?: string[];
+}
+
+export interface SourceAssociationsSpec {
+  entryFilePath: string;
+  lastSyncedSpecHash: string;
+  syncState?: 'IN_SYNC' | 'DRIFT_DETECTED' | 'UNGENERATED';
+  lastSyncedAt?: string;
+}
+
 export interface StrategySpecification {
   schemaVersion: string;
   id: string;
@@ -228,6 +242,7 @@ export interface StrategySpecification {
   description: string;
   targetPlatform: TargetPlatform;
   languageTarget: LanguageTarget;
+  metadata?: SpecMetadata;
   symbols: string[];
   timeframes: TimeframeCode[];
   primaryTimeframe: TimeframeCode;
@@ -241,10 +256,7 @@ export interface StrategySpecification {
   eaConfig: EaConfigurationSpec;
   indicatorBuilder: IndicatorBuilderSpec;
   executionConstraints: ExecutionConstraintsSpec;
-  sourceAssociations: {
-    entryFilePath: string;
-    lastSyncedSpecHash: string;
-  };
+  sourceAssociations: SourceAssociationsSpec;
 }
 
 export interface VisualGraphNodeData extends Record<string, unknown> {

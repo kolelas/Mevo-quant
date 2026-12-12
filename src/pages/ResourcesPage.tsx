@@ -2,8 +2,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { BookOpen, ChevronDown, Search, ArrowRight } from 'lucide-react';
 import { GENERAL_FAQS, RESOURCES } from '../data/resources';
+import { PRODUCT_FAMILIES, PRODUCTS } from '../data/products';
 import { ResourceKind } from '../types/ecosystem';
-import { filterResources } from '../utils/catalog';
+import { filterResources, getProductCanonicalPath } from '../utils/catalog';
 
 const KINDS: (ResourceKind | 'All')[] = [
   'All',
@@ -173,7 +174,11 @@ export function ResourcesPage() {
                     <span>Related Product Specification</span>
                   </div>
                   <Link
-                    to={`/products/${selectedArticle.relatedProductSlug}`}
+                    to={
+                      PRODUCT_FAMILIES.find((f) => f.slug === selectedArticle.relatedProductSlug)
+                        ?.canonicalPath ??
+                      getProductCanonicalPath(PRODUCTS, selectedArticle.relatedProductSlug)
+                    }
                     className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#8755E8] hover:text-[#241638]"
                   >
                     <span>Open Product Page</span>

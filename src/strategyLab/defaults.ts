@@ -17,6 +17,12 @@ export function buildDefaultExampleStrategySpec(id = 'proj-ema-rsi-example', nam
       'Trend-aligned pullback strategy: triggers BUY when EMA(50) exceeds EMA(200) AND RSI(14) crosses above 30, gated by configurable confirmation with SL/TP protection.',
     targetPlatform: 'MetaTrader 5',
     languageTarget: 'MQL5',
+    metadata: {
+      createdAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-01-01T00:00:00.000Z',
+      author: 'MEVO Strategy Lab',
+      tags: ['expert-advisor', 'trend-pullback', 'mt5'],
+    },
     symbols: ['EURUSD'],
     timeframes: ['M15', 'H1', 'H4'],
     primaryTimeframe: 'H1',
@@ -247,6 +253,7 @@ export function buildDefaultExampleStrategySpec(id = 'proj-ema-rsi-example', nam
     sourceAssociations: {
       entryFilePath: 'src/Main.mq5',
       lastSyncedSpecHash: '',
+      syncState: 'IN_SYNC',
     },
   };
 
@@ -402,11 +409,61 @@ export function buildExampleVisualGraph(): VisualGraphState {
   };
 }
 
+export function buildDefaultStrategySpec(
+  id = 'proj-strategy-starter',
+  name = 'Dual-Direction Trend Momentum Strategy'
+): StrategySpecification {
+  const base = buildDefaultExampleStrategySpec(id, name);
+  base.projectType = 'strategy';
+  base.direction = 'BOTH';
+  base.description =
+    'Symmetric directional trading strategy combining EMA(50)/EMA(200) regime alignment with RSI(14) mean-reversion triggers on both long and short sides.';
+  base.metadata = {
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+    author: 'MEVO Strategy Lab',
+    tags: ['strategy', 'bidirectional', 'mt5'],
+  };
+  base.sellEntryRules = {
+    id: 'sell-root-and',
+    nodeType: 'group',
+    operator: 'AND',
+    label: 'Bearish Trend + Momentum Entry',
+    children: [
+      {
+        id: 'cond-ema-lt',
+        nodeType: 'comparison',
+        operator: 'LT',
+        label: 'EMA 50 < EMA 200',
+        left: { kind: 'indicator', indicatorId: 'ind-ema-fast', buffer: 'Main', shift: 1 },
+        right: { kind: 'indicator', indicatorId: 'ind-ema-slow', buffer: 'Main', shift: 1 },
+      },
+      {
+        id: 'cond-rsi-cross-sell',
+        nodeType: 'comparison',
+        operator: 'CROSS_BELOW',
+        label: 'RSI(14) Crosses Below 70',
+        left: { kind: 'indicator', indicatorId: 'ind-rsi-14', buffer: 'Main', shift: 1 },
+        right: { kind: 'constant', constantValue: 70 },
+      },
+    ],
+  };
+  base.sourceAssociations.syncState = 'IN_SYNC';
+  base.sourceAssociations.lastSyncedSpecHash = computeSpecHash(base);
+  return base;
+}
+
 export function buildDefaultIndicatorSpec(id = 'proj-indicator-starter', name = 'MEVO Dual Momentum Oscillator'): StrategySpecification {
   const base = buildDefaultExampleStrategySpec(id, name);
   base.projectType = 'indicator';
   base.description =
     'Custom MQL5 oscillator combining normalized EMA spread and RSI impulse across dual plotted buffers with threshold alert.';
+  base.metadata = {
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+    author: 'MEVO Strategy Lab',
+    tags: ['indicator', 'oscillator', 'mt5'],
+  };
   base.indicators = [
     {
       id: 'ind-rsi-14',
@@ -417,6 +474,60 @@ export function buildDefaultIndicatorSpec(id = 'proj-indicator-starter', name = 
       outputBuffers: ['Main'],
     },
   ];
+  base.buyEntryRules = {
+    id: 'ind-buy-root',
+    nodeType: 'group',
+    operator: 'AND',
+    label: 'Bullish Oscillator Threshold',
+    children: [
+      {
+        id: 'ind-cond-rsi-bull',
+        nodeType: 'comparison',
+        operator: 'CROSS_ABOVE',
+        label: 'RSI(14) Crosses Above 50',
+        left: { kind: 'indicator', indicatorId: 'ind-rsi-14', buffer: 'Main', shift: 1 },
+        right: { kind: 'constant', constantValue: 50 },
+      },
+    ],
+  };
+  base.sellEntryRules = {
+    id: 'ind-sell-root',
+    nodeType: 'group',
+    operator: 'AND',
+    label: 'Bearish Oscillator Threshold',
+    children: [],
+  };
+  base.confirmationRules = {
+    id: 'ind-confirm-root',
+    nodeType: 'group',
+    operator: 'AND',
+    label: 'Oscillator Slope Confirmation',
+    children: [
+      {
+        id: 'ind-cond-rsi-rising',
+        nodeType: 'comparison',
+        operator: 'RISING',
+        label: 'RSI Momentum Rising',
+        left: { kind: 'indicator', indicatorId: 'ind-rsi-14', buffer: 'Main', shift: 1 },
+      },
+    ],
+  };
+  base.exitRules = {
+    id: 'ind-exit-root',
+    nodeType: 'group',
+    operator: 'OR',
+    label: 'Neutral Reset Rules',
+    children: [
+      {
+        id: 'ind-cond-rsi-reset',
+        nodeType: 'comparison',
+        operator: 'CROSS_BELOW',
+        label: 'RSI Crosses Below 75',
+        left: { kind: 'indicator', indicatorId: 'ind-rsi-14', buffer: 'Main', shift: 1 },
+        right: { kind: 'constant', constantValue: 75 },
+      },
+    ],
+  };
   base.indicatorBuilder = {
     separateWindow: true,
     formulaExpression: '(FastValue - SlowValue) * 100.0 + (RsiValue - 50.0)',
@@ -448,6 +559,7 @@ export function buildDefaultIndicatorSpec(id = 'proj-indicator-starter', name = 
     mtfEnabled: true,
     mtfTimeframe: 'H4',
   };
+  base.sourceAssociations.syncState = 'IN_SYNC';
   base.sourceAssociations.lastSyncedSpecHash = computeSpecHash(base);
   return base;
 }
@@ -463,9 +575,19 @@ export function createStarterProjectData(params: {
   const spec =
     params.projectType === 'indicator'
       ? buildDefaultIndicatorSpec(params.id, params.name)
-      : buildDefaultExampleStrategySpec(params.id, params.name);
+      : params.projectType === 'strategy'
+        ? buildDefaultStrategySpec(params.id, params.name)
+        : buildDefaultExampleStrategySpec(params.id, params.name);
   spec.projectType = params.projectType;
   spec.name = params.name;
+  spec.metadata = {
+    createdAt: now,
+    updatedAt: now,
+    author: params.ownerId,
+    tags: [params.projectType],
+  };
+  spec.sourceAssociations.syncState = 'IN_SYNC';
+  spec.sourceAssociations.lastSyncedAt = now;
   spec.sourceAssociations.lastSyncedSpecHash = computeSpecHash(spec);
 
   const visualGraph =

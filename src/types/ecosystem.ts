@@ -37,15 +37,57 @@ export interface ProductFaq {
   answer: string;
 }
 
+export type ProductFamilyId =
+  | 'trade-copiers'
+  | 'market-screeners'
+  | 'expert-advisors';
+
+export interface ProductUseCase {
+  title: string;
+  scenario: string;
+  outcome: string;
+}
+
+export interface ProductWorkflowStep {
+  step: string;
+  title: string;
+  description: string;
+}
+
+export interface ProductModuleItem {
+  name: string;
+  description: string;
+}
+
+export interface ProductEditionComparisonRow {
+  editionName: string;
+  targetPath: string;
+  summary: string;
+  isCurrent?: boolean;
+}
+
 export interface ProductDefinition {
   id: string;
   slug: string;
+  canonicalPath: string;
   name: string;
   categoryId: ProductCategoryId;
   categoryLabel: string;
+  familyId?: ProductFamilyId;
+  familyLabel?: string;
+  familyPath?: string;
+  editionLabel?: string;
+  entitlementCode: string;
   tagline: string;
   shortDescription: string;
+  highlights: string[];
   fullDescription: string;
+  introduction: {
+    positioning: string;
+    audience: string;
+    problemSolved: string;
+    ecosystemRole: string;
+  };
   status: ProductStatus;
   featured: boolean;
   isIndependentApp: boolean;
@@ -57,16 +99,42 @@ export interface ProductDefinition {
     title: string;
     description: string;
   }[];
+  workflowSteps: ProductWorkflowStep[];
+  modules: ProductModuleItem[];
+  useCases: ProductUseCase[];
   benefits: string[];
+  limitations?: string[];
+  editionComparison?: ProductEditionComparisonRow[];
   editions?: ProductEdition[];
   specs: TechnicalSpec[];
-  systemRequirements?: string[];
+  systemRequirements: string[];
   faqs: ProductFaq[];
   documentationLinks: {
     title: string;
     path: string;
   }[];
   pricingNote: string;
+  nextAction: {
+    primaryLabel: string;
+    primaryPath: string;
+    secondaryLabel: string;
+    secondaryPath: string;
+    availabilitySummary: string;
+  };
+}
+
+export interface ProductFamilyDefinition {
+  id: ProductFamilyId;
+  slug: string;
+  canonicalPath: string;
+  name: string;
+  categoryId: ProductCategoryId;
+  categoryLabel: string;
+  tagline: string;
+  overview: string;
+  status: ProductStatus;
+  memberSlugs: string[];
+  comparisonNote: string;
 }
 
 export interface PricingTier {

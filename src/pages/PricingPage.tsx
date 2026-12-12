@@ -6,7 +6,7 @@ import { PRODUCTS } from '../data/products';
 
 export function PricingPage() {
   const [cadence, setCadence] = useState<'monthly' | 'annual'>('monthly');
-  const tradeCopiers = PRODUCTS.find((p) => p.slug === 'trade-copiers');
+  const copierEditions = PRODUCTS.filter((p) => p.familyId === 'trade-copiers');
 
   return (
     <div className="bg-white text-[#100D18]">
@@ -167,41 +167,61 @@ export function PricingPage() {
       </section>
 
       {/* Trade Copier Editions Comparison */}
-      {tradeCopiers?.editions && (
+      {copierEditions.length > 0 && (
         <section className="py-16 bg-[#F5F3F8]/60">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#100D18] mb-3">
-              Trade Copier Edition Entitlement Matrix
-            </h2>
-            <p className="text-sm text-slate-600 mb-8 max-w-2xl">
-              Trade Copiers will launch across three structured licensing editions tied to central
-              MEVO account keys.
-            </p>
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+              <div>
+                <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#100D18] mb-2">
+                  Trade Copier Edition Entitlement Matrix
+                </h2>
+                <p className="text-sm text-slate-600 max-w-2xl">
+                  Trade Copiers will launch across three structured licensing editions tied to
+                  central MEVO account keys, each with its own dedicated product page.
+                </p>
+              </div>
+              <Link
+                to="/products/trade-copiers"
+                className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#8755E8] hover:text-[#241638] whitespace-nowrap shrink-0"
+              >
+                <span>Compare All Copier Editions</span>
+                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+              </Link>
+            </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {tradeCopiers.editions.map((edition) => (
+              {copierEditions.map((edition) => (
                 <div
                   key={edition.id}
                   className="rounded-xl bg-white border border-slate-200 p-6 flex flex-col justify-between"
                 >
                   <div>
                     <div className="flex items-center justify-between text-xs mb-2">
-                      <span className="font-mono text-[#8755E8]">{edition.entitlementCode}</span>
+                      <span className="font-mono text-[#8755E8]">
+                        {edition.entitlementCode ?? edition.editionLabel}
+                      </span>
                       <span className="text-slate-500">{edition.status}</span>
                     </div>
                     <h3 className="font-display text-xl font-bold text-[#100D18]">
                       {edition.name}
                     </h3>
-                    <p className="text-sm text-slate-600 mt-2">{edition.summary}</p>
+                    <p className="text-sm text-slate-600 mt-2">{edition.shortDescription}</p>
                     <ul className="mt-4 pt-4 border-t border-slate-100 space-y-2 text-xs text-slate-700">
                       {edition.highlights.map((h) => (
                         <li key={h}>· {h}</li>
                       ))}
                     </ul>
                   </div>
-                  <p className="mt-5 pt-4 border-t border-slate-100 font-mono text-xs text-slate-500">
-                    {edition.pricingPlaceholder}
-                  </p>
+                  <div className="mt-5 pt-4 border-t border-slate-100 space-y-3">
+                    <p className="font-mono text-xs text-slate-500">{edition.pricingNote}</p>
+                    <Link
+                      to={edition.canonicalPath}
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#8755E8] hover:text-[#241638]"
+                    >
+                      <span>View {edition.name}</span>
+                      <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                    </Link>
+                  </div>
                 </div>
               ))}
             </div>

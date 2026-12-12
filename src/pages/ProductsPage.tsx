@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Search, RotateCcw, ArrowRight } from 'lucide-react';
-import { PRODUCT_CATEGORIES, PRODUCTS } from '../data/products';
+import { PRODUCT_CATEGORIES, PRODUCT_FAMILIES, PRODUCTS } from '../data/products';
 import { ProductCategoryId, ProductStatus } from '../types/ecosystem';
 import { filterProducts, summarizeCatalogueCounts } from '../utils/catalog';
 import { ProductCard } from '../components/products/ProductCard';
@@ -48,17 +48,18 @@ export function ProductsPage() {
             <div className="max-w-2xl">
               <p className="text-sm font-medium text-[#8755E8] mb-2">Product Catalogue</p>
               <h1 className="font-display text-4xl font-bold tracking-tight text-[#100D18]">
-                MEVO QUANT Ecosystem Modules & Platforms
+                MEVO QUANT Ecosystem Products &amp; Editions
               </h1>
               <p className="mt-4 text-base text-slate-600 leading-relaxed">
-                Structured around a data-driven catalogue schema so new products, editions, and
-                bundles can be registered without modifying page layouts.
+                Every platform, Trade Copier tier, asset-class Market Screener, Expert Advisor
+                architecture, indicator suite, and signal channel has its own dedicated URL and
+                detailed product page.
               </p>
             </div>
 
             <div className="grid grid-cols-3 gap-6 border border-slate-200 rounded-xl p-5 bg-[#F5F3F8]/70 shrink-0">
               <div>
-                <p className="text-xs text-slate-500">Total Modules</p>
+                <p className="text-xs text-slate-500">Product Pages</p>
                 <p className="font-mono text-xl font-semibold text-[#100D18] mt-1 tabular-nums">
                   {summary.total}
                 </p>
@@ -76,6 +77,23 @@ export function ProductsPage() {
                 </p>
               </div>
             </div>
+          </div>
+
+          {/* Family Comparison Quick Links */}
+          <div className="mt-8 grid grid-cols-1 md:grid-cols-3 gap-4">
+            {PRODUCT_FAMILIES.map((family) => (
+              <Link
+                key={family.id}
+                to={family.canonicalPath}
+                className="rounded-xl border border-slate-200 bg-[#F5F3F8]/60 hover:border-[#8755E8] px-4 py-3 flex items-center justify-between gap-3 transition-colors"
+              >
+                <div>
+                  <p className="text-[11px] font-mono text-[#8755E8]">Compare Editions</p>
+                  <p className="font-display text-sm font-semibold text-[#100D18]">{family.name}</p>
+                </div>
+                <ArrowRight className="w-4 h-4 text-[#8755E8] shrink-0" aria-hidden="true" />
+              </Link>
+            ))}
           </div>
 
           {/* Interactive Search & Filter Bar */}

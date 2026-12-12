@@ -5,19 +5,15 @@ import {
   BookOpen,
   Check,
   Cloud,
-  Cpu,
   GitBranch,
   Headphones,
   Layers,
   LineChart,
   Monitor,
   ShieldCheck,
-  Sliders,
-  Sparkles,
-  Terminal,
   Zap,
 } from 'lucide-react';
-import { PRODUCTS } from '../data/products';
+import { PRODUCT_FAMILIES, PRODUCTS } from '../data/products';
 import { PRICING_TIERS } from '../data/pricing';
 import { RESOURCES } from '../data/resources';
 import { ProductCard } from '../components/products/ProductCard';
@@ -36,101 +32,62 @@ const FEATURE_STRIP_ITEMS = [
   { icon: Headphones, label: 'MQL5 & Desk Support' },
 ];
 
-const WHY_PILLARS = [
+const CORE_DIFFERENTIATORS = [
   {
     number: '01.',
-    title: 'Strategy Development',
+    title: 'Separated Authoring & Validation',
     description:
-      'Compose trading logic visually, collaborate with AI synthesis, or write direct MQL5 code for Expert Advisors and indicators.',
+      'Strategy design happens in Strategy Lab while skeptical out-of-sample testing lives independently in Quant Lab.',
   },
   {
     number: '02.',
-    title: 'Quantitative Research',
+    title: 'Specialised Market & Execution Tools',
     description:
-      'Analyze structural edges, regime shifts, and distribution stability with statistical tools separated from strategy authoring.',
+      'Dedicated editions and asset-class modules—so Starter copiers, Pro routing, Stock/Crypto/Forex scanners, and Directional vs. Grid EAs stay clearly defined.',
   },
   {
     number: '03.',
-    title: 'Backtesting & Optimization',
+    title: 'Single Central Account Architecture',
     description:
-      'Execute historical backtests, time-based optimization loops, and genetic or exhaustive parameter sweeps where supported.',
-  },
-  {
-    number: '04.',
-    title: 'Strategy Validation',
-    description:
-      'Stress-test candidates through Monte Carlo permutation analysis, walk-forward validation, and side-by-side strategy comparison.',
-  },
-  {
-    number: '05.',
-    title: 'Automated Trading Technology',
-    description:
-      'Prepare validated systems for deployment with broker constraint checks, Expert Advisors, and multi-edition Trade Copiers.',
-  },
-  {
-    number: '06.',
-    title: 'Trading Tools & Analytics',
-    description:
-      'Equip workflows with market screeners, technical and proprietary MEVO indicators, and structured signal channels.',
+      'One MEVO QUANT identity governs licensing and entitlements across every standalone web workspace and MetaTrader module.',
   },
 ];
 
-const WORKFLOW_STEPS = [
+const ECOSYSTEM_FLOW = [
   {
     step: '01',
-    title: 'Build in Strategy Lab',
+    title: 'Design in Strategy Lab',
     description:
-      'Design rule logic visually, collaborate with AI, or write MQL5 code for an Expert Advisor or indicator.',
+      'Compose rule logic visually, collaborate with AI, or author MQL5 code in a dedicated non-charting studio.',
+    ctaLabel: 'Explore Strategy Lab',
+    to: '/products/strategy-lab',
   },
   {
     step: '02',
-    title: 'Transfer Configuration',
+    title: 'Validate in Quant Lab',
     description:
-      'Export the structured strategy definition, parameters, and version metadata cleanly to Quant Lab.',
+      'Stress-test exported strategies with historical optimization, walk-forward analysis, and Monte Carlo checks.',
+    ctaLabel: 'Explore Quant Lab',
+    to: '/products/quant-lab',
   },
   {
     step: '03',
-    title: 'Backtest & Optimize',
+    title: 'Deploy & Scale cleanly',
     description:
-      'Run historical backtests, time-based loops, and genetic or exhaustive parameter optimizations.',
+      'Pair validated Expert Advisors, indicators, market screeners, and Trade Copier editions under one central account.',
+    ctaLabel: 'View Architecture',
+    to: '/solutions',
   },
-  {
-    step: '04',
-    title: 'Validate Performance',
-    description:
-      'Apply Monte Carlo stress analysis, walk-forward out-of-sample checks, and strategy comparisons.',
-  },
-  {
-    step: '05',
-    title: 'Refine in Strategy Lab',
-    description:
-      'Return diagnostic insights back to Strategy Lab to tighten risk rules and eliminate fragility.',
-  },
-  {
-    step: '06',
-    title: 'Prepare for Deployment',
-    description:
-      'Package the validated strategy or Expert Advisor cleanly for its intended trading environment.',
-  },
-];
-
-const TRADING_TOOLKIT = [
-  { name: 'Trend Indicators', detail: 'Adaptive moving averages, regime slopes, and directional filters' },
-  { name: 'Momentum Indicators', detail: 'RSI, CCI, MACD, and rate-of-change oscillator modules' },
-  { name: 'Volatility Indicators', detail: 'Bollinger Bands, ATR, and volatility contraction regimes' },
-  { name: 'Volume & VWAP', detail: 'Volume analysis and institutional VWAP anchor benchmarks' },
-  { name: 'Price-Action Tools', detail: 'Session ranges, structural swings, and bar-close rule primitives' },
-  { name: 'Risk & Conditions', detail: 'Position sizing rules, drawdown ceilings, and execution guards' },
 ];
 
 export function HomePage() {
-  const additionalProducts = PRODUCTS.filter(
+  const ecosystemDirectoryProducts = PRODUCTS.filter(
     (p) => !['quant-lab', 'strategy-lab', 'charting'].includes(p.slug)
   );
 
   return (
     <div className="bg-white text-[#100D18]">
-      {/* Section 1 — Hero (Reference Composition on Clean White) */}
+      {/* Section 1 — Hero (Ecosystem Introduction & Value Proposition) */}
       <section className="bg-white pt-5 pb-9 lg:pt-8 lg:pb-11 overflow-hidden">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
@@ -150,9 +107,9 @@ export function HomePage() {
               </p>
 
               <p className="mt-3 text-sm sm:text-base text-slate-600 leading-relaxed max-w-xl">
-                From rigorous quantitative validation in Quant Lab to AI-assisted strategy and
-                MQL5 engineering in Strategy Lab, MEVO QUANT connects every stage of systematic
-                trading technology.
+                MEVO QUANT connects strategy engineering, independent quantitative validation,
+                multi-account trade copying, and market intelligence across dedicated, purpose-built
+                products.
               </p>
 
               <div className="mt-7 flex flex-wrap items-center gap-4">
@@ -160,7 +117,7 @@ export function HomePage() {
                   to="/products"
                   className="inline-flex items-center gap-2 px-6 py-3 text-sm font-medium text-white bg-gradient-to-r from-[#7B3FE4] to-[#AD78FF] hover:brightness-110 rounded-full shadow-[0_10px_28px_-6px_rgba(123,63,228,0.65)] transition-all whitespace-nowrap shrink-0"
                 >
-                  <span>Explore Products</span>
+                  <span>Explore All Products</span>
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
                 </Link>
                 <Link
@@ -179,7 +136,7 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* Section 2 — Dual Showcase Panels (Quant Lab Purple + Strategy Lab Cyan, Side-by-Side) */}
+      {/* Section 2 — Featured Platforms Showcase (Quant Lab + Strategy Lab) */}
       <section className="bg-white pb-10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -202,8 +159,8 @@ export function HomePage() {
                   </div>
 
                   <p className="text-xs sm:text-sm text-[#F5F3F8]/85 leading-relaxed">
-                    Independent research platform for backtesting, parameter optimization, and
-                    statistical stress testing.
+                    Independent research environment for historical backtesting, optimization, and
+                    statistical robustness checks.
                   </p>
 
                   <ul className="mt-4 space-y-2.5 text-xs text-[#F5F3F8]/90">
@@ -223,11 +180,11 @@ export function HomePage() {
                       <span className="w-4 h-4 rounded-full bg-[#8755E8]/35 border border-[#AD78FF]/60 flex items-center justify-center shrink-0">
                         <Check className="w-2.5 h-2.5 text-[#AD78FF]" aria-hidden="true" />
                       </span>
-                      <span>Strategy Comparison &amp; AI Research</span>
+                      <span>Strategy Comparison &amp; Research Logs</span>
                     </li>
                   </ul>
 
-                  <div className="mt-5">
+                  <div className="mt-5 flex flex-wrap items-center gap-3">
                     <Link
                       to="/products/quant-lab"
                       className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-white bg-[#100D18]/85 hover:bg-[#8755E8] border border-[#AD78FF]/60 rounded-full transition-colors whitespace-nowrap"
@@ -263,8 +220,8 @@ export function HomePage() {
                   </div>
 
                   <p className="text-xs sm:text-sm text-[#F5F3F8]/85 leading-relaxed">
-                    Build Expert Advisors, indicators, and rule logic visually, with AI, or via
-                    manual MQL5 coding.
+                    Dedicated studio to build Expert Advisors, custom indicators, and rule logic
+                    visually, with AI, or in MQL5.
                   </p>
 
                   <ul className="mt-4 space-y-2.5 text-xs text-[#F5F3F8]/90">
@@ -288,13 +245,19 @@ export function HomePage() {
                     </li>
                   </ul>
 
-                  <div className="mt-5">
+                  <div className="mt-5 flex flex-wrap items-center gap-3">
                     <Link
                       to="/products/strategy-lab"
                       className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-white bg-[#0B111E]/90 hover:bg-[#55D8F2] hover:text-[#100D18] border border-[#55D8F2]/60 rounded-full transition-colors whitespace-nowrap"
                     >
                       <span>Explore Strategy Lab</span>
                       <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                    </Link>
+                    <Link
+                      to="/strategy-lab"
+                      className="text-xs font-medium text-[#55D8F2] hover:text-white transition-colors whitespace-nowrap"
+                    >
+                      Open Studio App
                     </Link>
                   </div>
                 </div>
@@ -306,7 +269,7 @@ export function HomePage() {
             </article>
           </div>
 
-          {/* Horizontal Feature-and-Benefits Strip (Matching Reference) */}
+          {/* Horizontal Feature-and-Benefits Strip */}
           <div className="mt-8 py-5 border-y border-slate-200/80 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-6 lg:gap-0 lg:divide-x lg:divide-slate-200/80">
             {FEATURE_STRIP_ITEMS.map((item) => {
               const Icon = item.icon;
@@ -324,9 +287,8 @@ export function HomePage() {
             })}
           </div>
 
-          {/* Wide Dark MEVO CHARTING Promotional Banner (Matching Reference) */}
+          {/* Wide Dark MEVO CHARTING Roadmap Banner */}
           <div className="relative overflow-hidden mt-8 rounded-2xl mevo-charting-banner border border-[#9D6BFF]/45 px-6 py-6 sm:px-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6 text-white">
-            {/* Subtle candlestick silhouette backdrop */}
             <svg
               viewBox="0 0 400 80"
               aria-hidden="true"
@@ -380,29 +342,34 @@ export function HomePage() {
               to="/products/charting"
               className="relative z-10 inline-flex items-center justify-center gap-2 px-5 py-2.5 text-xs sm:text-sm font-medium text-white bg-[#100D18]/80 hover:bg-[#8755E8] border border-[#AD78FF]/60 rounded-full transition-colors whitespace-nowrap shrink-0"
             >
-              <span>View Roadmap</span>
+              <span>Explore MEVO Charting</span>
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </Link>
           </div>
         </div>
       </section>
 
-      {/* Section 3 — Why MEVO QUANT */}
-      <section className="bg-white py-16 border-b border-slate-200/80">
+      {/* Section 3 — Concise Differentiators */}
+      <section className="bg-white py-14 border-y border-slate-200/80">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="max-w-3xl mb-10">
-            <p className="text-sm font-medium text-[#7B3FE4] mb-2">Why MEVO QUANT</p>
-            <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-[#0B0D24]">
-              Purpose-built platforms connected by central architecture
-            </h2>
-            <p className="mt-3 text-base text-slate-600 leading-relaxed">
-              Every discipline in systematic trading—authoring, statistical testing, charting, and
-              execution—receives its own dedicated environment while sharing one MEVO account.
-            </p>
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-9">
+            <div className="max-w-2xl">
+              <p className="text-sm font-medium text-[#7B3FE4] mb-1.5">Why MEVO QUANT</p>
+              <h2 className="font-display text-3xl font-bold tracking-tight text-[#0B0D24]">
+                Purpose-built products connected by central architecture
+              </h2>
+            </div>
+            <Link
+              to="/company"
+              className="inline-flex items-center gap-2 text-sm font-semibold text-[#7B3FE4] hover:text-[#241638] whitespace-nowrap shrink-0"
+            >
+              <span>About MEVO QUANT</span>
+              <ArrowRight className="w-4 h-4" aria-hidden="true" />
+            </Link>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {WHY_PILLARS.map((pillar) => (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {CORE_DIFFERENTIATORS.map((pillar) => (
               <div
                 key={pillar.number}
                 className="rounded-xl mevo-soft-glow-card p-6 transition-shadow hover:shadow-[0_14px_34px_-12px_rgba(135,85,232,0.28)]"
@@ -422,232 +389,120 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* Sections 4 & 5 — Strategy Lab & Quant Lab Deep Dive */}
-      <section className="bg-white py-20 border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-          {/* Strategy Lab Deep Panel */}
-          <div className="rounded-2xl mevo-strategy-panel border border-[#55D8F2]/35 p-8 lg:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center text-white">
-            <div className="lg:col-span-7">
-              <div className="flex items-center gap-3 text-xs mb-3">
-                <span className="font-medium text-[#55D8F2]">Strategy Development Studio</span>
-                <span className="text-[#F5F3F8]/40" aria-hidden="true">·</span>
-                <StatusLabel status="In Development" surface="dark" />
-              </div>
-              <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight">
-                Strategy Lab: Modular Building, AI Assistance &amp; MQL5 Code
-              </h2>
-              <p className="mt-3 text-sm sm:text-base text-[#F5F3F8]/80 leading-relaxed">
-                Strategy Lab is strictly a strategy, Expert Advisor, and indicator development
-                studio—never a charting application. Combine technical indicators and trading
-                conditions visually, collaborate with AI, or write and validate MQL5 code directly.
-              </p>
-              <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm text-[#F5F3F8]/85">
-                <div className="flex items-start gap-2.5">
-                  <Terminal className="w-4 h-4 text-[#55D8F2] shrink-0 mt-0.5" aria-hidden="true" />
-                  <span>Visual strategy builder &amp; modular conditions</span>
-                </div>
-                <div className="flex items-start gap-2.5">
-                  <Terminal className="w-4 h-4 text-[#55D8F2] shrink-0 mt-0.5" aria-hidden="true" />
-                  <span>Expert Advisor &amp; custom indicator creation</span>
-                </div>
-                <div className="flex items-start gap-2.5">
-                  <Terminal className="w-4 h-4 text-[#55D8F2] shrink-0 mt-0.5" aria-hidden="true" />
-                  <span>AI-assisted drafting &amp; independent manual coding</span>
-                </div>
-                <div className="flex items-start gap-2.5">
-                  <Terminal className="w-4 h-4 text-[#55D8F2] shrink-0 mt-0.5" aria-hidden="true" />
-                  <span>MQL5 code editing &amp; structural validation</span>
-                </div>
-              </div>
-            </div>
-            <div className="lg:col-span-5 flex lg:justify-end">
-              <Link
-                to="/products/strategy-lab"
-                className="inline-flex items-center gap-2 px-6 py-3 text-sm font-medium text-[#100D18] bg-[#55D8F2] hover:bg-white rounded-full transition-colors whitespace-nowrap"
-              >
-                <span>Open Strategy Lab Specification</span>
-                <ArrowRight className="w-4 h-4" aria-hidden="true" />
-              </Link>
-            </div>
-          </div>
-
-          {/* Quant Lab Deep Panel */}
-          <div className="rounded-2xl mevo-quant-panel border border-[#8755E8]/40 p-8 lg:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center text-white">
-            <div className="lg:col-span-7">
-              <div className="flex items-center gap-3 text-xs mb-3">
-                <span className="font-medium text-[#AD78FF]">Quantitative Research Environment</span>
-                <span className="text-[#F5F3F8]/40" aria-hidden="true">·</span>
-                <StatusLabel status="In Development" surface="dark" />
-              </div>
-              <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight">
-                Quant Lab: Backtesting, Optimization &amp; Validation
-              </h2>
-              <p className="mt-3 text-sm sm:text-base text-[#F5F3F8]/80 leading-relaxed">
-                Evaluate strategy behavior across historical regimes with time-based optimization
-                loops, genetic and exhaustive parameter searches, Monte Carlo analysis, walk-forward
-                validation, strategy comparison, and AI-assisted research—without unsupported
-                performance claims.
-              </p>
-              <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm text-[#F5F3F8]/85">
-                <div className="flex items-start gap-2.5">
-                  <Sliders className="w-4 h-4 text-[#AD78FF] shrink-0 mt-0.5" aria-hidden="true" />
-                  <span>Historical backtesting &amp; time-based loops</span>
-                </div>
-                <div className="flex items-start gap-2.5">
-                  <Sliders className="w-4 h-4 text-[#AD78FF] shrink-0 mt-0.5" aria-hidden="true" />
-                  <span>Genetic &amp; exhaustive parameter optimization</span>
-                </div>
-                <div className="flex items-start gap-2.5">
-                  <Sliders className="w-4 h-4 text-[#AD78FF] shrink-0 mt-0.5" aria-hidden="true" />
-                  <span>Monte Carlo &amp; walk-forward validation</span>
-                </div>
-                <div className="flex items-start gap-2.5">
-                  <Sliders className="w-4 h-4 text-[#AD78FF] shrink-0 mt-0.5" aria-hidden="true" />
-                  <span>Strategy comparison &amp; performance analytics</span>
-                </div>
-              </div>
-            </div>
-            <div className="lg:col-span-5 flex lg:justify-end">
-              <Link
-                to="/products/quant-lab"
-                className="inline-flex items-center gap-2 px-6 py-3 text-sm font-medium text-white bg-gradient-to-r from-[#8755E8] to-[#AD78FF] hover:brightness-110 rounded-full transition-all whitespace-nowrap"
-              >
-                <span>Open Quant Lab Specification</span>
-                <ArrowRight className="w-4 h-4" aria-hidden="true" />
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Section 6 — How the Ecosystem Works (6-Step Connected Loop) */}
-      <section className="bg-[#F5F3F8]/60 py-20 border-b border-slate-200">
+      {/* Section 4 — Brief How the Products Work Together */}
+      <section className="bg-[#F5F3F8]/60 py-14 border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-9">
             <div className="max-w-2xl">
-              <p className="text-sm font-medium text-[#8755E8] mb-2">
-                How the Ecosystem Works
+              <p className="text-sm font-medium text-[#8755E8] mb-1.5">
+                How the Ecosystem Connects
               </p>
-              <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-[#100D18]">
-                A structured loop from authoring to validation and deployment
+              <h2 className="font-display text-3xl font-bold tracking-tight text-[#100D18]">
+                Author, validate, and deploy across dedicated tools
               </h2>
             </div>
             <Link
               to="/solutions"
               className="inline-flex items-center gap-2 text-sm font-semibold text-[#8755E8] hover:text-[#241638] whitespace-nowrap shrink-0"
             >
-              <span>Inspect Integration Architecture</span>
+              <span>Explore Ecosystem Architecture</span>
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {WORKFLOW_STEPS.map((item) => (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {ECOSYSTEM_FLOW.map((item) => (
               <div
                 key={item.step}
-                className="rounded-xl mevo-dark-panel border border-[#352252] p-6 text-white"
+                className="rounded-xl mevo-dark-panel border border-[#352252] p-6 text-white flex flex-col justify-between"
               >
-                <span className="font-mono text-xs text-[#55D8F2]">Step {item.step}</span>
-                <h3 className="font-display text-lg font-semibold mt-2">{item.title}</h3>
-                <p className="text-sm text-[#F5F3F8]/75 mt-2 leading-relaxed">
-                  {item.description}
-                </p>
+                <div>
+                  <span className="font-mono text-xs text-[#55D8F2]">Stage {item.step}</span>
+                  <h3 className="font-display text-lg font-semibold mt-2">{item.title}</h3>
+                  <p className="text-sm text-[#F5F3F8]/75 mt-2 leading-relaxed">
+                    {item.description}
+                  </p>
+                </div>
+                <div className="mt-5 pt-4 border-t border-[#352252]/80">
+                  <Link
+                    to={item.to}
+                    className="inline-flex items-center gap-1.5 text-xs font-medium text-[#55D8F2] hover:text-white transition-colors"
+                  >
+                    <span>{item.ctaLabel}</span>
+                    <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                  </Link>
+                </div>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Sections 7 & 8 — AI-Powered Development + Trading Tools & Capabilities */}
-      <section className="bg-white py-20 border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-          {/* AI-Powered Development */}
-          <div className="lg:col-span-5 rounded-2xl mevo-quant-panel border border-[#8755E8]/40 p-8 text-white">
-            <div className="inline-flex items-center gap-2 text-xs font-mono text-[#55D8F2] mb-3">
-              <Sparkles className="w-4 h-4" aria-hidden="true" />
-              <span>AI-Assisted Engineering</span>
-            </div>
-            <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight">
-              AI as a development and research assistant
-            </h2>
-            <p className="mt-4 text-sm text-[#F5F3F8]/80 leading-relaxed">
-              Across Strategy Lab and Quant Lab, AI supports rule drafting, MQL5 debugging,
-              parameter diagnostics, and research exploration. AI is built strictly as an
-              engineering and analytical assistant—never as a promise of trading profitability.
-            </p>
-            <ul className="mt-6 pt-5 border-t border-[#352252] space-y-2.5 text-sm text-[#F5F3F8]/85">
-              <li>· Translate strategy ideas into structured conditions</li>
-              <li>· Assist with MQL5 syntax checks and debugging</li>
-              <li>· Highlight parameter sensitivity in research logs</li>
-            </ul>
-          </div>
-
-          {/* Trading Tools & Capabilities */}
-          <div className="lg:col-span-7">
-            <p className="text-sm font-medium text-[#8755E8] mb-2">
-              Trading Tools &amp; Capabilities
-            </p>
-            <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#100D18]">
-              Technical indicators, price-action tools, and risk rules
-            </h2>
-            <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {TRADING_TOOLKIT.map((tool) => (
-                <div
-                  key={tool.name}
-                  className="rounded-xl bg-[#F5F3F8]/70 border border-slate-200 p-5"
-                >
-                  <h3 className="font-display text-base font-semibold text-[#100D18]">
-                    {tool.name}
-                  </h3>
-                  <p className="text-sm text-slate-600 mt-1.5 leading-relaxed">{tool.detail}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Section 10 — Wider Product Ecosystem Expansion */}
-      <section className="bg-white py-20 border-b border-slate-200">
+      {/* Section 5 — Concise Product Directory Linking to Every Dedicated Product Page */}
+      <section className="bg-white py-16 border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8">
             <div className="max-w-2xl">
-              <p className="text-sm font-medium text-[#8755E8] mb-2">
-                Expandable Product Catalogue
+              <p className="text-sm font-medium text-[#8755E8] mb-1.5">
+                Dedicated Product Suite ({PRODUCTS.length} Products)
               </p>
               <h2 className="font-display text-3xl font-bold tracking-tight text-[#100D18]">
-                Trade Copiers, Screeners, Expert Advisors, Indicators &amp; Signals
+                Every product, edition, and tool has its own dedicated page
               </h2>
+              <p className="mt-2 text-sm sm:text-base text-slate-600">
+                Inspect full capabilities, workflows, system requirements, and honest status
+                details on each product’s individual information page.
+              </p>
             </div>
             <Link
               to="/products"
               className="inline-flex items-center gap-2 text-sm font-semibold text-[#8755E8] hover:text-[#241638] whitespace-nowrap shrink-0"
             >
-              <span>Browse Full Catalogue (8 Categories)</span>
+              <span>Filter Full Catalogue ({PRODUCTS.length} Products)</span>
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </Link>
           </div>
 
+          {/* Family Comparison Quick-Links */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+            {PRODUCT_FAMILIES.map((family) => (
+              <Link
+                key={family.id}
+                to={family.canonicalPath}
+                className="rounded-xl bg-[#F5F3F8]/70 hover:bg-[#F5F3F8] border border-slate-200 hover:border-[#8755E8] px-5 py-4 flex items-center justify-between gap-4 transition-colors"
+              >
+                <div>
+                  <p className="text-xs font-mono text-[#8755E8]">Family Comparison</p>
+                  <p className="font-display text-base font-semibold text-[#100D18] mt-0.5">
+                    {family.name}
+                  </p>
+                </div>
+                <ArrowRight className="w-4 h-4 text-[#8755E8] shrink-0" aria-hidden="true" />
+              </Link>
+            ))}
+          </div>
+
+          {/* Concise Cards for Every Dedicated Execution, Screener, EA, Indicator & Signal Page */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {additionalProducts.map((product) => (
+            {ecosystemDirectoryProducts.map((product) => (
               <ProductCard key={product.id} product={product} />
             ))}
           </div>
         </div>
       </section>
 
-      {/* Section 11 — Pricing & Subscriptions */}
-      <section className="bg-[#F5F3F8]/60 py-20 border-b border-slate-200">
+      {/* Section 6 — Concise Pricing Overview */}
+      <section className="bg-[#F5F3F8]/60 py-16 border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
             <div className="max-w-2xl">
-              <p className="text-sm font-medium text-[#8755E8] mb-2">
-                Pricing &amp; Subscriptions
+              <p className="text-sm font-medium text-[#8755E8] mb-1.5">
+                Pricing &amp; Licensing Overview
               </p>
-              <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-[#100D18]">
-                Structured for free access, licences, bundles &amp; enterprise plans
+              <h2 className="font-display text-3xl font-bold tracking-tight text-[#100D18]">
+                Modular licensing for individuals, bundles, and desks
               </h2>
-              <p className="mt-3 text-base text-slate-600">
+              <p className="mt-2 text-sm sm:text-base text-slate-600">
                 Commercial pricing will be published prior to product launches. No unconfirmed
                 prices or simulated checkout flows are active.
               </p>
@@ -656,7 +511,7 @@ export function HomePage() {
               to="/pricing"
               className="inline-flex items-center gap-2 text-sm font-semibold text-[#8755E8] hover:text-[#241638] whitespace-nowrap shrink-0"
             >
-              <span>Compare Tiers &amp; Editions</span>
+              <span>Compare Plans &amp; Copier Editions</span>
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </Link>
           </div>
@@ -665,7 +520,7 @@ export function HomePage() {
             {PRICING_TIERS.map((tier) => (
               <div
                 key={tier.id}
-                className={`rounded-2xl p-7 flex flex-col justify-between border ${
+                className={`rounded-2xl p-6 flex flex-col justify-between border ${
                   tier.highlighted
                     ? 'mevo-quant-panel border-[#8755E8]/60 text-white'
                     : 'bg-white border-slate-200 text-[#100D18]'
@@ -680,37 +535,19 @@ export function HomePage() {
                     {tier.statusLabel}
                   </span>
                   <h3 className="font-display text-xl font-bold mt-2">{tier.name}</h3>
-                  <p
-                    className={`text-xs mt-1 ${
-                      tier.highlighted ? 'text-[#F5F3F8]/70' : 'text-slate-500'
-                    }`}
-                  >
-                    {tier.audience}
-                  </p>
-                  <p className="font-mono text-2xl font-semibold mt-5 tabular-nums">
+                  <p className="font-mono text-2xl font-semibold mt-4 tabular-nums">
                     {tier.monthlyPlaceholder}
                   </p>
                   <p
-                    className={`text-sm mt-3 leading-relaxed ${
+                    className={`text-sm mt-2.5 leading-relaxed ${
                       tier.highlighted ? 'text-[#F5F3F8]/80' : 'text-slate-600'
                     }`}
                   >
                     {tier.description}
                   </p>
-
-                  <ul className="mt-6 pt-5 border-t border-current/15 space-y-2 text-sm">
-                    {tier.entitlementScope.map((item) => (
-                      <li
-                        key={item}
-                        className={tier.highlighted ? 'text-[#F5F3F8]/85' : 'text-slate-600'}
-                      >
-                        · {item}
-                      </li>
-                    ))}
-                  </ul>
                 </div>
 
-                <div className="mt-8">
+                <div className="mt-6">
                   <Link
                     to={tier.ctaPath}
                     className={`w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium rounded-full transition-colors ${
@@ -729,16 +566,16 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* Section 12 — Resources & Final CTA */}
-      <section className="bg-white py-20">
+      {/* Section 7 — Resources Preview & Ecosystem Gateway */}
+      <section className="bg-white py-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8">
             <div className="max-w-2xl">
-              <p className="text-sm font-medium text-[#8755E8] mb-2">
-                Resources, MEVO Academy &amp; Release Notes
+              <p className="text-sm font-medium text-[#8755E8] mb-1.5">
+                MEVO Academy &amp; Documentation
               </p>
               <h2 className="font-display text-3xl font-bold tracking-tight text-[#100D18]">
-                Documentation, tutorials, FAQs, and technical articles
+                Technical guides and ecosystem updates
               </h2>
             </div>
             <Link
@@ -750,7 +587,7 @@ export function HomePage() {
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-16">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-14">
             {RESOURCES.slice(0, 3).map((item) => (
               <article
                 key={item.id}
@@ -781,17 +618,17 @@ export function HomePage() {
           </div>
 
           {/* Final Gateway CTA */}
-          <div className="rounded-2xl mevo-charting-banner border border-[#8755E8]/45 p-8 sm:p-12 flex flex-col lg:flex-row lg:items-center justify-between gap-8 text-white">
+          <div className="rounded-2xl mevo-charting-banner border border-[#8755E8]/45 p-8 sm:p-10 flex flex-col lg:flex-row lg:items-center justify-between gap-8 text-white">
             <div className="max-w-2xl">
               <p className="text-sm font-medium text-[#55D8F2] mb-2">
                 MEVO QUANT Ecosystem Gateway
               </p>
               <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight">
-                Explore the complete architecture and account foundation
+                Explore dedicated product specifications or open your central account
               </h2>
               <p className="mt-2.5 text-sm sm:text-base text-[#F5F3F8]/80">
-                Inspect all 8 product categories, review decoupled integration boundaries, or preview
-                the central customer and administration dashboards.
+                Browse all {PRODUCTS.length} product pages across 8 categories or manage active
+                terminal entitlements inside the Customer Dashboard.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-4 shrink-0">

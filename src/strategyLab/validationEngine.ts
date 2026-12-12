@@ -335,6 +335,15 @@ export function validateProject(project: StrategyLabProject): ValidationReport {
           message: `Condition "${rule.label}" references missing indicator "${rule.right.indicatorId}".`,
         });
       }
+      if (rule.upperBound?.kind === 'indicator' && rule.upperBound.indicatorId && !indicatorIds.has(rule.upperBound.indicatorId)) {
+        logicalIssues.push({
+          id: `missing-ref-${rule.id}-upper`,
+          layer: 'logical',
+          severity: 'error',
+          code: 'INVALID_INDICATOR_REFERENCE',
+          message: `Condition "${rule.label}" references missing upper-bound indicator "${rule.upperBound.indicatorId}".`,
+        });
+      }
     }
   };
   inspectOperands(spec.buyEntryRules);

@@ -8,21 +8,23 @@ const USER_PROFILES = [
     description:
       'Validate hypotheses in Quant Lab with walk-forward windows and Monte Carlo distributions before assigning capital.',
     recommendedPath: '/products/quant-lab',
-    cta: 'View Quant Lab',
+    cta: 'Explore Quant Lab',
   },
   {
     title: 'MQL5 & Expert Advisor Developers',
     description:
       'Combine visual rule composition, AI synthesis, and strict MQL5 syntax & broker validation inside Strategy Lab.',
     recommendedPath: '/products/strategy-lab',
-    cta: 'View Strategy Lab',
+    cta: 'Explore Strategy Lab',
+    secondaryPath: '/strategy-lab',
+    secondaryCta: 'Open Studio App',
   },
   {
     title: 'Multi-Account Managers & Desks',
     description:
       'Synchronize master execution across follower accounts using Starter, Pro, and Institutional Trade Copier editions.',
     recommendedPath: '/products/trade-copiers',
-    cta: 'View Trade Copiers',
+    cta: 'Compare Trade Copiers',
   },
 ];
 
@@ -160,7 +162,7 @@ export function SolutionsPage() {
                     {profile.description}
                   </p>
                 </div>
-                <div className="mt-6 pt-4 border-t border-slate-100">
+                <div className="mt-6 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
                   <Link
                     to={profile.recommendedPath}
                     className="inline-flex items-center gap-1.5 text-sm font-medium text-[#8755E8] hover:text-[#241638]"
@@ -168,6 +170,14 @@ export function SolutionsPage() {
                     <span>{profile.cta}</span>
                     <ArrowRight className="w-4 h-4" aria-hidden="true" />
                   </Link>
+                  {'secondaryPath' in profile && profile.secondaryPath && (
+                    <Link
+                      to={profile.secondaryPath}
+                      className="text-xs font-medium text-slate-600 hover:text-[#100D18]"
+                    >
+                      {profile.secondaryCta}
+                    </Link>
+                  )}
                 </div>
               </div>
             ))}

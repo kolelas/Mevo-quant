@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   buildDefaultExampleStrategySpec,
+  buildDefaultIndicatorSpec,
+  buildDefaultStrategySpec,
   createStarterProjectData,
 } from './defaults';
 import {
@@ -16,28 +18,563 @@ import { buildQuantLabExportPackage, validateQuantLabPackage } from './quantLabP
 import {
   computeSpecHash,
   migrateStrategySpecification,
+  STRATEGY_SPEC_JSON_SCHEMA_2020_12,
   validateSpecAgainstSchema,
 } from './schema';
 import { searchComponentCatalog } from './componentCatalog';
+import { StrategySpecification } from './types';
 import { validateProject } from './validationEngine';
 
-test('Strategy Specification validates against JSON Schema and supports v0.9 -> v1.0 migration', () => {
-  const validSpec = buildDefaultExampleStrategySpec();
-  const check = validateSpecAgainstSchema(validSpec);
-  assert.equal(check.valid, true);
-  assert.equal(check.errors.length, 0);
+function cloneSpec<T>(obj: T): T {
+  return JSON.parse(JSON.stringify(obj)) as T;
+}
 
-  const legacyV0 = {
-    ...validSpec,
+// --- Positive & Structural Tests (Tests 1-5) ---
+
+test('1. Valid starter EA specification passes AJV Draft 2020-12 and semantic validation', () => {
+  assert.equal(STRATEGY_SPEC_JSON_SCHEMA_2020_12.$schema, 'https://json-schema.org/draft/2020-12/schema');
+  const eaSpec = buildDefaultExampleStrategySpec();
+  const check = validateSpecAgainstSchema(eaSpec);
+  assert.equal(check.valid, true, JSON.stringify(check.errors));
+  assert.equal(check.errors.length, 0);
+});
+
+test('2. Valid starter Strategy specification passes validation', () => {
+  const stratSpec = buildDefaultStrategySpec();
+  assert.equal(stratSpec.projectType, 'strategy');
+  assert.equal(stratSpec.direction, 'BOTH');
+  const check = validateSpecAgainstSchema(stratSpec);
+  assert.equal(check.valid, true, JSON.stringify(check.errors));
+});
+
+test('3. Valid starter Custom Indicator specification passes validation', () => {
+  const indSpec = buildDefaultIndicatorSpec();
+  assert.equal(indSpec.projectType, 'indicator');
+  const check = validateSpecAgainstSchema(indSpec);
+  assert.equal(check.valid, true, JSON.stringify(check.errors));
+});
+
+test('4. Multi-timeframe and multi-symbol valid specification passes validation', () => {
+  const spec = cloneSpec(buildDefaultStrategySpec());
+  spec.symbols = ['EURUSD', 'GBPUSD', 'USDJPY'];
+  spec.timeframes = ['M15', 'H1', 'H4', 'D1'];
+  spec.primaryTimeframe = 'H1';
+  spec.eaConfig.filters.multiTimeframeEnabled = true;
+  spec.eaConfig.filters.higherTimeframe = 'D1';
+  spec.eaConfig.filters.multiSymbolList = ['EURUSD', 'GBPUSD', 'USDJPY'];
+  spec.indicators.push({
+    id: 'ind-atr-d1',
+    kind: 'ATR',
+    label: 'Daily ATR (14)',
+    timeframe: 'D1',
+    symbol: 'GBPUSD',
+    params: { period: 14 },
+    outputBuffers: ['Main'],
+  });
+  const check = validateSpecAgainstSchema(spec);
+  assert.equal(check.valid, true, JSON.stringify(check.errors));
+});
+
+test('5. Nested AND / OR / NOT rule trees with mixed operand types pass validation', () => {
+  const spec = cloneSpec(buildDefaultExampleStrategySpec());
+  spec.buyEntryRules = {
+    id: 'buy-nested-root',
+    nodeType: 'group',
+    operator: 'AND',
+    label: 'Complex Nested Buy Entry',
+    children: [
+      {
+        id: 'buy-or-branch',
+        nodeType: 'group',
+        operator: 'OR',
+        children: [
+          {
+            id: 'cond-price-above-ema',
+            nodeType: 'comparison',
+            operator: 'GT',
+            label: 'Close > EMA 50',
+            left: { kind: 'price', priceField: 'CLOSE', shift: 1 },
+            right: { kind: 'indicator', indicatorId: 'ind-ema-fast', buffer: 'Main', shift: 1 },
+          },
+          {
+            id: 'cond-rsi-between-inputs',
+            nodeType: 'comparison',
+            operator: 'BETWEEN',
+            label: 'RSI between input trigger & 70',
+            left: { kind: 'indicator', indicatorId: 'ind-rsi-14', buffer: 'Main', shift: 1 },
+            right: { kind: 'input', inputName: 'InpRsiCrossLevel' },
+            upperBound: { kind: 'constant', constantValue: 70 },
+          },
+        ],
+      },
+      {
+        id: 'buy-not-branch',
+        nodeType: 'group',
+        operator: 'NOT',
+        children: [
+          {
+            id: 'cond-not-falling',
+            nodeType: 'comparison',
+            operator: 'FALLING',
+            label: 'EMA 200 Not Falling',
+            left: { kind: 'indicator', indicatorId: 'ind-ema-slow', buffer: 'Main', shift: 1 },
+          },
+        ],
+      },
+    ],
+  };
+
+  const check = validateSpecAgainstSchema(spec);
+  assert.equal(check.valid, true, JSON.stringify(check.errors));
+});
+
+// --- Negative Schema & Semantic Tests (Tests 6-14, 21-22) ---
+
+test('6. Missing required fields fail validation cleanly with field paths', () => {
+  const broken = cloneSpec(buildDefaultExampleStrategySpec()) as unknown as Record<string, unknown>;
+  delete broken.symbols;
+  delete broken.primaryTimeframe;
+  const check = validateSpecAgainstSchema(broken);
+  assert.equal(check.valid, false);
+  assert.ok(check.errors.some((e) => e.path.includes('symbols')));
+  assert.ok(check.errors.some((e) => e.path.includes('primaryTimeframe')));
+});
+
+test('7. Invalid projectType, targetPlatform, and languageTarget fail validation', () => {
+  const broken = cloneSpec(buildDefaultExampleStrategySpec()) as unknown as Record<string, unknown>;
+  broken.projectType = 'portfolio-bot';
+  broken.targetPlatform = 'cTrader';
+  broken.languageTarget = 'MQL4';
+  const check = validateSpecAgainstSchema(broken);
+  assert.equal(check.valid, false);
+  assert.ok(check.errors.some((e) => e.path === '$.projectType'));
+  assert.ok(check.errors.some((e) => e.path === '$.targetPlatform'));
+  assert.ok(check.errors.some((e) => e.path === '$.languageTarget'));
+});
+
+test('8. Invalid timeframes and primaryTimeframe outside supported timeframes fail validation', () => {
+  const badTf = cloneSpec(buildDefaultExampleStrategySpec()) as unknown as Record<string, unknown>;
+  badTf.timeframes = ['H2'];
+  badTf.primaryTimeframe = 'H2';
+  const res1 = validateSpecAgainstSchema(badTf);
+  assert.equal(res1.valid, false);
+  assert.ok(res1.errors.some((e) => e.path.includes('timeframes')));
+
+  const mismatch = cloneSpec(buildDefaultExampleStrategySpec());
+  mismatch.timeframes = ['M15', 'H1'];
+  mismatch.primaryTimeframe = 'D1';
+  const res2 = validateSpecAgainstSchema(mismatch);
+  assert.equal(res2.valid, false);
+  assert.ok(res2.errors.some((e) => e.path === '$.primaryTimeframe'));
+});
+
+test('9. Duplicate indicator IDs and duplicate input parameter names fail validation', () => {
+  const dupInd = cloneSpec(buildDefaultExampleStrategySpec());
+  dupInd.indicators.push({ ...dupInd.indicators[0] });
+  const res1 = validateSpecAgainstSchema(dupInd);
+  assert.equal(res1.valid, false);
+  assert.ok(res1.errors.some((e) => e.path.includes('indicators') && /Duplicate/i.test(e.message)));
+
+  const dupParam = cloneSpec(buildDefaultExampleStrategySpec());
+  dupParam.inputParameters.push({ ...dupParam.inputParameters[0], id: 'param-dup-id' });
+  const res2 = validateSpecAgainstSchema(dupParam);
+  assert.equal(res2.valid, false);
+  assert.ok(res2.errors.some((e) => e.path.includes('inputParameters') && /Duplicate/i.test(e.message)));
+});
+
+test('10. Missing indicator reference, invalid buffer, and unknown input reference fail validation', () => {
+  const missingInd = cloneSpec(buildDefaultExampleStrategySpec());
+  const firstCond = missingInd.buyEntryRules.children[0];
+  if (firstCond.nodeType === 'comparison') {
+    firstCond.left.indicatorId = 'ind-does-not-exist';
+  }
+  const res1 = validateSpecAgainstSchema(missingInd);
+  assert.equal(res1.valid, false);
+  assert.ok(res1.errors.some((e) => /non-existent indicator/i.test(e.message)));
+
+  const badBuffer = cloneSpec(buildDefaultExampleStrategySpec());
+  const c2 = badBuffer.buyEntryRules.children[0];
+  if (c2.nodeType === 'comparison') {
+    c2.left.buffer = 'SignalLineMissing';
+  }
+  const res2 = validateSpecAgainstSchema(badBuffer);
+  assert.equal(res2.valid, false);
+  assert.ok(res2.errors.some((e) => /Buffer .* does not exist/i.test(e.message)));
+
+  const badInput = cloneSpec(buildDefaultExampleStrategySpec());
+  const c3 = badInput.buyEntryRules.children[1];
+  if (c3.nodeType === 'comparison') {
+    c3.right = { kind: 'input', inputName: 'InpUndefinedParam' };
+  }
+  const res3 = validateSpecAgainstSchema(badInput);
+  assert.equal(res3.valid, false);
+  assert.ok(res3.errors.some((e) => /undefined input parameter/i.test(e.message)));
+});
+
+test('11. Invalid condition operator and missing right or upperBound operands fail validation', () => {
+  const missingRight = cloneSpec(buildDefaultExampleStrategySpec());
+  const c1 = missingRight.buyEntryRules.children[0];
+  if (c1.nodeType === 'comparison') {
+    delete c1.right;
+  }
+  const res1 = validateSpecAgainstSchema(missingRight);
+  assert.equal(res1.valid, false);
+  assert.ok(res1.errors.some((e) => e.path.endsWith('.right')));
+
+  const missingUpper = cloneSpec(buildDefaultExampleStrategySpec());
+  const c2 = missingUpper.buyEntryRules.children[1];
+  if (c2.nodeType === 'comparison') {
+    c2.operator = 'BETWEEN';
+    c2.right = { kind: 'constant', constantValue: 30 };
+    delete c2.upperBound;
+  }
+  const res2 = validateSpecAgainstSchema(missingUpper);
+  assert.equal(res2.valid, false);
+  assert.ok(res2.errors.some((e) => e.path.endsWith('.upperBound')));
+
+  const badOp = cloneSpec(buildDefaultExampleStrategySpec()) as unknown as Record<string, unknown>;
+  ((badOp.buyEntryRules as { children: Array<Record<string, unknown>> }).children[0]).operator = 'XOR_MAGIC';
+  const res3 = validateSpecAgainstSchema(badOp);
+  assert.equal(res3.valid, false);
+});
+
+test('12. Empty condition groups and invalid NOT arity fail validation cleanly', () => {
+  const emptyNested = cloneSpec(buildDefaultExampleStrategySpec());
+  emptyNested.buyEntryRules.children.push({
+    id: 'empty-sub-or',
+    nodeType: 'group',
+    operator: 'OR',
+    children: [],
+  });
+  const res1 = validateSpecAgainstSchema(emptyNested);
+  assert.equal(res1.valid, false);
+  assert.ok(res1.errors.some((e) => /cannot be empty/i.test(e.message)));
+
+  const invalidNot = cloneSpec(buildDefaultExampleStrategySpec());
+  invalidNot.buyEntryRules.children.push({
+    id: 'bad-not',
+    nodeType: 'group',
+    operator: 'NOT',
+    children: [
+      {
+        id: 'n1',
+        nodeType: 'comparison',
+        operator: 'RISING',
+        label: 'A',
+        left: { kind: 'indicator', indicatorId: 'ind-rsi-14', buffer: 'Main', shift: 1 },
+      },
+      {
+        id: 'n2',
+        nodeType: 'comparison',
+        operator: 'FALLING',
+        label: 'B',
+        left: { kind: 'indicator', indicatorId: 'ind-rsi-14', buffer: 'Main', shift: 1 },
+      },
+    ],
+  });
+  const res2 = validateSpecAgainstSchema(invalidNot);
+  assert.equal(res2.valid, false);
+  assert.ok(res2.errors.some((e) => /NOT group must wrap exactly 1/i.test(e.message)));
+
+  const emptyActiveBuy = cloneSpec(buildDefaultExampleStrategySpec());
+  emptyActiveBuy.direction = 'LONG_ONLY';
+  emptyActiveBuy.buyEntryRules.children = [];
+  const res3 = validateSpecAgainstSchema(emptyActiveBuy);
+  assert.equal(res3.valid, false);
+  assert.ok(res3.errors.some((e) => e.path === '$.buyEntryRules.children'));
+});
+
+test('13. Invalid EA risk, SL/TP, session, and grid settings fail validation cleanly', () => {
+  const badEa = cloneSpec(buildDefaultExampleStrategySpec());
+  badEa.eaConfig.positionManagement.stopLossMode = 'FIXED_PIPS';
+  badEa.eaConfig.positionManagement.stopLossValue = 0;
+  badEa.eaConfig.riskManagement.fixedLots = 5.0;
+  badEa.eaConfig.riskManagement.maxTotalExposureLots = 1.0;
+  badEa.eaConfig.riskManagement.maxDailyLossPercent = 12;
+  badEa.eaConfig.riskManagement.maxOverallDrawdownPercent = 5;
+  badEa.eaConfig.strategyMode = 'grid';
+  badEa.eaConfig.gridConfig.enabled = false;
+
+  const check = validateSpecAgainstSchema(badEa);
+  assert.equal(check.valid, false);
+  assert.ok(check.errors.some((e) => e.path.endsWith('stopLossValue')));
+  assert.ok(check.errors.some((e) => e.path.endsWith('fixedLots')));
+  assert.ok(check.errors.some((e) => e.path.endsWith('maxDailyLossPercent')));
+  assert.ok(check.errors.some((e) => e.path.endsWith('gridConfig.enabled')));
+});
+
+test('14. Invalid custom indicator formula, hex color, or duplicate buffer setup fails validation cleanly', () => {
+  const badInd = cloneSpec(buildDefaultIndicatorSpec());
+  badInd.indicatorBuilder.formulaExpression = '(FastValue - SlowValue *';
+  badInd.indicatorBuilder.buffers[1].index = 0;
+  badInd.indicatorBuilder.buffers[1].colorHex = 'not-hex';
+  badInd.indicatorBuilder.buffers[1].lineWidth = 9;
+
+  const check = validateSpecAgainstSchema(badInd);
+  assert.equal(check.valid, false);
+  assert.ok(check.errors.some((e) => e.path === '$.indicatorBuilder.formulaExpression'));
+  assert.ok(check.errors.some((e) => e.path.includes('buffers[1].index')));
+});
+
+// --- Migration Tests (Tests 15-17) ---
+
+test('15. Valid migration from v0.8 and v0.9 to v1.0.0 preserves user settings and logic', () => {
+  const base = buildDefaultExampleStrategySpec('proj-legacy', 'Legacy EMA Reversal');
+
+  const legacyV08: Record<string, unknown> = {
+    schemaVersion: '0.8.0',
+    id: base.id,
+    projectType: 'expert-advisor',
+    name: 'Legacy v0.8 EA',
+    description: 'Migrated from v0.8',
+    symbols: ['GBPUSD'],
+    primaryTimeframe: 'H4',
+    inputParameters: base.inputParameters,
+    indicators: base.indicators,
+    buyEntryRules: base.buyEntryRules,
+    sellEntryRules: {
+      id: 'sell-v08',
+      nodeType: 'group',
+      operator: 'AND',
+      children: [
+        {
+          id: 'cond-v08-sell',
+          nodeType: 'comparison',
+          operator: 'LT',
+          label: 'EMA 50 < EMA 200',
+          left: { kind: 'indicator', indicatorId: 'ind-ema-fast', buffer: 'Main', shift: 1 },
+          right: { kind: 'indicator', indicatorId: 'ind-ema-slow', buffer: 'Main', shift: 1 },
+        },
+      ],
+    },
+    eaConfig: {
+      magicNumber: 778899,
+      comment: 'Legacy v0.8 comment',
+      allowMultipleEntries: true,
+      positionManagement: base.eaConfig.positionManagement,
+      riskManagement: base.eaConfig.riskManagement,
+      filters: {
+        sessionEnabled: false,
+        sessionStartHourUtc: 8,
+        sessionEndHourUtc: 17,
+        maxSpreadPoints: 30,
+        volatilityFilterEnabled: false,
+        minAtrValue: 0.0002,
+        maxAtrValue: 0.005,
+        newsFilterEnabled: false,
+        newsWindowMinutesBefore: 15,
+        newsWindowMinutesAfter: 15,
+        trendFilterEnabled: false,
+        trendFilterPeriod: 200,
+      },
+    },
+  };
+
+  const migrated08 = migrateStrategySpecification(legacyV08);
+  assert.equal(migrated08.schemaVersion, '1.0.0');
+  assert.equal(migrated08.name, 'Legacy v0.8 EA');
+  assert.deepEqual(migrated08.symbols, ['GBPUSD']);
+  assert.deepEqual(migrated08.timeframes, ['H4']);
+  assert.equal(migrated08.eaConfig.magicNumber, 778899);
+  assert.equal(migrated08.eaConfig.allowMultipleEntries, true);
+  assert.ok(migrated08.confirmationRules);
+  assert.ok(migrated08.executionConstraints);
+  assert.ok(migrated08.eaConfig.gridConfig);
+  assert.equal(validateSpecAgainstSchema(migrated08).valid, true);
+
+  const legacyV09 = {
+    ...cloneSpec(base),
     schemaVersion: '0.9.0',
     confirmationRules: undefined,
     executionConstraints: undefined,
   };
-  const migrated = migrateStrategySpecification(legacyV0);
-  assert.equal(migrated.schemaVersion, '1.0.0');
-  assert.ok(migrated.confirmationRules);
-  assert.ok(migrated.executionConstraints);
+  const migrated09 = migrateStrategySpecification(legacyV09);
+  assert.equal(migrated09.schemaVersion, '1.0.0');
+  assert.equal(migrated09.eaConfig.positionManagement.stopLossValue, base.eaConfig.positionManagement.stopLossValue);
+  assert.equal(validateSpecAgainstSchema(migrated09).valid, true);
 });
+
+test('16. Unsupported future schema versions are rejected cleanly during migration and validation', () => {
+  const futureV2 = {
+    ...cloneSpec(buildDefaultExampleStrategySpec()),
+    schemaVersion: '2.0.0',
+  };
+  assert.throws(() => migrateStrategySpecification(futureV2), /Unsupported Strategy Specification version/i);
+  const schemaCheck = validateSpecAgainstSchema(futureV2);
+  assert.equal(schemaCheck.valid, false);
+  assert.ok(schemaCheck.errors.some((e) => e.path === '$.schemaVersion'));
+
+  const futureMinor = {
+    ...cloneSpec(buildDefaultExampleStrategySpec()),
+    schemaVersion: '1.2.0',
+  };
+  assert.throws(() => migrateStrategySpecification(futureMinor), /Unsupported Strategy Specification version/i);
+});
+
+test('17. Corrupted or unrecoverable specification is rejected without silent fallback repair', () => {
+  assert.throws(() => migrateStrategySpecification(null), /non-object/i);
+  assert.throws(() => migrateStrategySpecification({ name: 'No Version' }), /without schemaVersion/i);
+
+  const corrupted = cloneSpec(buildDefaultExampleStrategySpec()) as unknown as Record<string, unknown>;
+  corrupted.schemaVersion = '0.9.0';
+  corrupted.symbols = [];
+  corrupted.buyEntryRules = { id: 'bad', nodeType: 'group', operator: 'AND', children: [] };
+  assert.throws(() => migrateStrategySpecification(corrupted), /failed schema validation/i);
+});
+
+// --- Canonical Deterministic Hash Tests (Tests 18-19) ---
+
+test('18. Canonical hash produces identical result regardless of property key insertion order', () => {
+  const specA = buildDefaultExampleStrategySpec();
+  const specB: StrategySpecification = {
+    sourceAssociations: {
+      lastSyncedSpecHash: 'different-sync-hash',
+      entryFilePath: specA.sourceAssociations.entryFilePath,
+    },
+    executionConstraints: {
+      barCloseOnly: specA.executionConstraints.barCloseOnly,
+      checkStopsLevel: specA.executionConstraints.checkStopsLevel,
+      checkVolumeStep: specA.executionConstraints.checkVolumeStep,
+      slippagePoints: specA.executionConstraints.slippagePoints,
+    },
+    indicatorBuilder: specA.indicatorBuilder,
+    eaConfig: {
+      gridConfig: specA.eaConfig.gridConfig,
+      filters: specA.eaConfig.filters,
+      riskManagement: specA.eaConfig.riskManagement,
+      positionManagement: specA.eaConfig.positionManagement,
+      requireEntryConfirmation: specA.eaConfig.requireEntryConfirmation,
+      allowMultipleEntries: specA.eaConfig.allowMultipleEntries,
+      comment: specA.eaConfig.comment,
+      magicNumber: specA.eaConfig.magicNumber,
+      strategyMode: specA.eaConfig.strategyMode,
+    },
+    exitRules: specA.exitRules,
+    confirmationRules: specA.confirmationRules,
+    sellEntryRules: specA.sellEntryRules,
+    buyEntryRules: specA.buyEntryRules,
+    indicators: specA.indicators.map((ind) => ({
+      outputBuffers: ind.outputBuffers,
+      params: Object.keys(ind.params)
+        .reverse()
+        .reduce<Record<string, number | string | boolean>>((acc, key) => {
+          acc[key] = ind.params[key];
+          return acc;
+        }, {}),
+      timeframe: ind.timeframe,
+      label: ind.label,
+      kind: ind.kind,
+      id: ind.id,
+    })),
+    inputParameters: specA.inputParameters,
+    direction: specA.direction,
+    primaryTimeframe: specA.primaryTimeframe,
+    timeframes: specA.timeframes,
+    symbols: specA.symbols,
+    languageTarget: specA.languageTarget,
+    targetPlatform: specA.targetPlatform,
+    description: specA.description,
+    name: specA.name,
+    projectType: specA.projectType,
+    id: specA.id,
+    schemaVersion: specA.schemaVersion,
+  };
+
+  assert.equal(computeSpecHash(specA), computeSpecHash(specB));
+});
+
+test('19. Canonical hash updates on behavioral changes and ignores non-behavioral metadata updates', () => {
+  const base = buildDefaultExampleStrategySpec();
+  const baseHash = computeSpecHash(base);
+
+  // Non-behavioral metadata changes must NOT invalidate hash
+  const metadataUpdated = cloneSpec(base);
+  metadataUpdated.id = 'proj-renamed-id';
+  metadataUpdated.name = 'Renamed Strategy Display Title';
+  metadataUpdated.description = 'Edited human description only';
+  metadataUpdated.metadata = {
+    createdAt: '2026-06-01T00:00:00.000Z',
+    updatedAt: '2026-12-12T10:00:00.000Z',
+    author: 'Quant Lead',
+    tags: ['edited-tag'],
+  };
+  metadataUpdated.sourceAssociations.lastSyncedSpecHash = 'stale-hash-placeholder';
+  assert.equal(computeSpecHash(metadataUpdated), baseHash);
+
+  // Behavioral changes MUST change hash
+  const symbolChanged = cloneSpec(base);
+  symbolChanged.symbols = ['EURUSD', 'USDJPY'];
+  assert.notEqual(computeSpecHash(symbolChanged), baseHash);
+
+  const timeframeChanged = cloneSpec(base);
+  timeframeChanged.primaryTimeframe = 'H4';
+  assert.notEqual(computeSpecHash(timeframeChanged), baseHash);
+
+  const constraintChanged = cloneSpec(base);
+  constraintChanged.executionConstraints.barCloseOnly = false;
+  assert.notEqual(computeSpecHash(constraintChanged), baseHash);
+});
+
+// --- Default Starters & Validation Engine Integration Tests (Tests 20-22) ---
+
+test('20. Every default starter project (EA, Strategy, Custom Indicator) passes schema, logic, and static MQL5 validation', () => {
+  for (const projectType of ['expert-advisor', 'strategy', 'indicator'] as const) {
+    const project = createStarterProjectData({
+      id: `starter-${projectType}`,
+      ownerId: 'usr-qa',
+      name: `Starter ${projectType}`,
+      projectType,
+      mql5Generator: generateMql5FromSpec,
+    });
+    const report = validateProject(project);
+    assert.equal(report.specification.valid, true, `${projectType} spec errors: ${JSON.stringify(report.specification.issues)}`);
+    assert.equal(report.logical.valid, true, `${projectType} logical errors: ${JSON.stringify(report.logical.issues)}`);
+    assert.equal(report.staticCode.valid, true, `${projectType} static errors: ${JSON.stringify(report.staticCode.issues)}`);
+    assert.equal(report.staticCode.specSourceInSync, true);
+  }
+});
+
+test('21. Input parameter type mismatches and range bounds fail validation cleanly', () => {
+  const badParam = cloneSpec(buildDefaultExampleStrategySpec());
+  badParam.inputParameters[0].value = 50.5; // declared 'int'
+  badParam.inputParameters[1].value = 999; // outside range [100, 400]
+  badParam.inputParameters[2].range = { min: 30, max: 10, step: 1, optimizable: true };
+
+  const check = validateSpecAgainstSchema(badParam);
+  assert.equal(check.valid, false);
+  assert.ok(check.errors.some((e) => e.path === '$.inputParameters[0].value'));
+  assert.ok(check.errors.some((e) => e.path === '$.inputParameters[1].value'));
+  assert.ok(check.errors.some((e) => e.path === '$.inputParameters[2].range'));
+});
+
+test('22. Indicator parameter bounds (MACD fast >= slow, Ichimoku tenkan > kijun, period < 1) fail validation', () => {
+  const badIndSpec = cloneSpec(buildDefaultExampleStrategySpec());
+  badIndSpec.indicators[0].params.period = 0;
+  badIndSpec.indicators.push({
+    id: 'ind-macd-bad',
+    kind: 'MACD',
+    label: 'Invalid MACD',
+    timeframe: 'H1',
+    params: { fastEma: 26, slowEma: 12, signalPeriod: 9 },
+    outputBuffers: ['Main', 'Signal'],
+  });
+  badIndSpec.indicators.push({
+    id: 'ind-ichimoku-bad',
+    kind: 'Ichimoku',
+    label: 'Invalid Ichimoku',
+    timeframe: 'H1',
+    params: { tenkan: 30, kijun: 26, senkou: 52 },
+    outputBuffers: ['Tenkan', 'Kijun', 'SenkouA', 'SenkouB'],
+  });
+
+  const check = validateSpecAgainstSchema(badIndSpec);
+  assert.equal(check.valid, false);
+  assert.ok(check.errors.some((e) => e.path === '$.indicators[0].params.period'));
+  assert.ok(check.errors.some((e) => e.path === '$.indicators[3].params'));
+  assert.ok(check.errors.some((e) => e.path === '$.indicators[4].params'));
+});
+
+// --- Existing Strategy Lab Integration Tests Preserved ---
 
 test('Component library covers all 7 categories and supports keyword search', () => {
   const emaMatches = searchComponentCatalog('EMA', 'Trend Indicators');
@@ -56,7 +593,6 @@ test('Visual builder enforces typed port compatibility and blocks cycles', () =>
     mql5Generator: generateMql5FromSpec,
   });
 
-  // Invalid: connecting series output directly into boolean BUY_SIGNAL input
   const badPort = isValidNodeConnection(project.visualGraph.nodes, project.visualGraph.edges, {
     source: 'ind-ema-fast',
     sourceHandle: 'out-series',
@@ -66,7 +602,6 @@ test('Visual builder enforces typed port compatibility and blocks cycles', () =>
   assert.equal(badPort.valid, false);
   assert.match(badPort.reason ?? '', /Incompatible ports/i);
 
-  // Invalid: creating cycle from downstream BUY gate back upstream
   const cycleAttempt = isValidNodeConnection(project.visualGraph.nodes, project.visualGraph.edges, {
     source: 'buy-root-and',
     sourceHandle: 'out-bool',
@@ -89,12 +624,12 @@ test('Example strategy EMA 50 > EMA 200 + RSI crosses above 30 round-trips graph
   assert.equal(roundTrippedSpec.indicators.length, 3);
   assert.equal(roundTrippedSpec.buyEntryRules.operator, 'AND');
   assert.equal(roundTrippedSpec.buyEntryRules.children.length, 2);
+  assert.equal(validateSpecAgainstSchema(roundTrippedSpec).valid, true);
 
   const rebuiltGraph = specToVisualGraph(roundTrippedSpec);
   assert.ok(rebuiltGraph.nodes.some((n) => n.data.componentType === 'BUY_SIGNAL'));
   assert.ok(rebuiltGraph.nodes.some((n) => n.data.componentType === 'STOP_LOSS_RULE'));
 
-  // Auto-layout and duplication work deterministically
   const laidOut = autoLayoutVisualGraph(rebuiltGraph);
   assert.equal(laidOut.nodes.length, rebuiltGraph.nodes.length);
   const duped = duplicateVisualNodes(laidOut, ['ind-rsi-14']);
@@ -146,20 +681,8 @@ test('5-Layer Validation Engine validates EA accurately, detects spec-source dri
   assert.equal(cleanReport.compiler.status, 'not_executed');
   assert.equal(cleanReport.runtimeSimulation.status, 'deferred_to_quant_lab');
 
-  // Parameter change without regenerating code must trigger spec-source drift warning
-  const modifiedProject = {
-    ...project,
-    spec: {
-      ...project.spec,
-      eaConfig: {
-        ...project.spec.eaConfig,
-        positionManagement: {
-          ...project.spec.eaConfig.positionManagement,
-          stopLossValue: 99,
-        },
-      },
-    },
-  };
+  const modifiedProject = cloneSpec(project);
+  modifiedProject.spec.eaConfig.positionManagement.stopLossValue = 99;
   assert.notEqual(computeSpecHash(modifiedProject.spec), project.spec.sourceAssociations.lastSyncedSpecHash);
   const driftReport = validateProject(modifiedProject);
   assert.equal(driftReport.staticCode.specSourceInSync, false);
@@ -177,7 +700,7 @@ test('Quant Lab Export Package builds and validates contract fixture cleanly', (
 
   const pkg = buildQuantLabExportPackage(project);
   const check = validateQuantLabPackage(pkg);
-  assert.equal(check.valid, true);
+  assert.equal(check.valid, true, JSON.stringify(check.errors));
   assert.equal(pkg.targetApplication, 'MEVO Quant Lab');
   assert.equal(pkg.transportState, 'fixture-validated-awaiting-quant-lab-repo');
 });

@@ -24,10 +24,15 @@ function categoryAccent(category: string): string {
     case 'Volatility Indicators':
     case 'Volume Analysis':
     case 'Price Analysis':
+    case 'Input & Data':
+    case 'Indicators':
       return 'border-[#55D8F2]/40 bg-[#0F1B2E]/95';
+    case 'Machine Learning':
+      return 'border-[#AD78FF]/55 bg-[#1B1230]/95';
     case 'Logical Components':
       return 'border-[#8755E8]/55 bg-[#1B1230]/95';
     case 'Trading Conditions':
+    case 'Execution & Risk':
       return 'border-[#35D6A0]/50 bg-[#0D211D]/95';
     default:
       return 'border-[#352252] bg-[#160E2B]/95';
@@ -68,6 +73,10 @@ export const StrategyNode = memo(function StrategyNode({
             <AlertTriangle className="w-3 h-3" aria-hidden="true" />
             <span>Check</span>
           </span>
+        ) : catalog?.implementationStatus === 'requires_integration' ? (
+          <span className="text-[9px] font-mono font-semibold text-amber-300">INTEGRATION</span>
+        ) : catalog?.implementationStatus === 'native' ? (
+          <span className="text-[9px] font-mono font-semibold text-emerald-300">NATIVE MQL5</span>
         ) : (
           <span className="text-[10px] font-mono text-white/45">{data.componentType}</span>
         )}

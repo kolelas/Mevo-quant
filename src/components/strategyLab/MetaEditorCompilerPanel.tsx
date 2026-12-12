@@ -87,17 +87,17 @@ export function MetaEditorCompilerPanel({ project }: { project: StrategyLabProje
   const resultStatus = compileResult ? compilerStatus(compileResult) : null;
   const connectionBadgeClass =
     connected && health?.compileSupported
-      ? 'border-emerald-500/30 bg-emerald-500/10 text-[#35D6A0]'
+      ? 'border-[#C9E4D8] bg-[#EAF5F0] text-[#1F8968]'
       : connectionState === 'connecting'
-        ? 'border-[#55D8F2]/30 bg-[#10202B] text-[#55D8F2]'
-        : 'border-amber-500/25 bg-amber-500/10 text-amber-300';
+        ? 'border-[#D9D0EF] bg-[#F1EDFA] text-[#5F46AC]'
+        : 'border-amber-500/25 bg-amber-500/10 text-[#A9782D]';
 
   return (
-    <section className="rounded-xl border border-[#2D1F4B] bg-[#130E22] p-3.5">
+    <section className="rounded-xl border border-[#DDE3EA] bg-white p-3.5">
       <div className="mb-3 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Terminal className="h-4 w-4 text-[#55D8F2]" aria-hidden="true" />
-          <h2 className="text-sm font-semibold text-white">MetaEditor Compiler</h2>
+          <Terminal className="h-4 w-4 text-[#5F46AC]" aria-hidden="true" />
+          <h2 className="text-sm font-semibold text-[#1B2634]">MetaEditor Compiler</h2>
         </div>
         <span className={'inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-[10px] font-semibold ' + connectionBadgeClass}>
           {connected && health?.compileSupported ? (
@@ -117,13 +117,13 @@ export function MetaEditorCompilerPanel({ project }: { project: StrategyLabProje
         </span>
       </div>
 
-      <p className="mb-3 text-[11px] leading-relaxed text-white/55">
+      <p className="mb-3 text-[11px] leading-relaxed text-[#697789]">
         Compile the current MQL5 source with the MetaEditor installed on this Windows PC. Source is sent to the local bridge, not to a MEVO server.
       </p>
 
       <div className="space-y-2">
         <label className="block">
-          <span className="mb-1 block text-[10px] font-medium text-white/55">Local bridge address</span>
+          <span className="mb-1 block text-[10px] font-medium text-[#697789]">Local bridge address</span>
           <input
             value={bridgeUrl}
             onChange={(event) => {
@@ -133,11 +133,11 @@ export function MetaEditorCompilerPanel({ project }: { project: StrategyLabProje
               setCompileResult(null);
             }}
             spellCheck={false}
-            className="w-full rounded-lg border border-[#352252] bg-[#0B0814] px-3 py-2.5 text-xs text-white focus:border-[#8755E8] focus:outline-none"
+            className="w-full rounded-lg border border-[#DDE3EA] bg-[#F6F8FA] px-3 py-2.5 text-xs text-[#1B2634] focus:border-[#7357C8] focus:outline-none"
           />
         </label>
         <label className="block">
-          <span className="mb-1 block text-[10px] font-medium text-white/55">Bridge pairing token</span>
+          <span className="mb-1 block text-[10px] font-medium text-[#697789]">Bridge pairing token</span>
           <input
             type="password"
             value={pairingToken}
@@ -150,7 +150,7 @@ export function MetaEditorCompilerPanel({ project }: { project: StrategyLabProje
             autoComplete="off"
             spellCheck={false}
             placeholder="Paste token from the PowerShell window"
-            className="w-full rounded-lg border border-[#352252] bg-[#0B0814] px-3 py-2.5 text-xs text-white placeholder:text-white/30 focus:border-[#8755E8] focus:outline-none"
+            className="w-full rounded-lg border border-[#DDE3EA] bg-[#F6F8FA] px-3 py-2.5 text-xs text-[#1B2634] placeholder:text-[#96A1AF] focus:border-[#7357C8] focus:outline-none"
           />
         </label>
         <div className="grid grid-cols-2 gap-2">
@@ -158,7 +158,7 @@ export function MetaEditorCompilerPanel({ project }: { project: StrategyLabProje
             type="button"
             disabled={connectionState === 'connecting' || !pairingToken.trim()}
             onClick={() => void connect()}
-            className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#49356B] bg-[#1B1330] px-3 py-2.5 text-xs font-semibold text-white/85 hover:border-[#8755E8] hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+            className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#DDE3EA] bg-white px-3 py-2.5 text-xs font-semibold text-[#344253] hover:border-[#7357C8] hover:text-[#1B2634] disabled:cursor-not-allowed disabled:opacity-40"
           >
             <Plug className="h-3.5 w-3.5" aria-hidden="true" />
             {connectionState === 'connecting' ? 'Connecting…' : 'Connect'}
@@ -167,7 +167,7 @@ export function MetaEditorCompilerPanel({ project }: { project: StrategyLabProje
             type="button"
             disabled={!compileReady || !sourceFile || isCompiling}
             onClick={() => void compile()}
-            className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#8755E8]/50 bg-[#8755E8] px-3 py-2.5 text-xs font-semibold text-white hover:bg-[#9A6AF0] disabled:cursor-not-allowed disabled:opacity-40"
+            className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#7357C8]/40 bg-[#7357C8] px-3 py-2.5 text-xs font-semibold text-[#1B2634] hover:bg-[#5F46AC] disabled:cursor-not-allowed disabled:opacity-40"
           >
             <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
             {isCompiling ? 'Compiling…' : 'Compile MQL5'}
@@ -176,18 +176,18 @@ export function MetaEditorCompilerPanel({ project }: { project: StrategyLabProje
         <a
           href="/MEVO-MQL5-Compiler-Bridge.ps1"
           download="MEVO-MQL5-Compiler-Bridge.ps1"
-          className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-[#55D8F2]/30 bg-[#10202B] px-3 py-2.5 text-xs font-semibold text-[#55D8F2] transition-colors hover:bg-[#153040]"
+          className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-[#D9D0EF] bg-[#F1EDFA] px-3 py-2.5 text-xs font-semibold text-[#5F46AC] transition-colors hover:bg-[#E8E1F6]"
         >
           <Download className="h-3.5 w-3.5" aria-hidden="true" />
           Download Windows Bridge
         </a>
       </div>
 
-      <details className="mt-3 rounded-lg border border-[#2D1F4B] bg-[#0B0814]">
-        <summary className="cursor-pointer px-3 py-2.5 text-[11px] font-semibold text-white/75">
+      <details className="mt-3 rounded-lg border border-[#DDE3EA] bg-[#F6F8FA]">
+        <summary className="cursor-pointer px-3 py-2.5 text-[11px] font-semibold text-[#344253]">
           Windows setup instructions
         </summary>
-        <ol className="list-decimal space-y-1.5 border-t border-[#2D1F4B] px-7 py-3 text-[10px] leading-relaxed text-white/55">
+        <ol className="list-decimal space-y-1.5 border-t border-[#DDE3EA] px-7 py-3 text-[10px] leading-relaxed text-[#697789]">
           <li>On the Windows PC with MT5 installed, open MT5 once.</li>
           <li>Download the bridge script and run it in PowerShell. Keep that window open.</li>
           <li>Copy the pairing token printed in the PowerShell window into the token field above.</li>
@@ -196,38 +196,38 @@ export function MetaEditorCompilerPanel({ project }: { project: StrategyLabProje
       </details>
 
       {health?.compilerPath && (
-        <div className="mt-3 rounded-lg border border-[#2D1F4B] bg-[#0B0814] px-3 py-2">
-          <div className="text-[10px] font-semibold uppercase tracking-wide text-white/40">Detected MetaEditor</div>
-          <div className="mt-1 break-all font-mono text-[10px] text-white/65">{health.compilerPath}</div>
+        <div className="mt-3 rounded-lg border border-[#DDE3EA] bg-[#F6F8FA] px-3 py-2">
+          <div className="text-[10px] font-semibold uppercase tracking-wide text-[#8793A1]">Detected MetaEditor</div>
+          <div className="mt-1 break-all font-mono text-[10px] text-[#697789]">{health.compilerPath}</div>
         </div>
       )}
 
       {connectionError && (
-        <div className="mt-3 flex items-start gap-2 rounded-lg border border-amber-500/25 bg-amber-500/10 px-3 py-2.5 text-[11px] leading-relaxed text-amber-200">
+        <div className="mt-3 flex items-start gap-2 rounded-lg border border-amber-500/25 bg-amber-500/10 px-3 py-2.5 text-[11px] leading-relaxed text-[#91651F]">
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span>{connectionError}</span>
         </div>
       )}
 
       {compileResult && resultStatus && (
-        <div className="mt-3 rounded-lg border border-[#2D1F4B] bg-[#0B0814] p-3">
+        <div className="mt-3 rounded-lg border border-[#DDE3EA] bg-[#F6F8FA] p-3">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               {compileResult.status === 'success' ? (
-                <CheckCircle2 className="h-4 w-4 text-[#35D6A0]" aria-hidden="true" />
+                <CheckCircle2 className="h-4 w-4 text-[#1F8968]" aria-hidden="true" />
               ) : (
-                <AlertTriangle className="h-4 w-4 text-amber-300" aria-hidden="true" />
+                <AlertTriangle className="h-4 w-4 text-[#A9782D]" aria-hidden="true" />
               )}
-              <span className="text-xs font-semibold text-white">{resultStatus.label}</span>
+              <span className="text-xs font-semibold text-[#1B2634]">{resultStatus.label}</span>
             </div>
             <span
               className={
                 'rounded-md border px-2 py-1 text-[10px] font-semibold ' +
                 (resultStatus.tone === 'success'
-                  ? 'border-emerald-500/30 bg-emerald-500/10 text-[#35D6A0]'
+                  ? 'border-[#C9E4D8] bg-[#EAF5F0] text-[#1F8968]'
                   : resultStatus.tone === 'error'
                     ? 'border-rose-500/30 bg-rose-500/10 text-rose-300'
-                    : 'border-amber-500/25 bg-amber-500/10 text-amber-300')
+                    : 'border-amber-500/25 bg-amber-500/10 text-[#A9782D]')
               }
             >
               {compileResult.errorCount === null
@@ -235,12 +235,12 @@ export function MetaEditorCompilerPanel({ project }: { project: StrategyLabProje
                 : compileResult.errorCount + ' errors · ' + (compileResult.warningCount ?? 0) + ' warnings'}
             </span>
           </div>
-          <p className="mt-2 text-[11px] leading-relaxed text-white/60">{compileResult.message}</p>
+          <p className="mt-2 text-[11px] leading-relaxed text-[#697789]">{compileResult.message}</p>
           {compileResult.compiledFileBase64 && (
             <button
               type="button"
               onClick={() => downloadCompiledEx5(compileResult)}
-              className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2.5 text-xs font-semibold text-[#35D6A0] hover:bg-emerald-500/15"
+              className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-lg border border-[#C9E4D8] bg-[#EAF5F0] px-3 py-2.5 text-xs font-semibold text-[#1F8968] hover:bg-emerald-500/15"
             >
               <Download className="h-3.5 w-3.5" aria-hidden="true" />
               Download compiled EX5
@@ -248,10 +248,10 @@ export function MetaEditorCompilerPanel({ project }: { project: StrategyLabProje
           )}
           {compileResult.log && (
             <details className="mt-3">
-              <summary className="cursor-pointer text-[10px] font-semibold text-[#55D8F2]">
+              <summary className="cursor-pointer text-[10px] font-semibold text-[#5F46AC]">
                 View MetaEditor compile log
               </summary>
-              <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-lg border border-[#2D1F4B] bg-[#07050D] p-2.5 font-mono text-[10px] leading-relaxed text-white/70">
+              <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-lg border border-[#DDE3EA] bg-[#F6F8FA] p-2.5 font-mono text-[10px] leading-relaxed text-[#1B2634]/70">
                 {compileResult.log}
               </pre>
             </details>
@@ -260,12 +260,12 @@ export function MetaEditorCompilerPanel({ project }: { project: StrategyLabProje
       )}
 
       {!sourceFile && (
-        <p className="mt-3 text-[10px] text-amber-200/80">
+        <p className="mt-3 text-[10px] text-[#91651F]/80">
           This project does not currently contain an .mq5 source file to compile.
         </p>
       )}
       {sourceFile && (
-        <p className="mt-3 text-[10px] text-white/35">
+        <p className="mt-3 text-[10px] text-[#96A1AF]">
           Source: {sourceFile.path} · Compilation only; the generated program is not run or attached to a trading account.
         </p>
       )}

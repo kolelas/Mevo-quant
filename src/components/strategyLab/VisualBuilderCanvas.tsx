@@ -468,7 +468,7 @@ function VisualBuilderCanvasInner({
             onClick={() => setTemplatesExpanded((open) => !open)}
             className="w-full flex items-center justify-between gap-2 px-4 py-3 bg-white text-left hover:bg-[#F8FAFC]"
           >
-            <span className="flex items-center gap-2 text-xs font-semibold text-white">
+            <span className="flex items-center gap-2 text-[11px] font-semibold text-[#1B2634]">
               <Sparkles className="w-3.5 h-3.5 text-[#7357C8]" aria-hidden="true" />
               AI Prompts &amp; Templates
             </span>
@@ -501,13 +501,13 @@ function VisualBuilderCanvasInner({
             onClick={() => setBuildingBlocksExpanded((open) => !open)}
             className="w-full shrink-0 flex items-center justify-between gap-2 px-4 py-3 border-b border-[#E8EDF2] bg-white text-left hover:bg-[#F8FAFC]"
           >
-            <span className="flex items-center gap-2 text-xs font-semibold text-white">
+            <span className="flex items-center gap-2 text-[11px] font-semibold text-[#1B2634]">
               <Layers className="w-3.5 h-3.5 text-[#697789]" aria-hidden="true" />
               Building Blocks &amp; Nodes
             </span>
             <span className="flex items-center gap-2">
               <span className="text-[9px] font-mono text-[#8793A1]">{filteredComponents.length}</span>
-              <ChevronDown className={`w-3.5 h-3.5 text-white/55 transition-transform ${buildingBlocksExpanded ? '' : '-rotate-90'}`} aria-hidden="true" />
+              <ChevronDown className={`w-3.5 h-3.5 text-[#8793A1] transition-transform ${buildingBlocksExpanded ? '' : '-rotate-90'}`} aria-hidden="true" />
             </span>
           </button>
 
@@ -669,7 +669,7 @@ function VisualBuilderCanvasInner({
             <button
               type="button"
               onClick={() => setConnectionWarning(null)}
-              className="text-[11px] underline text-rose-100"
+              className="text-[11px] underline text-[#A94752]"
             >
               Dismiss
             </button>

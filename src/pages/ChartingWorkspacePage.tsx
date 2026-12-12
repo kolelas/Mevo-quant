@@ -28,9 +28,9 @@ export function ChartingWorkspacePage() {
               <div className="mevo-charting-nav-item is-active" aria-current="page">
                 <ChartCandlestick size={15} /> Chart workspace
               </div>
-              <div className="mevo-charting-nav-item is-muted" aria-disabled="true">
+              <Link className="mevo-charting-nav-item" to="/charting/news">
                 <CalendarDays size={15} /> News Calendar
-              </div>
+              </Link>
               <div className="mevo-charting-nav-item is-muted" aria-disabled="true">
                 <Layers3 size={15} /> Saved layouts
               </div>

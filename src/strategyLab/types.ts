@@ -131,6 +131,8 @@ export type RuleTreeNode = LogicGroupNode | ConditionExpression;
 export interface PositionManagementSpec {
   stopLossMode: 'NONE' | 'FIXED_PIPS' | 'ATR_MULTIPLE' | 'SWING';
   stopLossValue: number;
+  /** Number of completed bars used to locate a swing stop. Defaults to 5 for older specs. */
+  swingLookbackBars?: number;
   takeProfitMode: 'NONE' | 'FIXED_PIPS' | 'RISK_REWARD' | 'ATR_MULTIPLE';
   takeProfitValue: number;
   trailingStopEnabled: boolean;

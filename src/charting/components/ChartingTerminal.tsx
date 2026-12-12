@@ -219,7 +219,7 @@ function ChartPanel({ symbol, timeframe, studies, indicatorSettings, indicatorPa
     ...(studies.includes('vwap') ? [{ name: 'VWAP', value: metrics.vwap[activeInspectorIndex] }] : []),
     ...(studies.includes('rsi') ? [{ name: 'RSI ' + indicatorSettings.rsiPeriod, value: metrics.rsi[activeInspectorIndex] }] : []),
     ...(studies.includes('macd') ? [{ name: 'MACD', value: metrics.macd[activeInspectorIndex] }, { name: 'Signal', value: metrics.signal[activeInspectorIndex] }, { name: 'Histogram', value: metrics.histogram[activeInspectorIndex] }] : []),
-    ...studies.filter((id) => { const def = INDICATOR_CATALOG.find((item) => item.id === id); return def?.status === 'available' && !['ema','sma','bollinger','rsi','macd'].includes(id); }).flatMap((id) => getIndicatorSeries(metrics.indicatorOutputs[id] ?? {}).map(([key, values]) => ({ name: id.toUpperCase() + ' · ' + key, value: values[activeInspectorIndex] })))
+    ...studies.filter((id) => { const def = INDICATOR_CATALOG.find((item) => item.id === id); return def?.status === 'available' && !['ema','sma','rsi','macd'].includes(id); }).flatMap((id) => getIndicatorSeries(metrics.indicatorOutputs[id] ?? {}).map(([key, values]) => ({ name: id.toUpperCase() + ' · ' + key, value: values[activeInspectorIndex] })))
   ];
   const filteredSymbols = SYMBOLS.filter((item) => (item.symbol + ' ' + item.label).toLowerCase().includes(query.toLowerCase()));
   const last = bars[bars.length - 1];

@@ -10,6 +10,30 @@
 .mevo-chart-terminal-foot { display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; padding:9px 13px; border-top:1px solid rgba(112,139,190,.15); color:#8494b3; font-size:9px; }
 .mevo-chart-terminal-attribution { padding:0 13px 10px; color:#647694; font-size:9px; }
 .mevo-chart-terminal-attribution a { color:#9cb7d9; text-decoration:underline; }
+.mevo-chart-layout-actions { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:9px 13px; border-bottom:1px solid rgba(112,139,190,.14); background:rgba(9,17,35,.92); }
+.mevo-chart-layout-copy { display:flex; align-items:center; gap:8px; color:#dce7fb; font-size:11px; font-weight:700; }
+.mevo-chart-layout-copy svg { color:#9c65ff; }
+.mevo-chart-layout-copy span { color:#8494b3; font-size:9px; font-weight:500; }
+.mevo-chart-layout-button,.mevo-chart-layout-save-form button,.mevo-chart-layout-row-actions button { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:30px; padding:0 10px; border:1px solid rgba(91,143,205,.3); border-radius:6px; background:rgba(31,53,88,.38); color:#dce9ff; font-size:10px; cursor:pointer; }
+.mevo-chart-layout-button:hover,.mevo-chart-layout-save-form button:hover,.mevo-chart-layout-row-actions button:hover { border-color:rgba(54,185,255,.65); background:rgba(38,83,128,.42); }
+.mevo-chart-layout-manager { padding:14px; border-bottom:1px solid rgba(112,139,190,.18); background:linear-gradient(135deg,rgba(14,25,49,.98),rgba(8,15,32,.98)); }
+.mevo-chart-layout-manager-head { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:12px; }
+.mevo-chart-layout-manager-head div,.mevo-chart-layout-details { display:flex; flex-direction:column; gap:4px; min-width:0; }
+.mevo-chart-layout-manager-head strong { color:#eef4ff; font-size:12px; }
+.mevo-chart-layout-manager-head span,.mevo-chart-layout-details span,.mevo-chart-layout-storage-note { color:#8494b3; font-size:9px; }
+.mevo-chart-layout-icon-button,.mevo-chart-layout-rename button { display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px; border:1px solid rgba(132,148,179,.22); border-radius:6px; background:rgba(5,9,22,.55); color:#b9c8df; cursor:pointer; }
+.mevo-chart-layout-save-form { display:flex; gap:8px; margin-bottom:10px; }
+.mevo-chart-layout-save-form input,.mevo-chart-layout-rename input { flex:1; min-width:0; height:32px; padding:0 10px; border:1px solid rgba(132,148,179,.25); border-radius:6px; outline:none; background:#050916; color:#e8efff; font-size:10px; }
+.mevo-chart-layout-save-form input:focus,.mevo-chart-layout-rename input:focus { border-color:#36b9ff; }
+.mevo-chart-layout-save-form button:disabled,.mevo-chart-layout-rename button:disabled { opacity:.4; cursor:not-allowed; }
+.mevo-chart-layout-list { display:flex; flex-direction:column; gap:6px; max-height:250px; overflow:auto; }
+.mevo-chart-layout-row { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:9px; border:1px solid rgba(132,148,179,.13); border-radius:7px; background:rgba(5,9,22,.45); }
+.mevo-chart-layout-details strong { overflow:hidden; color:#e8efff; font-size:10px; text-overflow:ellipsis; white-space:nowrap; }
+.mevo-chart-layout-row-actions { display:flex; align-items:center; gap:5px; flex-shrink:0; }
+.mevo-chart-layout-row-actions button { min-height:27px; padding:0 7px; }
+.mevo-chart-layout-rename { display:flex; gap:5px; width:min(360px,55vw); }
+.mevo-chart-layout-empty { padding:18px 10px; color:#8494b3; font-size:10px; text-align:center; }
+.mevo-chart-layout-storage-note { margin-top:10px; }
 @media(max-width:800px) {
   .mevo-chart-terminal-workspace { height:620px; min-height:480px; }
   .mevo-chart-terminal-meta-copy + .mevo-chart-terminal-meta-copy { margin-left:0; }
@@ -18,4 +42,8 @@
   .mevo-chart-terminal-workspace { height:560px; min-height:430px; }
   .mevo-chart-terminal-meta { gap:8px; }
   .mevo-chart-terminal-foot { flex-direction:column; gap:5px; }
+  .mevo-chart-layout-row { align-items:flex-start; flex-direction:column; }
+  .mevo-chart-layout-row-actions { width:100%; }
+  .mevo-chart-layout-row-actions button:first-child { flex:1; }
+  .mevo-chart-layout-save-form { flex-direction:column; }
 }

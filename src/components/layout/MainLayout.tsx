@@ -18,10 +18,11 @@ export function MainLayout({ children }: MainLayoutProps) {
     pathname === '/strategy-lab' ||
     pathname.startsWith('/strategy-lab/') ||
     pathname === '/integration/strategy-lab';
+  const isChartingApplication = pathname === '/charting';
 
-  if (isStrategyLabApplication) {
+  if (isStrategyLabApplication || isChartingApplication) {
     return (
-      <div className="min-h-screen w-full bg-[#07040F] text-slate-100">
+      <div className={isChartingApplication ? 'min-h-screen w-full bg-[#050916]' : 'min-h-screen w-full bg-[#07040F] text-slate-100'}>
         <main className="min-h-screen w-full">{children}</main>
       </div>
     );

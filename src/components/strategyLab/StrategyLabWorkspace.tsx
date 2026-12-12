@@ -179,6 +179,7 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
   const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const saveRevisionRef = useRef(0);
   const pendingSaveRef = useRef<StrategyLabProject | null>(null);
+  const localProjectServerIdRef = useRef<string | null>(null);
   const saveQueueRef = useRef<Promise<void>>(Promise.resolve());
 
   const persistProject = useCallback(
@@ -252,7 +253,7 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
   );
 
   const handleRetrySave = useCallback(async () => {
-    const pendingProject = pendingSaveRef.current ?? currentProject;
+    const pendingProject = pendingSaveRef.current;
     if (!pendingProject) {
       await loadProjects();
       return;
@@ -263,15 +264,65 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
       saveTimeoutRef.current = null;
     }
 
+    // A local fallback project has no server ID yet. Create its server record
+    // once, then retry updates against that same record if a subsequent write fails.
+    if (pendingProject.id.startsWith('proj-local-')) {
+      setSaving(true);
+      setSaveState('saving');
+      setSaveError(null);
+      try {
+        if (!localProjectServerIdRef.current) {
+          const created = await strategyLabApi.createProject(token || '', {
+            name: pendingProject.name,
+            projectType: pendingProject.projectType,
+            description: pendingProject.description,
+          });
+          localProjectServerIdRef.current = created.project.id;
+        }
+
+        const serverProjectId = localProjectServerIdRef.current;
+        const serverSpec = { ...pendingProject.spec, id: serverProjectId };
+        const response = await strategyLabApi.updateProject(token || '', serverProjectId, {
+          name: pendingProject.name,
+          description: pendingProject.description,
+          spec: serverSpec,
+          visualGraph: pendingProject.visualGraph,
+          files: pendingProject.files,
+        });
+        const savedProject = response.project;
+
+        pendingSaveRef.current = null;
+        localProjectServerIdRef.current = null;
+        setCurrentProject(savedProject);
+        setCurrentProjectId(savedProject.id);
+        setProjects((prev) => [
+          savedProject,
+          ...prev.filter((project) => project.id !== pendingProject.id),
+        ]);
+        setSaveState('saved');
+        setSaveError(null);
+        navigate(`/strategy-lab/${savedProject.id}`);
+        showToast('Local project saved to your Strategy Lab workspace.');
+      } catch (error) {
+        setSaveState('error');
+        setSaveError(
+          error instanceof Error ? error.message : 'The local project could not be uploaded.'
+        );
+        showToast('Save failed. Your local changes have been retained.');
+      } finally {
+        setSaving(false);
+      }
+      return;
+    }
+
     const revision = ++saveRevisionRef.current;
-    pendingSaveRef.current = pendingProject;
     try {
       await persistProject(pendingProject, revision);
       showToast('Project saved successfully.');
     } catch {
       showToast('Save failed. Your local changes have been retained.');
     }
-  }, [currentProject, loadProjects, persistProject, showToast]);
+  }, [loadProjects, navigate, persistProject, showToast, token]);
 
   useEffect(
     () => () => {

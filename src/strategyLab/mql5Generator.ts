@@ -639,6 +639,20 @@ export function generateEaOrStrategyMql5(spec: StrategySpecification): string {
   lines.push(`}`);
   lines.push(``);
 
+  lines.push(`bool HasGridPositionSide(const bool isBuy)`);
+  lines.push(`{`);
+  lines.push(`   for(int i = PositionsTotal() - 1; i >= 0; i--)`);
+  lines.push(`   {`);
+  lines.push(`      ulong ticket = PositionGetTicket(i);`);
+  lines.push(`      if(!PositionSelectByTicket(ticket)) continue;`);
+  lines.push(`      if(PositionGetString(POSITION_SYMBOL) != _Symbol || PositionGetInteger(POSITION_MAGIC) != (long)InpMagicNumber) continue;`);
+  lines.push(`      long type = PositionGetInteger(POSITION_TYPE);`);
+  lines.push(`      if(isBuy && type == POSITION_TYPE_BUY) return true;`);
+  lines.push(`      if(!isBuy && type == POSITION_TYPE_SELL) return true;`);
+  lines.push(`   }`);
+  lines.push(`   return false;`);
+  lines.push(`}`);
+  lines.push(``);
   lines.push(`bool GridSpacingSatisfied(const bool isBuy, const double currentPrice)`);
   lines.push(`{`);
   lines.push(`   if(!${ea.strategyMode === 'grid' && ea.gridConfig.enabled ? 'true' : 'false'}) return true;`);
@@ -817,6 +831,28 @@ export function generateEaOrStrategyMql5(spec: StrategySpecification): string {
   lines.push(`   bool confirmOk = (${confirmConditionCode});`);
   lines.push(`   bool buySignal  = confirmOk && (${buyConditionCode});`);
   lines.push(`   bool sellSignal = confirmOk && (${sellConditionCode});`);
+  if (ea.strategyMode === 'grid' && ea.gridConfig.enabled) {
+    lines.push(`   if(openCount > 0)`);
+    lines.push(`   {`);
+    lines.push(`      bool hasBuyGridPosition = HasGridPositionSide(true);`);
+    lines.push(`      bool hasSellGridPosition = HasGridPositionSide(false);`);
+    lines.push(`      if(hasBuyGridPosition && !hasSellGridPosition)`);
+    lines.push(`      {`);
+    lines.push(`         buySignal = GridSpacingSatisfied(true, SymbolInfoDouble(_Symbol, SYMBOL_ASK));`);
+    lines.push(`         sellSignal = false;`);
+    lines.push(`      }`);
+    lines.push(`      else if(hasSellGridPosition && !hasBuyGridPosition)`);
+    lines.push(`      {`);
+    lines.push(`         sellSignal = GridSpacingSatisfied(false, SymbolInfoDouble(_Symbol, SYMBOL_BID));`);
+    lines.push(`         buySignal = false;`);
+    lines.push(`      }`);
+    lines.push(`      else`);
+    lines.push(`      {`);
+    lines.push(`         buySignal = false;`);
+    lines.push(`         sellSignal = false;`);
+    lines.push(`      }`);
+    lines.push(`   }`);
+  }
   if (flt.trendFilterEnabled) {
     const trendPriceTimeframe = flt.multiTimeframeEnabled ? toMql5Timeframe(flt.higherTimeframe) : '_Period';
     lines.push(`   buySignal  = buySignal && (iClose(_Symbol, ${trendPriceTimeframe}, 1) > TrendFilter_Buf0[1]);`);

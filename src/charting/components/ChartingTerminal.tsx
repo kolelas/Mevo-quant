@@ -119,6 +119,7 @@ function ChartPanel({ symbol, timeframe, studies, indicatorSettings, indicatorPa
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [crosshair, setCrosshair] = useState<{ x: number; y: number } | null>(null);
+  const [inspectedBarIndex, setInspectedBarIndex] = useState<number | null>(null);
   const [drawingTool, setDrawingTool] = useState<DrawingTool>('select');
   const [pendingTrendPoint, setPendingTrendPoint] = useState<{ x: number; y: number; time: number; price: number } | null>(null);
   const [drawingManagerOpen, setDrawingManagerOpen] = useState(false);
@@ -197,6 +198,17 @@ function ChartPanel({ symbol, timeframe, studies, indicatorSettings, indicatorPa
 
   const hoveredBar = crosshair && plot && bars.length ? bars[Math.max(0,Math.min(bars.length-1,Math.floor((crosshair.x-plot.left)/plot.xStep+plot.start)))] : null;
   const hoveredBarTime = hoveredBar ? new Date(hoveredBar.time * 1000).toLocaleString() : '';
+  const hoveredBarIndex = hoveredBar ? bars.indexOf(hoveredBar) : -1;
+  const activeInspectorIndex = inspectedBarIndex ?? (hoveredBarIndex >= 0 ? hoveredBarIndex : Math.max(0, bars.length - 1));
+  const inspectedBar = bars[activeInspectorIndex];
+  const inspectorIndicatorValues = [
+    ...(studies.includes('ema') ? [{ name: 'EMA 20', value: metrics.ema[activeInspectorIndex] }] : []),
+    ...(studies.includes('sma') ? [{ name: 'SMA 50', value: metrics.sma[activeInspectorIndex] }] : []),
+    ...(studies.includes('vwap') ? [{ name: 'VWAP', value: metrics.vwap[activeInspectorIndex] }] : []),
+    ...(studies.includes('rsi') ? [{ name: 'RSI ' + indicatorSettings.rsiPeriod, value: metrics.rsi[activeInspectorIndex] }] : []),
+    ...(studies.includes('macd') ? [{ name: 'MACD', value: metrics.macd[activeInspectorIndex] }, { name: 'Signal', value: metrics.signal[activeInspectorIndex] }, { name: 'Histogram', value: metrics.histogram[activeInspectorIndex] }] : []),
+    ...studies.filter((id) => { const def = INDICATOR_CATALOG.find((item) => item.id === id); return def?.status === 'available' && !['ema','sma','bollinger','rsi','macd'].includes(id); }).flatMap((id) => getIndicatorSeries(metrics.indicatorOutputs[id] ?? {}).map(([key, values]) => ({ name: id.toUpperCase() + ' · ' + key, value: values[activeInspectorIndex] })))
+  ];
   const filteredSymbols = SYMBOLS.filter((item) => (item.symbol + ' ' + item.label).toLowerCase().includes(query.toLowerCase()));
   const last = bars[bars.length - 1];
   const change = bars.length > 1 && last ? ((last.close - bars[bars.length - 2].close) / bars[bars.length - 2].close) * 100 : 0;
@@ -281,7 +293,9 @@ function ChartPanel({ symbol, timeframe, studies, indicatorSettings, indicatorPa
               const x1=drawing.time1===undefined?drawing.x1:plot.x(nearestIndex(drawing.time1,drawing.x1)); const x2=drawing.time2===undefined?drawing.x2:plot.x(nearestIndex(drawing.time2,drawing.x2));
               const y1=drawing.price1===undefined?drawing.y1:plot.y(drawing.price1); const y2=drawing.price2===undefined?drawing.y2:plot.y(drawing.price2);
               if(drawing.kind==='fib'){const high=Math.max(drawing.price1??0,drawing.price2??0);const low=Math.min(drawing.price1??0,drawing.price2??0);const levels=[{v:0,l:'0.000'},{v:.236,l:'0.236'},{v:.382,l:'0.382'},{v:.5,l:'0.500'},{v:.618,l:'0.618'},{v:.786,l:'0.786'},{v:1,l:'1.000'}];return <g key={drawing.id} onPointerDown={(event)=>beginDrawingDrag(event,'move')} className={'mevo-chart-fib-levels '+(selectedDrawingId===drawing.id?'is-selected':'')} onClick={(event)=>{event.stopPropagation();setSelectedDrawingId(drawing.id);setDrawingManagerOpen(true);}}>{levels.map((level)=>{const price=high-(high-low)*level.v;const y=plot.y(price);return <g key={level.l}><line x1={Math.min(x1,x2)} x2={plot.width-plot.right} y1={y} y2={y} className="mevo-chart-fib-line" style={{stroke:drawing.color || '#b58cff'}}/><text x={plot.width-plot.right-4} y={y-3} textAnchor="end" className="mevo-chart-fib-label" fill={drawing.color || '#b58cff'}>{level.l} · {formatPrice(price,symbol)}</text></g>;})}</g>;}
-              if(drawing.kind==='vertical')return <line key={drawing.id} x1={x1} x2={x1} y1={plot.top} y2={plot.height-plot.bottom} className={'mevo-chart-drawing-vertical '+(selectedDrawingId===drawing.id?'is-selected':'')} onPointerDown={(event)=>beginDrawingDrag(event,'move')} onClick={(event)=>{event.stopPropagation();setSelectedDrawingId(drawing.id);setDrawingManagerOpen(true);}} style={{stroke:drawing.color || '#55c8ff',cursor:'move',pointerEvents:'stroke'}}/>;\n              if(drawing.kind==='text')return <text key={drawing.id} x={x1} y={y1} className={'mevo-chart-drawing-annotation '+(selectedDrawingId===drawing.id?'is-selected':'')} onPointerDown={(event)=>beginDrawingDrag(event,'move')} onClick={(event)=>{event.stopPropagation();setSelectedDrawingId(drawing.id);setDrawingManagerOpen(true);}} style={{fill:drawing.color || '#f3bd72',cursor:'move',pointerEvents:'all'}}>{drawing.label || 'Note'}</text>;\n              if(drawing.kind==='rectangle')return <rect key={drawing.id} x={Math.min(x1,x2)} y={Math.min(y1,y2)} width={Math.abs(x2-x1)} height={Math.abs(y2-y1)} onPointerDown={(event)=>beginDrawingDrag(event,'move')} onClick={(event)=>{event.stopPropagation();setSelectedDrawingId(drawing.id);setDrawingManagerOpen(true);}} style={{fill:'rgba(181,140,255,.08)',stroke:drawing.color || '#b58cff',strokeWidth:selectedDrawingId===drawing.id?2.5:1.5,strokeDasharray:'5 3',cursor:'pointer',pointerEvents:'all'}}/>;
+              if(drawing.kind==='vertical')return <line key={drawing.id} x1={x1} x2={x1} y1={plot.top} y2={plot.height-plot.bottom} className={'mevo-chart-drawing-vertical '+(selectedDrawingId===drawing.id?'is-selected':'')} onPointerDown={(event)=>beginDrawingDrag(event,'move')} onClick={(event)=>{event.stopPropagation();setSelectedDrawingId(drawing.id);setDrawingManagerOpen(true);}} style={{stroke:drawing.color || '#55c8ff',cursor:'move',pointerEvents:'stroke'}}/>;
+              if(drawing.kind==='text')return <text key={drawing.id} x={x1} y={y1} className={'mevo-chart-drawing-annotation '+(selectedDrawingId===drawing.id?'is-selected':'')} onPointerDown={(event)=>beginDrawingDrag(event,'move')} onClick={(event)=>{event.stopPropagation();setSelectedDrawingId(drawing.id);setDrawingManagerOpen(true);}} style={{fill:drawing.color || '#f3bd72',cursor:'move',pointerEvents:'all'}}>{drawing.label || 'Note'}</text>;
+              if(drawing.kind==='rectangle')return <rect key={drawing.id} x={Math.min(x1,x2)} y={Math.min(y1,y2)} width={Math.abs(x2-x1)} height={Math.abs(y2-y1)} onPointerDown={(event)=>beginDrawingDrag(event,'move')} onClick={(event)=>{event.stopPropagation();setSelectedDrawingId(drawing.id);setDrawingManagerOpen(true);}} style={{fill:'rgba(181,140,255,.08)',stroke:drawing.color || '#b58cff',strokeWidth:selectedDrawingId===drawing.id?2.5:1.5,strokeDasharray:'5 3',cursor:'pointer',pointerEvents:'all'}}/>;
               if(drawing.kind==='ray'){const dx=x2-x1;const endX=plot.width-plot.right;const endY=dx===0?y2:y1+((y2-y1)/dx)*(endX-x1);return <line key={drawing.id} x1={x1} y1={y1} x2={endX} y2={endY} className={'mevo-chart-drawing-trend '+(selectedDrawingId===drawing.id?'is-selected':'')} onPointerDown={(event)=>beginDrawingDrag(event,'move')} onClick={(event)=>{event.stopPropagation();setSelectedDrawingId(drawing.id);setDrawingManagerOpen(true);}} style={{cursor:'move',pointerEvents:'stroke',stroke:drawing.color || '#b58cff'}}/>;}
               return <line key={drawing.id} x1={x1} y1={y1} x2={x2} y2={y2} className={'mevo-chart-drawing-trend '+(selectedDrawingId===drawing.id?'is-selected':'')} onPointerDown={(event)=>beginDrawingDrag(event,'move')} onClick={(event)=>{event.stopPropagation();setSelectedDrawingId(drawing.id);setDrawingManagerOpen(true);}} style={{cursor:'pointer',pointerEvents:'stroke',stroke:drawing.color || '#b58cff'}}/>;
             })}
@@ -307,6 +321,26 @@ function ChartPanel({ symbol, timeframe, studies, indicatorSettings, indicatorPa
             </g>}
           </svg>
         )}
+      </div>
+      <div className="mevo-chart-inspector">
+        <div className="mevo-chart-inspector-head">
+          <div><strong>Bar inspector</strong><span>{inspectedBar ? new Date(inspectedBar.time * 1000).toLocaleString() : 'No candle selected'}</span></div>
+          <div className="mevo-chart-inspector-controls">
+            <button type="button" onClick={() => setInspectedBarIndex(null)} className={inspectedBarIndex === null ? 'active' : ''}>Follow crosshair</button>
+            <button type="button" disabled={!bars.length || activeInspectorIndex <= 0} onClick={() => setInspectedBarIndex(Math.max(0, activeInspectorIndex - 1))}>← Older</button>
+            <button type="button" disabled={!bars.length || activeInspectorIndex >= bars.length - 1} onClick={() => setInspectedBarIndex(Math.min(bars.length - 1, activeInspectorIndex + 1))}>Newer →</button>
+            {hoveredBarIndex >= 0 && <button type="button" onClick={() => setInspectedBarIndex(hoveredBarIndex)}>Pin hovered candle</button>}
+          </div>
+        </div>
+        {inspectedBar && <div className="mevo-chart-inspector-grid">
+          <span><small>OPEN</small><b>{formatPrice(inspectedBar.open,symbol)}</b></span>
+          <span><small>HIGH</small><b>{formatPrice(inspectedBar.high,symbol)}</b></span>
+          <span><small>LOW</small><b>{formatPrice(inspectedBar.low,symbol)}</b></span>
+          <span><small>CLOSE</small><b>{formatPrice(inspectedBar.close,symbol)}</b></span>
+          <span><small>VOLUME</small><b>{Math.round(inspectedBar.volume ?? 0).toLocaleString()}</b></span>
+          {inspectorIndicatorValues.map((item) => <span key={item.name}><small>{item.name}</small><b>{typeof item.value === 'number' && Number.isFinite(item.value) ? formatPrice(item.value,symbol) : '—'}</b></span>)}
+        </div>}
+        <div className="mevo-chart-inspector-note">Values are calculated from the currently loaded demonstration bars. They are not live market data.</div>
       </div>
       {studies.includes('rsi') && <div className="mevo-chart-indicator-panel">
         <div className="mevo-chart-indicator-heading"><strong>RSI</strong><span>{indicatorSettings.rsiPeriod} · Wilder smoothing</span><b>{metrics.rsi.filter((value) => value !== null).slice(-1)[0]?.toFixed(1) ?? '—'}</b></div>

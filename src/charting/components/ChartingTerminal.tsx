@@ -18,7 +18,7 @@ const SESSION_DEFINITIONS: { id: SessionId; label: string; timeZone: string; ope
   { id: 'london', label: 'London', timeZone: 'Europe/London', open: 480, close: 1020, color: '#58c7ff' },
   { id: 'newYork', label: 'New York', timeZone: 'America/New_York', open: 480, close: 1020, color: '#b58cff' },
   { id: 'tokyo', label: 'Tokyo', timeZone: 'Asia/Tokyo', open: 540, close: 900, color: '#f3bd72' },
-};
+];
 const CHART_PREFERENCES_KEY = 'mevo-chart-display-preferences-v1';
 const NEWS_EVENTS_KEY = 'mevo-chart-news-events-v1';
 const zonedParts = (date: Date, timeZone: string) => {

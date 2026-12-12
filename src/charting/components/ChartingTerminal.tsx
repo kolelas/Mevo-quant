@@ -55,7 +55,7 @@ function formatPrice(value: number, symbol: string) {
   return value.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 }
 
-function ChartPanel({ symbol, timeframe, studies, onSymbolChange, index }: { symbol: string; timeframe: string; studies: Study[]; onSymbolChange: (symbol: string) => void; index: number }) {
+function ChartPanel({ symbol, timeframe, studies, onSymbolChange, onTimeframeChange, index }: { symbol: string; timeframe: string; studies: Study[]; onSymbolChange: (symbol: string) => void; onTimeframeChange: (timeframe: string) => void; index: number }) {
   const [bars, setBars] = useState<Bar[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -130,7 +130,7 @@ function ChartPanel({ symbol, timeframe, studies, onSymbolChange, index }: { sym
           </div>}
         </div>
         <div className="mevo-chart-panel-actions">
-          <div className="mevo-chart-timeframes">{TIMEFRAMES.map((item) => <button type="button" key={item.value} className={timeframe === item.value ? 'active' : ''} onClick={() => { /* timeframe is controlled by the workspace toolbar */ }}>{item.label}</button>)}</div>
+          <div className="mevo-chart-timeframes">{TIMEFRAMES.map((item) => <button type="button" key={item.value} className={timeframe === item.value ? 'active' : ''} onClick={() => onTimeframeChange(item.value)}>{item.label}</button>)}</div>
           <button type="button" className={'mevo-chart-icon-action ' + (chartStyle === 'line' ? 'active' : '')} title="Toggle line/candles" onClick={() => setChartStyle(chartStyle === 'candles' ? 'line' : 'candles')}><CandlestickChart size={14} /></button>
         </div>
       </div>
@@ -199,7 +199,7 @@ export function ChartingTerminal() {
       </div>
       {studyOpen && <div className="mevo-chart-study-drawer"><div className="mevo-chart-drawer-title"><div><strong>Chart studies</strong><span>Visual analysis overlays calculated from demonstration bars.</span></div><button type="button" onClick={() => setStudyOpen(false)} aria-label="Close studies"><X size={15} /></button></div><div className="mevo-chart-study-options">{STUDIES.map((study) => <label key={study.id}><input type="checkbox" checked={studies.includes(study.id)} onChange={() => toggleStudy(study.id)} /><i style={{ background: study.color }} /><span><strong>{study.label}</strong><small>{study.description}</small></span></label>)}</div></div>}
       {savedOpen && <div className="mevo-chart-study-drawer"><div className="mevo-chart-drawer-title"><div><strong>Saved workspaces</strong><span>Stored locally in this browser · up to 20 workspaces.</span></div><button type="button" onClick={() => setSavedOpen(false)} aria-label="Close workspaces"><X size={15} /></button></div><form className="mevo-chart-save-form" onSubmit={(event) => { event.preventDefault(); saveWorkspace(); }}><input value={saveName} onChange={(event) => setSaveName(event.target.value)} placeholder="Workspace name" maxLength={40} /><button type="submit" disabled={!saveName.trim()}><Save size={13} /> Save current</button></form>{saved.length === 0 ? <p className="mevo-chart-empty">No saved workspaces yet.</p> : <div className="mevo-chart-saved-list">{saved.map((item) => <div key={item.id}><span><strong>{item.name}</strong><small>{item.layout} chart · {item.timeframe} · {new Date(item.savedAt).toLocaleDateString()}</small></span><button type="button" onClick={() => loadWorkspace(item)}>Load</button><button type="button" aria-label={'Delete ' + item.name} onClick={() => persist(saved.filter((entry) => entry.id !== item.id))}><Trash2 size={13} /></button></div>)}</div>}</div>}
-      <div className={'mevo-chart-panels layout-' + layout}>{visibleSymbols.map((symbol, index) => <ChartPanel key={index} symbol={symbol} timeframe={timeframe} studies={studies} index={index} onSymbolChange={(next) => setSymbols((current) => current.map((value, i) => i === index ? next : value))} />)}</div>
+      <div className={'mevo-chart-panels layout-' + layout}>{visibleSymbols.map((symbol, index) => <ChartPanel key={index} symbol={symbol} timeframe={timeframe} studies={studies} index={index} onSymbolChange={(next) => setSymbols((current) => current.map((value, i) => i === index ? next : value))} onTimeframeChange={setTimeframe} />)}</div>
       <div className="mevo-chart-terminal-foot"><span>{status}</span><span>OHLCV values are generated demonstration fixtures, not live or historical market prices.</span></div>
     </section>
   );

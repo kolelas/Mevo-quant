@@ -5,10 +5,8 @@ import { HomePage } from './pages/HomePage';
 import { ProductsPage } from './pages/ProductsPage';
 import { ProductDetailPage } from './pages/ProductDetailPage';
 import { SolutionsPage } from './pages/SolutionsPage';
-import { PricingPage } from './pages/PricingPage';
 import { ResourcesPage } from './pages/ResourcesPage';
 import { CompanyPage } from './pages/CompanyPage';
-import { AuthGatewayPage } from './pages/AuthGatewayPage';
 import { DashboardArchitecturePage } from './pages/DashboardArchitecturePage';
 import { AdminArchitecturePage } from './pages/AdminArchitecturePage';
 import { LegalPage } from './pages/LegalPage';
@@ -30,12 +28,12 @@ export default function App() {
             <Route path="/strategy-lab/:projectId" element={<StrategyLabPage />} />
             <Route path="/integration/strategy-lab" element={<StrategyLabPage />} />
             <Route path="/solutions" element={<SolutionsPage />} />
-            <Route path="/pricing" element={<PricingPage />} />
+            <Route path="/pricing" element={<Navigate to="/products" replace />} />
             <Route path="/resources" element={<ResourcesPage />} />
             <Route path="/resources/:slug" element={<ResourcesPage />} />
             <Route path="/company" element={<CompanyPage />} />
-            <Route path="/login" element={<AuthGatewayPage mode="login" />} />
-            <Route path="/register" element={<AuthGatewayPage mode="register" />} />
+            <Route path="/login" element={<Navigate to="/admin" replace />} />
+            <Route path="/register" element={<Navigate to="/admin" replace />} />
             <Route path="/dashboard" element={<DashboardArchitecturePage />} />
             <Route path="/admin" element={<AdminArchitecturePage />} />
             <Route path="/legal/:docType" element={<LegalPage />} />

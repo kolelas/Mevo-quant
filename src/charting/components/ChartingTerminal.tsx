@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Activity, CandlestickChart, ChevronDown, Eye, EyeOff, Layers3, Lock, Minus, Redo2, RefreshCw, Save, Search, SlidersHorizontal, Trash2, TrendingUp, Unlock, Undo2, X } from 'lucide-react';
 import './charting-terminal.css';
 import { calculateIndicator, getIndicatorSeries, INDICATOR_CATALOG, type IndicatorId } from '../indicators/indicatorEngine';
+import { buildIndicatorBandPaths } from '../indicators/indicatorRendering';
 
 type Bar = { time: number; open: number; high: number; low: number; close: number; volume?: number };
 type AssetClass = 'stocks' | 'forex' | 'crypto' | 'commodities';
@@ -186,7 +187,18 @@ function ChartPanel({ symbol, timeframe, studies, indicatorSettings, indicatorPa
     const count = Math.max(1, Math.min(bars.length, visibleRange.end - visibleRange.start || Math.min(120, bars.length)));
     const start = Math.max(0, Math.min(bars.length - count, visibleRange.end - visibleRange.start ? visibleRange.start : bars.length - count));
     const end = start + count; const visibleBars = bars.slice(start, end);
-    const min = Math.min(...visibleBars.map((bar) => bar.low)); const max = Math.max(...visibleBars.map((bar) => bar.high));
+    const overlayArrays: (number | null)[][] = [];
+    if (studies.includes('ema')) overlayArrays.push(metrics.ema);
+    if (studies.includes('sma')) overlayArrays.push(metrics.sma);
+    if (studies.includes('vwap')) overlayArrays.push(metrics.vwap);
+    studies.forEach((id) => {
+      const definition = INDICATOR_CATALOG.find((item) => item.id === id);
+      if (!definition?.overlay || definition.status !== 'available' || id === 'ema' || id === 'sma') return;
+      getIndicatorSeries(metrics.indicatorOutputs[id] ?? {}).forEach(([, values]) => overlayArrays.push(values));
+    });
+    const visibleOverlayValues = overlayArrays.flatMap((values) => values.slice(start, end).filter((value): value is number => typeof value === 'number' && Number.isFinite(value)));
+    const min = Math.min(...visibleBars.map((bar) => bar.low), ...visibleOverlayValues);
+    const max = Math.max(...visibleBars.map((bar) => bar.high), ...visibleOverlayValues);
     const pad = (max - min) * 0.09 || Math.abs(max) * 0.002;
     const low = min - pad; const high = max + pad;
     const xStep = (width - left - right) / count;
@@ -194,7 +206,7 @@ function ChartPanel({ symbol, timeframe, studies, indicatorSettings, indicatorPa
     const y = (value: number) => top + (high - value) / (high - low) * (height - top - bottom);
     const points = (values: (number | null)[]) => values.map((value, i) => value === null || i < start || i >= end ? '' : x(i) + ',' + y(value)).filter(Boolean).join(' ');
     return { width, height, left, right, top, bottom, low, high, xStep, x, y, points, start, end, count, last: visibleBars[visibleBars.length - 1] };
-  }, [bars, visibleRange]);
+  }, [bars, visibleRange, metrics, studies]);
 
   const hoveredBar = crosshair && plot && bars.length ? bars[Math.max(0,Math.min(bars.length-1,Math.floor((crosshair.x-plot.left)/plot.xStep+plot.start)))] : null;
   const hoveredBarTime = hoveredBar ? new Date(hoveredBar.time * 1000).toLocaleString() : '';
@@ -279,9 +291,17 @@ function ChartPanel({ symbol, timeframe, studies, indicatorSettings, indicatorPa
             {chartStyle === 'line' && <polyline points={bars.slice(plot?.start ?? 0,plot?.end ?? 0).map((bar,offset) => plot.x(plot.start+offset) + ',' + plot.y(bar.close)).join(' ')} className="mevo-chart-close-line" />}
             {studies.includes('ema') && <polyline points={plot.points(metrics.ema)} className="mevo-chart-study ema" />}
             {studies.includes('sma') && <polyline points={plot.points(metrics.sma)} className="mevo-chart-study sma" />}
-            {studies.includes('bollinger') && <><polyline points={plot.points(metrics.middle.map((v, i) => v === null || metrics.deviation[i] === null ? null : v + 2 * (metrics.deviation[i] as number)))} className="mevo-chart-study bollinger" /><polyline points={plot.points(metrics.middle.map((v, i) => v === null || metrics.deviation[i] === null ? null : v - 2 * (metrics.deviation[i] as number)))} className="mevo-chart-study bollinger" /></>}
             {studies.includes('vwap') && <polyline points={plot.points(metrics.vwap)} className="mevo-chart-study vwap" />}
-            {studies.filter((id) => { const def = INDICATOR_CATALOG.find((item) => item.id === id); return def?.overlay && def.status === 'available' && !['ema', 'sma', 'bollinger'].includes(id); }).flatMap((id) => getIndicatorSeries(metrics.indicatorOutputs[id] ?? {}).map(([seriesKey, values], seriesIndex) => <polyline key={id + '-' + seriesKey} points={plot.points(values)} className={'mevo-chart-study mevo-chart-dynamic-study series-' + seriesIndex} />))}
+            {studies.filter((id) => { const def = INDICATOR_CATALOG.find((item) => item.id === id); return def?.overlay && def.status === 'available' && id !== 'ema' && id !== 'sma'; }).map((id) => {
+              const output = metrics.indicatorOutputs[id] ?? {};
+              const series = getIndicatorSeries(output);
+              const color = STUDIES.find((item) => item.id === id)?.color ?? '#c49aff';
+              const bandPaths = output.upper && output.lower ? buildIndicatorBandPaths(output.upper, output.lower, plot.start, plot.end, plot.x, plot.y) : [];
+              return <g key={'overlay-' + id} className="mevo-chart-indicator-overlay">
+                {bandPaths.map((path, pathIndex) => <path key={'band-' + pathIndex} d={path} fill={color} fillOpacity=".12" stroke="none" className="mevo-chart-indicator-band" />)}
+                {series.map(([seriesKey, values], seriesIndex) => <polyline key={seriesKey} points={plot.points(values)} className={'mevo-chart-study mevo-chart-dynamic-study series-' + seriesIndex} style={{ stroke: color, strokeDasharray: seriesKey === 'upper' || seriesKey === 'lower' ? '4 3' : 'none', strokeWidth: seriesKey === 'middle' ? 1.35 : 1.65 }} />)}
+              </g>;
+            })}
             {studies.includes('volume') && bars.slice(plot?.start ?? 0,plot?.end ?? 0).map((bar,offset) => { const i=plot.start+offset; const maxVolume = Math.max(...bars.map((b) => b.volume ?? 0)) || 1; const h = (bar.volume ?? 0) / maxVolume * 36; return <rect key={'v' + bar.time} x={plot.x(i) - plot.xStep * .3} y={plot.height - 42 - h} width={plot.xStep * .6} height={h} className={bar.close >= bar.open ? 'mevo-chart-volume up' : 'mevo-chart-volume down'} />; })}
             {Array.from({ length: 5 }, (_, i) => { const index = Math.min(plot.end-1,plot.start+Math.round(i * (plot.count - 1) / 4)); const date = new Date(bars[index].time); return <text key={i} x={plot.x(index)} y={plot.height - 12} textAnchor="middle" className="mevo-chart-axis-label">{date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}</text>; })}
             {drawings.map((drawing) => {

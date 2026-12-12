@@ -284,3 +284,12 @@
 .mevo-chart-instance-visible input{accent-color:#55c8ff}
 .mevo-chart-instance-row>button{border:1px solid rgba(251,113,133,.24);border-radius:6px;background:rgba(251,113,133,.07);color:#fda4af;padding:6px 8px;font-size:10px;cursor:pointer}
 @media(max-width:600px){.mevo-chart-study-option-row{align-items:stretch}.mevo-chart-study-option-row>button{padding:6px}.mevo-chart-instance-row{gap:8px}.mevo-chart-instance-name{flex-basis:100%}}
+
+.mevo-chart-indicator-config-list{display:grid;gap:10px}
+.mevo-chart-indicator-config{padding:9px 10px;border:1px solid rgba(132,148,179,.12);border-radius:7px;background:rgba(255,255,255,.018)}
+.mevo-chart-indicator-config>strong{display:block;margin-bottom:8px;color:#c9d7ee;font-size:9px;letter-spacing:.035em}
+.mevo-chart-instance-row>label:not(.mevo-chart-instance-visible){display:grid;gap:4px;justify-items:start}
+.mevo-chart-instance-row>label:not(.mevo-chart-instance-visible) span{color:#8294b3;font-size:8px}
+.mevo-chart-instance-row>label input[type=number]{width:76px;min-height:28px;font-variant-numeric:tabular-nums}
+.mevo-chart-instance-row>label input[type=color]{width:30px;height:28px}
+@media(max-width:600px){.mevo-chart-instance-row>label:not(.mevo-chart-instance-visible){flex:1 1 82px}.mevo-chart-instance-row>label input[type=number]{width:100%}}

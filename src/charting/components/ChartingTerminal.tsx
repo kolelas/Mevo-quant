@@ -199,6 +199,19 @@ function ChartPanel({ symbol, timeframe, studies, indicatorSettings, indicatorPa
   const last = bars[bars.length - 1];
   const change = bars.length > 1 && last ? ((last.close - bars[bars.length - 2].close) / bars[bars.length - 2].close) * 100 : 0;
 
+  const beginAnchorDrag = (event: React.PointerEvent<SVGCircleElement>, drawing: Drawing, mode: 'start' | 'end') => {
+    if (drawing.locked || !plot) return;
+    event.stopPropagation();
+    const svg = event.currentTarget.ownerSVGElement;
+    const matrix = svg?.getScreenCTM();
+    if (!svg || !matrix) return;
+    const point = svg.createSVGPoint(); point.x = event.clientX; point.y = event.clientY;
+    const local = point.matrixTransform(matrix.inverse());
+    setSelectedDrawingId(drawing.id); setDrawingManagerOpen(true);
+    setDrawingDrag({ id: drawing.id, mode, pointerId: event.pointerId, originX: local.x, originY: local.y, original: drawing, originalDrawings: drawings });
+    svg.setPointerCapture(event.pointerId);
+  };
+
   return (
     <article className="mevo-chart-panel">
       <div className="mevo-chart-panel-toolbar">
@@ -267,6 +280,17 @@ function ChartPanel({ symbol, timeframe, studies, indicatorSettings, indicatorPa
               if(drawing.kind==='rectangle')return <rect key={drawing.id} x={Math.min(x1,x2)} y={Math.min(y1,y2)} width={Math.abs(x2-x1)} height={Math.abs(y2-y1)} onPointerDown={(event)=>beginDrawingDrag(event,'move')} onClick={(event)=>{event.stopPropagation();setSelectedDrawingId(drawing.id);setDrawingManagerOpen(true);}} style={{fill:'rgba(181,140,255,.08)',stroke:drawing.color || '#b58cff',strokeWidth:selectedDrawingId===drawing.id?2.5:1.5,strokeDasharray:'5 3',cursor:'pointer',pointerEvents:'all'}}/>;
               if(drawing.kind==='ray'){const dx=x2-x1;const endX=plot.width-plot.right;const endY=dx===0?y2:y1+((y2-y1)/dx)*(endX-x1);return <line key={drawing.id} x1={x1} y1={y1} x2={endX} y2={endY} className={'mevo-chart-drawing-trend '+(selectedDrawingId===drawing.id?'is-selected':'')} onPointerDown={(event)=>beginDrawingDrag(event,'move')} onClick={(event)=>{event.stopPropagation();setSelectedDrawingId(drawing.id);setDrawingManagerOpen(true);}} style={{cursor:'move',pointerEvents:'stroke',stroke:drawing.color || '#b58cff'}}/>;}
               return <line key={drawing.id} x1={x1} y1={y1} x2={x2} y2={y2} className={'mevo-chart-drawing-trend '+(selectedDrawingId===drawing.id?'is-selected':'')} onPointerDown={(event)=>beginDrawingDrag(event,'move')} onClick={(event)=>{event.stopPropagation();setSelectedDrawingId(drawing.id);setDrawingManagerOpen(true);}} style={{cursor:'pointer',pointerEvents:'stroke',stroke:drawing.color || '#b58cff'}}/>;
+            })}
+            {selectedDrawingId && plot && drawings.filter((drawing)=>drawing.id===selectedDrawingId && !drawing.hidden && drawing.kind!=='level').map((drawing)=>{
+              const nearest=(time:number|undefined,fallback:number)=>time===undefined?Math.max(0,Math.min(bars.length-1,Math.round((fallback-plot.left)/plot.xStep+plot.start-.5))):nearestBarIndex(time,bars);
+              const ax=drawing.time1===undefined?drawing.x1:plot.x(nearest(drawing.time1,drawing.x1));
+              const bx=drawing.time2===undefined?drawing.x2:plot.x(nearest(drawing.time2,drawing.x2));
+              const ay=drawing.price1===undefined?drawing.y1:plot.y(drawing.price1);
+              const by=drawing.price2===undefined?drawing.y2:plot.y(drawing.price2);
+              return <g key={'handles-'+drawing.id} className="mevo-chart-anchor-handles">
+                <circle cx={ax} cy={ay} r="7" className="mevo-chart-anchor-handle" role="button" aria-label="Adjust first drawing anchor" onPointerDown={(event)=>beginAnchorDrag(event,drawing,'start')}/>
+                <circle cx={bx} cy={by} r="7" className="mevo-chart-anchor-handle" role="button" aria-label="Adjust second drawing anchor" onPointerDown={(event)=>beginAnchorDrag(event,drawing,'end')}/>
+              </g>;
             })}
             {pendingTrendPoint && <circle cx={pendingTrendPoint.x} cy={pendingTrendPoint.y} r="4" className="mevo-chart-drawing-point" />}
             {crosshair && <g><line x1={crosshair.x} x2={crosshair.x} y1={plot.top} y2={plot.height - plot.bottom} className="mevo-chart-crosshair" /><line x1={plot.left} x2={plot.width - plot.right} y1={crosshair.y} y2={crosshair.y} className="mevo-chart-crosshair" /></g>}

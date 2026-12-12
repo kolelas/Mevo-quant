@@ -1080,3 +1080,14 @@ test('EA Builder directional mode enforces the no-additional-entry setting', () 
   assert.match(source, /InpAllowMultipleEntries = false/);
   assert.match(source, /if\(!InpAllowMultipleEntries && openCount > 0\) return/);
 });
+
+test('Percentage-risk EA generation skips entries when stop distance is unavailable', () => {
+  const spec = cloneSpec(buildDefaultExampleStrategySpec('ea-builder-no-stop', 'EA Builder No Stop'));
+  spec.eaConfig.riskManagement.sizingMode = 'PERCENT_RISK';
+  spec.eaConfig.positionManagement.stopLossMode = 'NONE';
+
+  const source = generateMql5FromSpec(spec);
+  assert.match(source, /if\(slDistancePoints <= 0\.0 \|\| tickVal <= 0\.0 \|\| tickSize <= 0\.0\) return 0\.0/);
+  assert.match(source, /double lots = CalculatePositionLots\(slPoints\);\n\s+if\(lots <= 0\.0\).*valid stop-loss/);
+  assert.doesNotMatch(source, /NormalizeVolume\(lots \* MathPow/);
+});

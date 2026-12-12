@@ -581,12 +581,107 @@ test('22. Indicator parameter bounds (MACD fast >= slow, Ichimoku tenkan > kijun
 
 // --- Existing Strategy Lab Integration Tests Preserved ---
 
-test('Component library covers all 7 categories and supports keyword search', () => {
+test('Component library includes the new data, machine-learning and execution groups', () => {
   const emaMatches = searchComponentCatalog('EMA', 'Trend Indicators');
   assert.ok(emaMatches.some((c) => c.type === 'EMA'));
+  assert.ok(searchComponentCatalog('Market Feed', 'Input & Data').some((c) => c.type === 'MarketFeed'));
+  assert.ok(searchComponentCatalog('Neural Signal', 'Machine Learning').some((c) => c.type === 'NeuralSignalPredictor'));
+  assert.ok(searchComponentCatalog('Volume Profile', 'Indicators').some((c) => c.type === 'VolumeProfile'));
+  assert.ok(searchComponentCatalog('Dynamic Lot', 'Execution & Risk').some((c) => c.type === 'DynamicLotSizing'));
 
   const categories = new Set(searchComponentCatalog('').map((c) => c.category));
-  assert.equal(categories.size, 7);
+  assert.equal(categories.size, 11);
+});
+
+test('Native visual risk nodes map into the shared EA specification and generated MQL5', () => {
+  const project = createStarterProjectData({
+    id: 'native-risk-blocks',
+    ownerId: 'u-1',
+    name: 'Native Risk Blocks',
+    projectType: 'expert-advisor',
+    mql5Generator: generateMql5FromSpec,
+  });
+  const addedNodes: VisualGraphState['nodes'] = [
+    {
+      id: 'risk-smart',
+      type: 'strategyNode',
+      position: { x: 1100, y: 100 },
+      data: {
+        componentType: 'SmartTakeProfitStopLoss',
+        category: 'Execution & Risk',
+        label: 'Smart TP / SL',
+        params: { stopLossMode: 'ATR_MULTIPLE', stopLossValue: 2.5, takeProfitMode: 'RISK_REWARD', takeProfitValue: 2.2 },
+      },
+    },
+    {
+      id: 'risk-sizing',
+      type: 'strategyNode',
+      position: { x: 1100, y: 260 },
+      data: {
+        componentType: 'DynamicLotSizing',
+        category: 'Execution & Risk',
+        label: 'Dynamic Lot Sizing',
+        params: { sizingMode: 'PERCENT_RISK', fixedLots: 0.15, riskPercent: 0.75, equityPerLotUnit: 1500 },
+      },
+    },
+    {
+      id: 'risk-breakeven',
+      type: 'strategyNode',
+      position: { x: 1100, y: 420 },
+      data: {
+        componentType: 'BreakevenTrigger',
+        category: 'Execution & Risk',
+        label: 'Breakeven Trigger',
+        params: { enabled: true, triggerPips: 28, offsetPips: 3 },
+      },
+    },
+  ];
+  const graph = { ...project.visualGraph, nodes: [...project.visualGraph.nodes, ...addedNodes] };
+  const mapped = visualGraphToSpec(project.spec, graph);
+
+  assert.equal(mapped.eaConfig.positionManagement.stopLossMode, 'ATR_MULTIPLE');
+  assert.equal(mapped.eaConfig.positionManagement.stopLossValue, 2.5);
+  assert.equal(mapped.eaConfig.positionManagement.takeProfitMode, 'RISK_REWARD');
+  assert.equal(mapped.eaConfig.positionManagement.takeProfitValue, 2.2);
+  assert.equal(mapped.eaConfig.riskManagement.sizingMode, 'PERCENT_RISK');
+  assert.equal(mapped.eaConfig.riskManagement.riskPercentPerTrade, 0.75);
+  assert.equal(mapped.eaConfig.riskManagement.equityPerLotUnit, 1500);
+  assert.equal(mapped.eaConfig.positionManagement.breakEvenEnabled, true);
+  assert.equal(mapped.eaConfig.positionManagement.breakEvenTriggerPips, 28);
+  assert.equal(mapped.eaConfig.positionManagement.breakEvenOffsetPips, 3);
+
+  const mql5 = generateMql5FromSpec(mapped);
+  assert.match(mql5, /InpRiskPercent\s+= 0\.75/);
+  assert.match(mql5, /InpStopLossValue\s+= 2\.5; \/\/ Mode: ATR_MULTIPLE/);
+  assert.match(mql5, /if\(posType == POSITION_TYPE_BUY && \(curPrice - openPrice\) >= beTrigger/);
+});
+
+test('Design-stage data and ML blocks prevent a false compile-ready validation state', () => {
+  const project = createStarterProjectData({
+    id: 'integration-required-block',
+    ownerId: 'u-1',
+    name: 'Integration Required Block',
+    projectType: 'expert-advisor',
+    mql5Generator: generateMql5FromSpec,
+  });
+  const marketFeed: VisualGraphState['nodes'][number] = {
+    id: 'market-feed-node',
+    type: 'strategyNode',
+    position: { x: 30, y: 30 },
+    data: {
+      componentType: 'MarketFeed',
+      category: 'Input & Data',
+      label: 'Market Feed (Tick / M1-D1)',
+      params: { feedType: 'OHLC', timeframe: 'H1', symbol: '' },
+    },
+  };
+  const report = validateProject({
+    ...project,
+    visualGraph: { ...project.visualGraph, nodes: [...project.visualGraph.nodes, marketFeed] },
+  });
+
+  assert.equal(report.logical.valid, false);
+  assert.ok(report.logical.issues.some((issue) => issue.code === 'NODE_REQUIRES_INTEGRATION'));
 });
 
 test('Visual builder enforces typed port compatibility and blocks cycles', () => {

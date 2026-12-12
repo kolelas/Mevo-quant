@@ -23,6 +23,18 @@ The Charting workspace is mounted at `/charting` and remains isolated from Strat
 
 The MEVO preset manager supports save, load, rename and delete. It stores complete workspace snapshots in browser local storage and clearly indicates that presets are browser-local, not account-synced. Storage failures are caught and reported in the workspace status line. This is a local-first development feature; account sync and server-side persistence are not implemented.
 
+## Curated native indicator quick studies
+
+The MEVO Quick Studies panel uses Vela's native indicator catalog on the active chart. It reads `availableNativeIndicators()` at runtime, so the picker only exposes studies actually registered by the installed Vela core and can disable studies the active symbol's data source does not support. It adds indicators through the active chart's `addNativeIndicator()` API and refreshes the catalogue when the active chart cell changes.
+
+The curated educational groups are:
+- Trend: EMA, SMA, SuperTrend and ADX.
+- Momentum: RSI, MACD and CCI.
+- Volatility: Bollinger Bands and ATR.
+- Levels: VWAP and Pivot Points.
+
+These are chart-study tools only. Their presence is not a trade recommendation, and the chart data remains synthetic. The complete built-in Vela indicator picker remains available for the full native catalogue. No Pine Script engine, external indicator library or Vela Pro feature is installed.
+
 ## Data provenance and boundaries
 
 All candle values are synthetic demonstration values, not actual market prices and not historical market data. The provider maps Vela's canonical timeframe values to the API's explicit timeframe vocabulary and returns epoch-millisecond OHLCV bars.
@@ -37,7 +49,7 @@ Vela attribution remains visible in the chart workspace in accordance with its A
 
 ## Next development stages
 
-1. Verify the workspace and saved-layout flows in a real browser at desktop and mobile sizes.
-2. Add a curated native-indicator panel only after each control is wired to the engine.
+1. Obtain a Vercel preview built from the current feature-branch head.
+2. Verify saved-layout and quick-study interactions in a real browser at desktop and mobile sizes.
 3. Validate drawing tools and saved drawing state through browser interaction tests.
 4. Build the News Calendar as an independent module with its own data provenance and timezone handling.

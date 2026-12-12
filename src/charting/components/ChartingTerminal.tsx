@@ -10,6 +10,38 @@ type Study = IndicatorId | 'vwap' | 'volume';
 type Drawing = { id: string; kind: 'level'; y: number } | { id: string; kind: 'trend'; x1: number; y1: number; x2: number; y2: number };
 type DrawingTool = 'select' | 'level' | 'trend';
 type IndicatorSettings = { rsiPeriod: number; macdFast: number; macdSlow: number; macdSignal: number };
+type SessionId = 'london' | 'newYork' | 'tokyo';
+type SessionPreferences = { showSessions: boolean; showCountdown: boolean; showNewsMarkers: boolean; sessions: Record<SessionId, boolean> };
+type NewsEvent = { id: string; title: string; time: string; impact: 'high' | 'medium' | 'low' };
+const DEFAULT_SESSION_PREFERENCES: SessionPreferences = { showSessions: true, showCountdown: true, showNewsMarkers: true, sessions: { london: true, newYork: true, tokyo: false } };
+const SESSION_DEFINITIONS: { id: SessionId; label: string; timeZone: string; open: number; close: number; color: string }[] = [
+  { id: 'london', label: 'London', timeZone: 'Europe/London', open: 480, close: 1020, color: '#58c7ff' },
+  { id: 'newYork', label: 'New York', timeZone: 'America/New_York', open: 480, close: 1020, color: '#b58cff' },
+  { id: 'tokyo', label: 'Tokyo', timeZone: 'Asia/Tokyo', open: 540, close: 900, color: '#f3bd72' },
+};
+const CHART_PREFERENCES_KEY = 'mevo-chart-display-preferences-v1';
+const NEWS_EVENTS_KEY = 'mevo-chart-news-events-v1';
+const zonedParts = (date: Date, timeZone: string) => {
+  const parts = new Intl.DateTimeFormat('en-GB', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).formatToParts(date);
+  return Object.fromEntries(parts.filter((part) => part.type !== 'literal').map((part) => [part.type, Number(part.value)])) as Record<string, number>;
+};
+const zonedEpoch = (year: number, month: number, day: number, minute: number, timeZone: string) => {
+  const target = Date.UTC(year, month - 1, day, Math.floor(minute / 60), minute % 60); let guess = target;
+  for (let i = 0; i < 3; i++) { const p = zonedParts(new Date(guess), timeZone); guess += target - Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second); }
+  return guess;
+};
+const sessionActive = (date: Date, session: typeof SESSION_DEFINITIONS[number]) => { const p = zonedParts(date, session.timeZone); const minute = p.hour * 60 + p.minute; return { active: minute >= session.open && minute < session.close, parts: p }; };
+const sessionCountdown = (prefs: SessionPreferences, now: Date) => {
+  const next = SESSION_DEFINITIONS.filter((s) => prefs.sessions[s.id]).map((s) => {
+    const state = sessionActive(now, s); const current = state.parts.hour * 60 + state.parts.minute;
+    const opening = !state.active; const dayOffset = opening && current >= s.open ? 1 : 0;
+    const day = new Date(Date.UTC(state.parts.year, state.parts.month - 1, state.parts.day + dayOffset));
+    return { s, opening, target: zonedEpoch(day.getUTCFullYear(), day.getUTCMonth() + 1, day.getUTCDate(), opening ? s.open : s.close, s.timeZone) };
+  }).sort((a,b)=>a.target-b.target)[0];
+  if (!next) return 'No sessions selected';
+  const secs=Math.max(0,Math.floor((next.target-now.getTime())/1000)); const h=Math.floor(secs/3600),m=Math.floor(secs%3600/60),s=secs%60;
+  return next.s.label+' '+(next.opening?'opens':'closes')+' in '+[h,m,s].map(v=>String(v).padStart(2,'0')).join(':');
+};
 type SavedWorkspace = { id: string; name: string; symbols: string[]; timeframe: string; studies: Study[]; layout: '1' | '2' | '4'; indicatorSettings?: IndicatorSettings; indicatorParameters?: Record<string, Record<string, number>>; drawingsByChart?: Record<string, Drawing[]>; savedAt: string };
 type Watchlist = { id: string; name: string; symbols: string[] };
 const DEFAULT_INDICATOR_SETTINGS: IndicatorSettings = { rsiPeriod: 14, macdFast: 12, macdSlow: 26, macdSignal: 9 };
@@ -80,7 +112,7 @@ function formatPrice(value: number, symbol: string) {
   return value.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 }
 
-function ChartPanel({ symbol, timeframe, studies, indicatorSettings, indicatorParameters, drawings, onDrawingsChange, onSymbolChange, onTimeframeChange, index }: { symbol: string; timeframe: string; studies: Study[]; indicatorSettings: IndicatorSettings; indicatorParameters: Record<string, Record<string, number>>; drawings: Drawing[]; onDrawingsChange: (drawings: Drawing[]) => void; onSymbolChange: (symbol: string) => void; onTimeframeChange: (timeframe: string) => void; index: number }) {
+function ChartPanel({ symbol, timeframe, studies, indicatorSettings, indicatorParameters, drawings, onDrawingsChange, onSymbolChange, onTimeframeChange, index, sessionPreferences, newsEvents, clock }: { symbol: string; timeframe: string; studies: Study[]; indicatorSettings: IndicatorSettings; indicatorParameters: Record<string, Record<string, number>>; drawings: Drawing[]; onDrawingsChange: (drawings: Drawing[]) => void; onSymbolChange: (symbol: string) => void; onTimeframeChange: (timeframe: string) => void; index: number; sessionPreferences: SessionPreferences; newsEvents: NewsEvent[]; clock: Date }) {
   const [bars, setBars] = useState<Bar[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -172,13 +204,22 @@ function ChartPanel({ symbol, timeframe, studies, indicatorSettings, indicatorPa
           <button type="button" className="mevo-chart-icon-action" title="Clear drawings" onClick={() => { onDrawingsChange([]); setPendingTrendPoint(null); setDrawingTool('select'); }}><Trash2 size={13} /></button>
         </div>
       </div>
-      <div className="mevo-chart-price-strip">
+      <div className="mevo-chart-price-strip">{sessionPreferences.showCountdown && <span className="mevo-chart-session-countdown">{sessionCountdown(sessionPreferences, clock)}</span>}
         {last ? <><strong>{formatPrice(last.close, symbol)}</strong><span className={change >= 0 ? 'positive' : 'negative'}>{change >= 0 ? '+' : ''}{change.toFixed(2)}%</span><span className="mevo-chart-strip-muted">DEMO SERIES</span></> : <span>Loading series…</span>}
       </div>
       <div className="mevo-chart-svg-wrap">
         {loading ? <div className="mevo-chart-state"><RefreshCw size={17} className="mevo-chart-spin" />Loading simulated series</div> : error || !plot ? <div className="mevo-chart-state is-error">{error || 'No chart data.'}</div> : (
           <svg className={'mevo-chart-svg ' + (drawingTool !== 'select' ? 'is-drawing' : '')} viewBox={'0 0 ' + plot.width + ' ' + plot.height} role="img" aria-label={symbol + ' simulated ' + timeframe + ' candlestick chart'} onMouseMove={(event) => { const svg = event.currentTarget; const matrix = svg.getScreenCTM(); if (!matrix) return; const point = svg.createSVGPoint(); point.x = event.clientX; point.y = event.clientY; const local = point.matrixTransform(matrix.inverse()); setCrosshair({ x: local.x, y: local.y }); }} onMouseLeave={() => setCrosshair(null)} onClick={(event) => { if (drawingTool === 'select') return; const svg = event.currentTarget; const matrix = svg.getScreenCTM(); if (!matrix) return; const screenPoint = svg.createSVGPoint(); screenPoint.x = event.clientX; screenPoint.y = event.clientY; const local = screenPoint.matrixTransform(matrix.inverse()); const point = { x: Math.max(plot.left, Math.min(plot.width - plot.right, local.x)), y: Math.max(plot.top, Math.min(plot.height - plot.bottom, local.y)) }; if (drawingTool === 'level') { onDrawingsChange([...drawings, { id: Date.now().toString() + Math.random().toString(36).slice(2), kind: 'level', y: point.y }]); } else if (!pendingTrendPoint) { setPendingTrendPoint(point); } else { onDrawingsChange([...drawings, { id: Date.now().toString() + Math.random().toString(36).slice(2), kind: 'trend', x1: pendingTrendPoint.x, y1: pendingTrendPoint.y, x2: point.x, y2: point.y }]); setPendingTrendPoint(null); setDrawingTool('select'); } }}>
             {Array.from({ length: 6 }, (_, i) => { const value = plot.high - (plot.high - plot.low) * i / 5; const y = plot.y(value); return <g key={i}><line x1={plot.left} x2={plot.width - plot.right + 4} y1={y} y2={y} className="mevo-chart-gridline" /><text x={plot.width - plot.right + 12} y={y + 4} className="mevo-chart-axis-label">{formatPrice(value, symbol)}</text></g>; })}
+            {sessionPreferences.showSessions && SESSION_DEFINITIONS.filter((s) => sessionPreferences.sessions[s.id]).flatMap((session) => {
+              const active = bars.map((bar) => sessionActive(new Date(bar.time), session).active);
+              return active.flatMap((inside, i) => inside ? [<rect key={session.id+'-shade-'+i} x={plot.x(i)-plot.xStep/2} y={plot.top} width={plot.xStep} height={plot.height-plot.top-plot.bottom} className="mevo-chart-session-shade" style={{fill:session.color}} />] : []).concat(active.flatMap((inside,i)=>inside&&(i===0||!active[i-1])?[<g key={session.id+'-line-'+i}><line x1={plot.x(i)-plot.xStep/2} x2={plot.x(i)-plot.xStep/2} y1={plot.top} y2={plot.height-plot.bottom} className="mevo-chart-session-boundary" style={{stroke:session.color}}/><text x={plot.x(i)+3} y={plot.top+12+SESSION_DEFINITIONS.findIndex(s=>s.id===session.id)*11} className="mevo-chart-session-label" style={{fill:session.color}}>{session.label}</text></g>]:[]));
+            })}
+            {sessionPreferences.showNewsMarkers && newsEvents.flatMap((event) => {
+              const t=Date.parse(event.time); const i=bars.findIndex((bar)=>Math.abs(bar.time-t)<=60*60*1000); if(i<0)return [];
+              const x=plot.x(i); return [<g key={event.id} className={'mevo-chart-news-marker impact-'+event.impact}><line x1={x} x2={x} y1={plot.top} y2={plot.height-plot.bottom}/><circle cx={x} cy={plot.top+8} r="5"/><text x={x+7} y={plot.top+11}>{event.title}</text></g>];
+            })}
+
             {bars.map((bar, i) => { const x = plot.x(i); const bodyTop = plot.y(Math.max(bar.open, bar.close)); const bodyBottom = plot.y(Math.min(bar.open, bar.close)); const bullish = bar.close >= bar.open; const candleWidth = Math.max(1.4, plot.xStep * 0.62); return chartStyle === 'line' ? null : <g key={bar.time}><line x1={x} x2={x} y1={plot.y(bar.high)} y2={plot.y(bar.low)} className={bullish ? 'mevo-chart-wick up' : 'mevo-chart-wick down'} /><rect x={x - candleWidth / 2} y={bodyTop} width={candleWidth} height={Math.max(1.2, bodyBottom - bodyTop)} rx=".7" className={bullish ? 'mevo-chart-candle up' : 'mevo-chart-candle down'} /></g>; })}
             {chartStyle === 'line' && <polyline points={bars.map((bar, i) => plot.x(i) + ',' + plot.y(bar.close)).join(' ')} className="mevo-chart-close-line" />}
             {studies.includes('ema') && <polyline points={plot.points(metrics.ema)} className="mevo-chart-study ema" />}
@@ -244,6 +285,13 @@ export function ChartingTerminal() {
   const [watchlistSymbol, setWatchlistSymbol] = useState('');
   const [activeChartIndex, setActiveChartIndex] = useState(0);
   const [status, setStatus] = useState('Synthetic demonstration feed · not connected to a market data provider');
+  const [sessionPreferences, setSessionPreferences] = useState<SessionPreferences>(DEFAULT_SESSION_PREFERENCES);
+  const [newsEvents, setNewsEvents] = useState<NewsEvent[]>([]);
+  const [sessionSettingsOpen, setSessionSettingsOpen] = useState(false);
+  const [newsTitle, setNewsTitle] = useState('');
+  const [newsTime, setNewsTime] = useState('');
+  const [newsImpact, setNewsImpact] = useState<NewsEvent['impact']>('high');
+  const [clock, setClock] = useState(() => new Date());
 
   useEffect(() => {
     try { const raw = localStorage.getItem(STORAGE_KEY); if (raw) setSaved(JSON.parse(raw) as SavedWorkspace[]); } catch { /* invalid local workspace data is ignored */ }
@@ -253,6 +301,16 @@ export function ChartingTerminal() {
     try { const raw = localStorage.getItem(WATCHLIST_STORAGE_KEY); if (raw) { const parsed = JSON.parse(raw) as Watchlist[]; if (Array.isArray(parsed) && parsed.length) { setWatchlists(parsed.filter((item) => item && typeof item.id === 'string' && typeof item.name === 'string' && Array.isArray(item.symbols)).map((item) => ({ ...item, symbols: item.symbols.filter((symbol) => SYMBOLS.some((entry) => entry.symbol === symbol)) }))); } } } catch { /* invalid watchlist data is ignored */ }
   }, []);
 
+  useEffect(() => {
+    try {
+      const p=localStorage.getItem(CHART_PREFERENCES_KEY); if(p){const parsed=JSON.parse(p) as Partial<SessionPreferences>;setSessionPreferences({...DEFAULT_SESSION_PREFERENCES,...parsed,sessions:{...DEFAULT_SESSION_PREFERENCES.sessions,...(parsed.sessions??{})}});}
+      const e=localStorage.getItem(NEWS_EVENTS_KEY); if(e){const parsed=JSON.parse(e) as NewsEvent[];if(Array.isArray(parsed))setNewsEvents(parsed.filter(v=>v&&typeof v.id==='string'&&typeof v.title==='string'&&!Number.isNaN(Date.parse(v.time))));}
+    } catch { /* ignore invalid saved display preferences */ }
+  }, []);
+  useEffect(() => { const timer=window.setInterval(()=>setClock(new Date()),1000);return ()=>window.clearInterval(timer); }, []);
+  const updateSessionPreferences=(next:SessionPreferences)=>{setSessionPreferences(next);try{localStorage.setItem(CHART_PREFERENCES_KEY,JSON.stringify(next));}catch{setStatus('Browser storage is unavailable; preferences were not saved.');}};
+  const persistNewsEvents=(next:NewsEvent[])=>{setNewsEvents(next);try{localStorage.setItem(NEWS_EVENTS_KEY,JSON.stringify(next));}catch{setStatus('Browser storage is unavailable; calendar events were not saved.');}};
+  const addNewsEvent=()=>{if(!newsTitle.trim()||!newsTime||Number.isNaN(Date.parse(newsTime)))return;persistNewsEvents([...newsEvents,{id:Date.now().toString(),title:newsTitle.trim(),time:new Date(newsTime).toISOString(),impact:newsImpact}].sort((a,b)=>Date.parse(a.time)-Date.parse(b.time)));setNewsTitle('');setNewsTime('');};
   const activeWatchlist = watchlists.find((item) => item.id === activeWatchlistId) ?? watchlists[0];
   const persistWatchlists = (items: Watchlist[]) => { setWatchlists(items); try { localStorage.setItem(WATCHLIST_STORAGE_KEY, JSON.stringify(items)); setStatus('Watchlists saved in this browser.'); } catch { setStatus('Browser storage is unavailable; watchlist changes were not saved.'); } };
   const addSymbolToWatchlist = () => { if (!activeWatchlist || !watchlistSymbol || activeWatchlist.symbols.includes(watchlistSymbol)) return; persistWatchlists(watchlists.map((item) => item.id === activeWatchlist.id ? { ...item, symbols: [...item.symbols, watchlistSymbol] } : item)); setWatchlistSymbol(''); };
@@ -279,10 +337,24 @@ export function ChartingTerminal() {
         <div className="mevo-chart-toolbar-actions">
           <button type="button" className="mevo-chart-action-button" onClick={() => setWatchlistOpen(!watchlistOpen)}><Activity size={13} /> Watchlists</button>
           <button type="button" className="mevo-chart-action-button" onClick={() => setStudyOpen(!studyOpen)}><SlidersHorizontal size={13} /> Studies</button>
-          <button type="button" className="mevo-chart-action-button" onClick={() => setSavedOpen(!savedOpen)}><Layers3 size={13} /> Workspaces</button>
+          <button type="button" className="mevo-chart-action-button" onClick={() => setSavedOpen(!savedOpen)}><Layers3 size={13} /> Workspaces</button><button type="button" className="mevo-chart-action-button" onClick={() => setSessionSettingsOpen(!sessionSettingsOpen)}><Activity size={13} /> Sessions & news</button>
         </div>
       </div>
       {watchlistOpen && <div className="mevo-chart-study-drawer mevo-chart-watchlist-drawer"><div className="mevo-chart-drawer-title"><div><strong>Symbol watchlists</strong><span>Organise symbols and load one into a selected chart. Lists are saved in this browser.</span></div><button type="button" onClick={() => setWatchlistOpen(false)} aria-label="Close watchlists"><X size={15} /></button></div><div className="mevo-chart-watchlist-controls"><select aria-label="Select watchlist" value={activeWatchlist?.id ?? ''} onChange={(event) => setActiveWatchlistId(event.target.value)}>{watchlists.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select><select aria-label="Chart to update" value={String(Math.min(activeChartIndex, Number(layout) - 1))} onChange={(event) => setActiveChartIndex(Number(event.target.value))}>{visibleSymbols.map((symbol, index) => <option key={index} value={index}>Chart {index + 1} · {symbol}</option>)}</select></div><form className="mevo-chart-watchlist-create" onSubmit={(event) => { event.preventDefault(); createWatchlist(); }}><input value={newWatchlistName} onChange={(event) => setNewWatchlistName(event.target.value)} placeholder="New watchlist name" maxLength={32} /><button type="submit" disabled={!newWatchlistName.trim()}>Create list</button></form>{activeWatchlist && <><div className="mevo-chart-watchlist-add"><select aria-label="Add symbol" value={watchlistSymbol} onChange={(event) => setWatchlistSymbol(event.target.value)}><option value="">Choose a symbol to add</option>{SYMBOLS.filter((item) => !activeWatchlist.symbols.includes(item.symbol)).map((item) => <option key={item.symbol} value={item.symbol}>{item.symbol} · {item.label}</option>)}</select><button type="button" onClick={addSymbolToWatchlist} disabled={!watchlistSymbol}>Add symbol</button></div>{activeWatchlist.symbols.length === 0 ? <p className="mevo-chart-empty">This watchlist is empty. Add a symbol above.</p> : <div className="mevo-chart-watchlist-items">{activeWatchlist.symbols.map((symbol) => { const info = SYMBOLS.find((item) => item.symbol === symbol); return <div key={symbol}><button type="button" className="mevo-chart-watchlist-symbol" onClick={() => setSymbols((current) => current.map((value, index) => index === Math.min(activeChartIndex, Number(layout) - 1) ? symbol : value))}><strong>{symbol}</strong><span>{info?.label ?? ''}</span></button><button type="button" className="mevo-chart-watchlist-remove" aria-label={'Remove ' + symbol} onClick={() => persistWatchlists(watchlists.map((item) => item.id === activeWatchlist.id ? { ...item, symbols: item.symbols.filter((entry) => entry !== symbol) } : item))}><Trash2 size={13} /></button></div>})}</div>}</>}</div>}
+      {sessionSettingsOpen && <div className="mevo-chart-study-drawer mevo-chart-session-drawer">
+        <div className="mevo-chart-drawer-title"><div><strong>Chart display preferences</strong><span>Choose session overlays, countdown and calendar markers. Saved in this browser.</span></div><button type="button" onClick={()=>setSessionSettingsOpen(false)} aria-label="Close chart preferences"><X size={15}/></button></div>
+        <div className="mevo-chart-session-preference-grid">
+          <label><input type="checkbox" checked={sessionPreferences.showSessions} onChange={e=>updateSessionPreferences({...sessionPreferences,showSessions:e.target.checked})}/> Session lines and shading</label>
+          <label><input type="checkbox" checked={sessionPreferences.showCountdown} onChange={e=>updateSessionPreferences({...sessionPreferences,showCountdown:e.target.checked})}/> Session countdown</label>
+          <label><input type="checkbox" checked={sessionPreferences.showNewsMarkers} onChange={e=>updateSessionPreferences({...sessionPreferences,showNewsMarkers:e.target.checked})}/> Calendar markers</label>
+        </div>
+        <div className="mevo-chart-session-list">{SESSION_DEFINITIONS.map(s=><label key={s.id}><input type="checkbox" checked={sessionPreferences.sessions[s.id]} onChange={e=>updateSessionPreferences({...sessionPreferences,sessions:{...sessionPreferences.sessions,[s.id]:e.target.checked}})}/><i style={{background:s.color}}/><span><strong>{s.label}</strong><small>{String(Math.floor(s.open/60)).padStart(2,'0')}:00–{String(Math.floor(s.close/60)).padStart(2,'0')}:00 · {s.timeZone}</small></span></label>)}</div>
+        <div className="mevo-chart-session-countdown-preview">{sessionCountdown(sessionPreferences,clock)}</div>
+        <div className="mevo-chart-indicator-settings"><div className="mevo-chart-indicator-settings-title"><strong>Calendar events</strong><span>Manual events only; no live calendar source is connected.</span></div>
+          <div className="mevo-chart-news-form"><input aria-label="Event title" value={newsTitle} onChange={e=>setNewsTitle(e.target.value)} placeholder="Event title" maxLength={48}/><input aria-label="Event date and time" type="datetime-local" value={newsTime} onChange={e=>setNewsTime(e.target.value)}/><select aria-label="Event impact" value={newsImpact} onChange={e=>setNewsImpact(e.target.value as NewsEvent['impact'])}><option value="high">High impact</option><option value="medium">Medium impact</option><option value="low">Low impact</option></select><button type="button" disabled={!newsTitle.trim()||!newsTime} onClick={addNewsEvent}>Add event</button></div>
+          {newsEvents.length===0?<p className="mevo-chart-empty">No calendar events added.</p>:<div className="mevo-chart-news-list">{newsEvents.map(e=><div key={e.id}><span><strong>{e.title}</strong><small>{new Date(e.time).toLocaleString()} · {e.impact} impact</small></span><button type="button" aria-label={'Remove '+e.title} onClick={()=>persistNewsEvents(newsEvents.filter(v=>v.id!==e.id))}><Trash2 size={13}/></button></div>)}</div>}
+        </div>
+      </div>}
       {studyOpen && <div className="mevo-chart-study-drawer">
         <div className="mevo-chart-drawer-title"><div><strong>Indicator library</strong><span>Search and filter available studies. Development entries are visible but not selectable yet.</span></div><button type="button" onClick={() => setStudyOpen(false)} aria-label="Close indicator library"><X size={15} /></button></div>
         <div className="mevo-chart-library-controls"><input aria-label="Search indicators" value={indicatorSearch} onChange={(event) => setIndicatorSearch(event.target.value)} placeholder="Search indicators…" /><select aria-label="Filter indicator category" value={indicatorCategory} onChange={(event) => setIndicatorCategory(event.target.value)}><option value="all">All categories</option>{['trend','momentum','volatility','volume','bill-williams','cloud'].map((category) => <option key={category} value={category}>{category.replace('-', ' ')}</option>)}</select></div>
@@ -292,7 +364,7 @@ export function ChartingTerminal() {
         <div className="mevo-chart-indicator-settings"><div className="mevo-chart-indicator-settings-title"><strong>MACD parameters</strong><span>Fast / slow / signal periods.</span></div><div className="mevo-chart-indicator-settings-grid"><label><span>Fast</span><input type="number" min="2" max="50" value={indicatorSettings.macdFast} onChange={(event) => { const value = Number(event.target.value); if (Number.isInteger(value) && value >= 2 && value < indicatorSettings.macdSlow) setIndicatorSettings((current) => ({ ...current, macdFast: value })); }} /></label><label><span>Slow</span><input type="number" min="3" max="100" value={indicatorSettings.macdSlow} onChange={(event) => { const value = Number(event.target.value); if (Number.isInteger(value) && value > indicatorSettings.macdFast && value <= 100) setIndicatorSettings((current) => ({ ...current, macdSlow: value })); }} /></label><label><span>Signal</span><input type="number" min="2" max="50" value={indicatorSettings.macdSignal} onChange={(event) => { const value = Number(event.target.value); if (Number.isInteger(value) && value >= 2 && value <= 50) setIndicatorSettings((current) => ({ ...current, macdSignal: value })); }} /></label></div></div>
       </div>}
       {savedOpen && <div className="mevo-chart-study-drawer"><div className="mevo-chart-drawer-title"><div><strong>Saved workspaces</strong><span>Stored locally in this browser · up to 20 workspaces.</span></div><button type="button" onClick={() => setSavedOpen(false)} aria-label="Close workspaces"><X size={15} /></button></div><form className="mevo-chart-save-form" onSubmit={(event) => { event.preventDefault(); saveWorkspace(); }}><input value={saveName} onChange={(event) => setSaveName(event.target.value)} placeholder="Workspace name" maxLength={40} /><button type="submit" disabled={!saveName.trim()}><Save size={13} /> Save current</button></form>{saved.length === 0 ? <p className="mevo-chart-empty">No saved workspaces yet.</p> : <div className="mevo-chart-saved-list">{saved.map((item) => <div key={item.id}><span><strong>{item.name}</strong><small>{item.layout} chart · {item.timeframe} · {new Date(item.savedAt).toLocaleDateString()}</small></span><button type="button" onClick={() => loadWorkspace(item)}>Load</button><button type="button" aria-label={'Delete ' + item.name} onClick={() => persist(saved.filter((entry) => entry.id !== item.id))}><Trash2 size={13} /></button></div>)}</div>}</div>}
-      <div className={'mevo-chart-panels layout-' + layout}>{visibleSymbols.map((symbol, index) => <ChartPanel key={index} symbol={symbol} timeframe={timeframe} studies={studies} indicatorSettings={indicatorSettings} indicatorParameters={indicatorParameters} drawings={drawingsByChart[chartDrawingKey(index, symbol, timeframe)] ?? []} onDrawingsChange={(next) => setDrawingsByChart((current) => ({ ...current, [chartDrawingKey(index, symbol, timeframe)]: next }))} index={index} onSymbolChange={(next) => setSymbols((current) => current.map((value, i) => i === index ? next : value))} onTimeframeChange={setTimeframe} />)}</div>
+      <div className={'mevo-chart-panels layout-' + layout}>{visibleSymbols.map((symbol, index) => <ChartPanel key={index} symbol={symbol} timeframe={timeframe} studies={studies} indicatorSettings={indicatorSettings} indicatorParameters={indicatorParameters} sessionPreferences={sessionPreferences} newsEvents={newsEvents} clock={clock} drawings={drawingsByChart[chartDrawingKey(index, symbol, timeframe)] ?? []} onDrawingsChange={(next) => setDrawingsByChart((current) => ({ ...current, [chartDrawingKey(index, symbol, timeframe)]: next }))} index={index} onSymbolChange={(next) => setSymbols((current) => current.map((value, i) => i === index ? next : value))} onTimeframeChange={setTimeframe} />)}</div>
       <div className="mevo-chart-terminal-foot"><span>{status}</span><span>OHLCV values are generated demonstration fixtures, not live or historical market prices.</span></div>
     </section>
   );

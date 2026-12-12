@@ -8,7 +8,9 @@ type Bar = { time: number; open: number; high: number; low: number; close: numbe
 type AssetClass = 'stocks' | 'forex' | 'crypto' | 'commodities';
 type SymbolInfo = { symbol: string; assetClass: AssetClass; label: string };
 type Study = IndicatorId | 'vwap' | 'volume';
-type IndicatorInstance = { id: string; indicatorId: IndicatorId; params: Record<string, number>; color: string; visible: boolean };
+type IndicatorStyle = { color: string; lineWidth: number; lineStyle: 'solid' | 'dashed' | 'dotted'; opacity: number; fillOpacity: number; seriesColors?: Record<string, string> };
+type IndicatorInstance = { id: string; indicatorId: IndicatorId; params: Record<string, number>; color: string; visible: boolean; style?: IndicatorStyle };
+const DEFAULT_INDICATOR_STYLE: IndicatorStyle = { color: '#b58cff', lineWidth: 1.8, lineStyle: 'solid', opacity: 0.95, fillOpacity: 0.12 };
 type Drawing = ({ id: string; kind: 'level'; y: number; price?: number } | { id: string; kind: 'trend' | 'ray' | 'rectangle' | 'fib' | 'vertical' | 'text'; x1: number; y1: number; x2: number; y2: number; time1?: number; price1?: number; time2?: number; price2?: number }) & { hidden?: boolean; locked?: boolean; label?: string; color?: string };
 type DrawingTool = 'select' | 'level' | 'trend' | 'ray' | 'rectangle' | 'fib' | 'vertical' | 'text';
 type IndicatorSettings = { rsiPeriod: number; macdFast: number; macdSlow: number; macdSignal: number };
@@ -46,7 +48,7 @@ const sessionCountdown = (prefs: SessionPreferences, now: Date) => {
   const secs=Math.max(0,Math.floor((next.target-now.getTime())/1000)); const h=Math.floor(secs/3600),m=Math.floor(secs%3600/60),s=secs%60;
   return next.s.label+' '+(next.opening?'opens':'closes')+' in '+[h,m,s].map(v=>String(v).padStart(2,'0')).join(':');
 };
-type SavedWorkspace = { id: string; name: string; symbols: string[]; timeframe: string; studies: Study[]; layout: '1' | '2' | '4'; indicatorSettings?: IndicatorSettings; indicatorParameters?: Record<string, Record<string, number>>; indicatorInstances?: IndicatorInstance[]; drawingsByChart?: Record<string, Drawing[]>; savedAt: string };
+type SavedWorkspace = { id: string; name: string; symbols: string[]; timeframe: string; studies: Study[]; layout: '1' | '2' | '4'; indicatorSettings?: IndicatorSettings; indicatorParameters?: Record<string, Record<string, number>>; indicatorInstances?: IndicatorInstance[]; indicatorStyles?: Record<string, IndicatorStyle>; drawingsByChart?: Record<string, Drawing[]>; savedAt: string };
 type Watchlist = { id: string; name: string; symbols: string[] };
 const DEFAULT_INDICATOR_SETTINGS: IndicatorSettings = { rsiPeriod: 14, macdFast: 12, macdSlow: 26, macdSignal: 9 };
 const INDICATOR_PARAMETER_META: Record<string, { label: string; min: number; max: number; step: number }> = {
@@ -138,7 +140,7 @@ function formatPrice(value: number, symbol: string) {
   return value.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 }
 
-function ChartPanel({ symbol, timeframe, studies, indicatorSettings, indicatorParameters, indicatorInstances, drawings, onDrawingsChange, onSymbolChange, onTimeframeChange, index, sessionPreferences, newsEvents, clock }: { symbol: string; timeframe: string; studies: Study[]; indicatorSettings: IndicatorSettings; indicatorParameters: Record<string, Record<string, number>>; indicatorInstances: IndicatorInstance[]; drawings: Drawing[]; onDrawingsChange: (drawings: Drawing[]) => void; onSymbolChange: (symbol: string) => void; onTimeframeChange: (timeframe: string) => void; index: number; sessionPreferences: SessionPreferences; newsEvents: NewsEvent[]; clock: Date }) {
+function ChartPanel({ symbol, timeframe, studies, indicatorSettings, indicatorParameters, indicatorInstances, indicatorStyles, drawings, onDrawingsChange, onSymbolChange, onTimeframeChange, index, sessionPreferences, newsEvents, clock }: { symbol: string; timeframe: string; studies: Study[]; indicatorSettings: IndicatorSettings; indicatorParameters: Record<string, Record<string, number>>; indicatorInstances: IndicatorInstance[]; indicatorStyles: Record<string, IndicatorStyle>; drawings: Drawing[]; onDrawingsChange: (drawings: Drawing[]) => void; onSymbolChange: (symbol: string) => void; onTimeframeChange: (timeframe: string) => void; index: number; sessionPreferences: SessionPreferences; newsEvents: NewsEvent[]; clock: Date }) {
   const [bars, setBars] = useState<Bar[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -437,6 +439,7 @@ export function ChartingTerminal() {
   const [indicatorSettings, setIndicatorSettings] = useState<IndicatorSettings>(DEFAULT_INDICATOR_SETTINGS);
   const [indicatorParameters, setIndicatorParameters] = useState<Record<string, Record<string, number>>>({});
   const [indicatorInstances, setIndicatorInstances] = useState<IndicatorInstance[]>([]);
+  const [indicatorStyles, setIndicatorStyles] = useState<Record<string, IndicatorStyle>>({});
   const [indicatorSearch, setIndicatorSearch] = useState('');
   const [indicatorCategory, setIndicatorCategory] = useState('all');
   const [drawingsByChart, setDrawingsByChart] = useState<Record<string, Drawing[]>>({});
@@ -492,13 +495,15 @@ export function ChartingTerminal() {
   };
   const updateIndicatorInstance = (id: string, patch: Partial<Pick<IndicatorInstance, 'params' | 'color' | 'visible'>>) => setIndicatorInstances((current) => current.map((item) => item.id === id ? { ...item, ...patch, params: patch.params ? { ...item.params, ...patch.params } : item.params } : item));
   const removeIndicatorInstance = (id: string) => setIndicatorInstances((current) => current.filter((item) => item.id !== id));
+  const updateIndicatorStyle = (key: string, patch: Partial<IndicatorStyle>) => setIndicatorStyles((current) => ({ ...current, [key]: { ...DEFAULT_INDICATOR_STYLE, ...(current[key] ?? {}), ...patch, seriesColors: patch.seriesColors ? { ...(current[key]?.seriesColors ?? {}), ...patch.seriesColors } : current[key]?.seriesColors } }));
+  const updateInstanceStyle = (id: string, patch: Partial<IndicatorStyle>) => setIndicatorInstances((current) => current.map((item) => item.id === id ? { ...item, style: { ...DEFAULT_INDICATOR_STYLE, ...(item.style ?? {}), ...patch, seriesColors: patch.seriesColors ? { ...(item.style?.seriesColors ?? {}), ...patch.seriesColors } : item.style?.seriesColors } } : item));
   const persist = (items: SavedWorkspace[]) => { setSaved(items); try { localStorage.setItem(STORAGE_KEY, JSON.stringify(items)); } catch { setStatus('Browser storage is unavailable; workspace was not saved.'); } };
   const saveWorkspace = () => {
     if (!saveName.trim()) return;
-    const item: SavedWorkspace = { id: Date.now().toString(), name: saveName.trim(), symbols, timeframe, studies, layout, indicatorSettings, indicatorParameters, indicatorInstances, drawingsByChart, savedAt: new Date().toISOString() };
+    const item: SavedWorkspace = { id: Date.now().toString(), name: saveName.trim(), symbols, timeframe, studies, layout, indicatorSettings, indicatorParameters, indicatorInstances, indicatorStyles, drawingsByChart, savedAt: new Date().toISOString() };
     persist([item, ...saved].slice(0, 20)); setSaveName(''); setStatus('Workspace saved in this browser.');
   };
-  const loadWorkspace = (item: SavedWorkspace) => { setSymbols(item.symbols); setTimeframe(item.timeframe); setStudies(item.studies); setLayout(item.layout); setIndicatorSettings({ ...DEFAULT_INDICATOR_SETTINGS, ...item.indicatorSettings }); setIndicatorParameters(item.indicatorParameters ?? {}); setIndicatorInstances(item.indicatorInstances ?? []); setDrawingsByChart(item.drawingsByChart ?? {}); setSavedOpen(false); setStatus('Workspace "' + item.name + '" loaded.'); };
+  const loadWorkspace = (item: SavedWorkspace) => { setSymbols(item.symbols); setTimeframe(item.timeframe); setStudies(item.studies); setLayout(item.layout); setIndicatorSettings({ ...DEFAULT_INDICATOR_SETTINGS, ...item.indicatorSettings }); setIndicatorParameters(item.indicatorParameters ?? {}); setIndicatorInstances(item.indicatorInstances ?? []); setIndicatorStyles(item.indicatorStyles ?? {}); setDrawingsByChart(item.drawingsByChart ?? {}); setSavedOpen(false); setStatus('Workspace "' + item.name + '" loaded.'); };
 
   return (
     <section className="mevo-chart-terminal" aria-label="MEVO chart workspace">
@@ -554,7 +559,7 @@ export function ChartingTerminal() {
         <div className="mevo-chart-indicator-settings"><div className="mevo-chart-indicator-settings-title"><strong>MACD parameters</strong><span>Fast / slow / signal periods.</span></div><div className="mevo-chart-indicator-settings-grid"><label><span>Fast</span><input type="number" min="2" max="50" value={indicatorSettings.macdFast} onChange={(event) => { const value = Number(event.target.value); if (Number.isInteger(value) && value >= 2 && value < indicatorSettings.macdSlow) setIndicatorSettings((current) => ({ ...current, macdFast: value })); }} /></label><label><span>Slow</span><input type="number" min="3" max="100" value={indicatorSettings.macdSlow} onChange={(event) => { const value = Number(event.target.value); if (Number.isInteger(value) && value > indicatorSettings.macdFast && value <= 100) setIndicatorSettings((current) => ({ ...current, macdSlow: value })); }} /></label><label><span>Signal</span><input type="number" min="2" max="50" value={indicatorSettings.macdSignal} onChange={(event) => { const value = Number(event.target.value); if (Number.isInteger(value) && value >= 2 && value <= 50) setIndicatorSettings((current) => ({ ...current, macdSignal: value })); }} /></label></div></div>
       </div>}
       {savedOpen && <div className="mevo-chart-study-drawer"><div className="mevo-chart-drawer-title"><div><strong>Saved workspaces</strong><span>Stored locally in this browser · up to 20 workspaces.</span></div><button type="button" onClick={() => setSavedOpen(false)} aria-label="Close workspaces"><X size={15} /></button></div><form className="mevo-chart-save-form" onSubmit={(event) => { event.preventDefault(); saveWorkspace(); }}><input value={saveName} onChange={(event) => setSaveName(event.target.value)} placeholder="Workspace name" maxLength={40} /><button type="submit" disabled={!saveName.trim()}><Save size={13} /> Save current</button></form>{saved.length === 0 ? <p className="mevo-chart-empty">No saved workspaces yet.</p> : <div className="mevo-chart-saved-list">{saved.map((item) => <div key={item.id}><span><strong>{item.name}</strong><small>{item.layout} chart · {item.timeframe} · {new Date(item.savedAt).toLocaleDateString()}</small></span><button type="button" onClick={() => loadWorkspace(item)}>Load</button><button type="button" aria-label={'Delete ' + item.name} onClick={() => persist(saved.filter((entry) => entry.id !== item.id))}><Trash2 size={13} /></button></div>)}</div>}</div>}
-      <div className={'mevo-chart-panels layout-' + layout}>{visibleSymbols.map((symbol, index) => <ChartPanel key={index} symbol={symbol} timeframe={timeframe} studies={studies} indicatorSettings={indicatorSettings} indicatorParameters={indicatorParameters} indicatorInstances={indicatorInstances} sessionPreferences={sessionPreferences} newsEvents={newsEvents} clock={clock} drawings={drawingsByChart[chartDrawingKey(index, symbol, timeframe)] ?? []} onDrawingsChange={(next) => setDrawingsByChart((current) => ({ ...current, [chartDrawingKey(index, symbol, timeframe)]: next }))} index={index} onSymbolChange={(next) => setSymbols((current) => current.map((value, i) => i === index ? next : value))} onTimeframeChange={setTimeframe} />)}</div>
+      <div className={'mevo-chart-panels layout-' + layout}>{visibleSymbols.map((symbol, index) => <ChartPanel key={index} symbol={symbol} timeframe={timeframe} studies={studies} indicatorSettings={indicatorSettings} indicatorParameters={indicatorParameters} indicatorInstances={indicatorInstances} indicatorStyles={indicatorStyles} sessionPreferences={sessionPreferences} newsEvents={newsEvents} clock={clock} drawings={drawingsByChart[chartDrawingKey(index, symbol, timeframe)] ?? []} onDrawingsChange={(next) => setDrawingsByChart((current) => ({ ...current, [chartDrawingKey(index, symbol, timeframe)]: next }))} index={index} onSymbolChange={(next) => setSymbols((current) => current.map((value, i) => i === index ? next : value))} onTimeframeChange={setTimeframe} />)}</div>
       <div className="mevo-chart-terminal-foot"><span>{status}</span><span>OHLCV values are generated demonstration fixtures, not live or historical market prices.</span></div>
     </section>
   );

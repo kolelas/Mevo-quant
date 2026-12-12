@@ -84,10 +84,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       const data = (await resp.json()) as {
         user?: CentralUser;
+        token?: string;
         catalog?: PaidModuleCatalogItem[];
       };
       if (Array.isArray(data.catalog)) {
         setCatalog(data.catalog);
+      }
+      if (data.token) {
+        setCentralSessionToken(data.token);
       }
       if (data.user) {
         setUser(data.user);
@@ -225,6 +229,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const hasEntitlement = useCallback(
     (moduleSlug: string): boolean => {
       if (!user) return false;
+      // Administrator role override: full access to all terminals and modules without paywalls
+      if (user.role === 'admin') return true;
       return user.entitledModules.includes(moduleSlug.trim().toLowerCase());
     },
     [user]

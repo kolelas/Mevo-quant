@@ -126,3 +126,45 @@ test('StrategyLab HTTP router enforces 401 unauthenticated and 403 cross-user ac
     fs.rmSync(tempDir, { recursive: true, force: true });
   }
 });
+
+test('StrategyLab router accepts central authenticated users via resolveCentralUser', async () => {
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mevo-sl-central-'));
+  const store = new StrategyLabStore(tempDir);
+  const app = express();
+  app.use(express.json());
+
+  // Mock resolveCentralUser returning the central administrator
+  const mockResolveCentral = (req: express.Request) => {
+    if (req.headers['x-mock-user'] === 'central-admin') {
+      return {
+        id: 'usr_central_admin',
+        email: 'blacquebeat@gmail.com',
+        fullName: 'MEVO Administrator',
+        role: 'admin' as const,
+        entitledModules: ['quant-lab', 'strategy-lab'],
+        createdAt: new Date().toISOString(),
+      };
+    }
+    return null;
+  };
+
+  app.use('/api/v1/strategy-lab', createStrategyLabRouter(store, mockResolveCentral));
+  const server = app.listen(0);
+  const address = server.address();
+  const port = typeof address === 'object' && address ? address.port : 0;
+  const baseUrl = `http://127.0.0.1:${port}/api/v1/strategy-lab`;
+
+  try {
+    // Calling /projects with the central header should succeed without separate registration
+    const res = await fetch(`${baseUrl}/projects`, {
+      headers: { 'X-Mock-User': 'central-admin' },
+    });
+    assert.equal(res.status, 200);
+    const data = (await res.json()) as { projects: Array<{ id: string }> };
+    assert.ok(Array.isArray(data.projects));
+    assert.equal(data.projects.length, 1);
+  } finally {
+    server.close();
+    fs.rmSync(tempDir, { recursive: true, force: true });
+  }
+});

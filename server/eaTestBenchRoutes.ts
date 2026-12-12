@@ -741,11 +741,13 @@ export function registerEaTestBenchRoutes(
     const requestedModule = String(req.header('x-mevo-module') || '')
       .trim()
       .toLowerCase();
+    const isCentralAdmin = centralUser.role === 'admin';
     const entitled =
-      requestedModule === 'quant-lab' || requestedModule === 'strategy-lab'
+      isCentralAdmin ||
+      (requestedModule === 'quant-lab' || requestedModule === 'strategy-lab'
         ? centralUser.entitledModules.includes(requestedModule)
         : centralUser.entitledModules.includes('quant-lab') ||
-          centralUser.entitledModules.includes('strategy-lab');
+          centralUser.entitledModules.includes('strategy-lab'));
     if (!entitled) {
       res.status(403).json({
         error: 'Paid terminal access required. Your account does not have an active license for this module.',

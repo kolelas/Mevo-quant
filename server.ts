@@ -96,12 +96,21 @@ async function startServer() {
 
   const resolveCentralUser = (req: Request): CentralUserPublic | null => {
     const { token } = extractAuthInfo(req);
-    if (!token) return null;
-    try {
-      return centralAuthStore.verifyToken(token);
-    } catch {
-      return null;
+    if (token) {
+      try {
+        const verified = centralAuthStore.verifyToken(token);
+        if (verified) return verified;
+      } catch {
+        // Fall through to dev administrator auto-session if configured
+      }
     }
+    // In development mode, auto-provision admin session if user hasn't explicitly logged out
+    const cookies = parseCookies(req.headers.cookie);
+    const explicitLogout = cookies['mevo_logged_out'] === '1';
+    if (process.env.NODE_ENV !== 'production' && !explicitLogout) {
+      return centralAuthStore.ensureAdminUser();
+    }
+    return null;
   };
 
   const enforceCsrfOnCookieMutation = (req: Request, res: Response, next: NextFunction) => {
@@ -160,7 +169,7 @@ async function startServer() {
   });
 
   const strategyLabStore = new StrategyLabStore();
-  app.use('/api/v1/strategy-lab', createStrategyLabRouter(strategyLabStore));
+  app.use('/api/v1/strategy-lab', createStrategyLabRouter(strategyLabStore, resolveCentralUser));
 
   // Health & Readiness
   app.get('/api/health', (_req, res) => {
@@ -274,6 +283,12 @@ async function startServer() {
         email: String(body.email ?? ''),
         password: String(body.password ?? ''),
       });
+      if (isTrustworthyCookieContext(req)) {
+        res.append(
+          'Set-Cookie',
+          'mevo_logged_out=; Path=/; Max-Age=0; HttpOnly; SameSite=None; Secure; Partitioned'
+        );
+      }
       setSessionCookie(req, res, result.token);
       res.json({
         user: result.user,
@@ -291,7 +306,34 @@ async function startServer() {
 
   app.post('/api/v1/auth/logout', (req, res) => {
     clearSessionCookie(req, res);
+    if (isTrustworthyCookieContext(req)) {
+      res.append(
+        'Set-Cookie',
+        'mevo_logged_out=1; Path=/; Max-Age=86400; HttpOnly; SameSite=None; Secure; Partitioned'
+      );
+    }
     res.json({ ok: true });
+  });
+
+  app.post('/api/v1/auth/dev-admin-session', (req, res) => {
+    if (process.env.NODE_ENV === 'production') {
+      res.status(403).json({ error: 'Dev administrator session only permitted in development.' });
+      return;
+    }
+    if (isTrustworthyCookieContext(req)) {
+      res.append(
+        'Set-Cookie',
+        'mevo_logged_out=; Path=/; Max-Age=0; HttpOnly; SameSite=None; Secure; Partitioned'
+      );
+    }
+    const admin = centralAuthStore.ensureAdminUser();
+    const token = centralAuthStore.issueToken(admin.id);
+    setSessionCookie(req, res, token);
+    res.json({
+      user: admin,
+      token,
+      catalog: PAID_MODULE_CATALOG,
+    });
   });
 
   app.post('/api/v1/auth/claim-admin', (req, res) => {
@@ -322,11 +364,14 @@ async function startServer() {
     const user = resolveCentralUser(req);
     res.json({
       authenticated: Boolean(user),
+      user: user || undefined,
       protectedRoute: '/api/v1/account/me',
       statusText: user
-        ? `Authenticated as ${user.email} (${user.entitledModules.length} paid module${
-            user.entitledModules.length === 1 ? '' : 's'
-          } unlocked)`
+        ? `Authenticated as ${user.email} (${
+            user.role === 'admin'
+              ? 'Administrator — Full Ecosystem Access'
+              : `${user.entitledModules.length} paid module${user.entitledModules.length === 1 ? '' : 's'} unlocked`
+          })`
         : 'Protected — Central website login required (HTTP 401 enforced)',
     });
   });
@@ -340,8 +385,11 @@ async function startServer() {
       });
       return;
     }
+    const token = centralAuthStore.issueToken(user.id);
+    setSessionCookie(req, res, token);
     res.json({
       user,
+      token,
       entitledModules: user.entitledModules,
       catalog: PAID_MODULE_CATALOG,
     });
@@ -377,6 +425,7 @@ async function startServer() {
       authenticated: true,
       entitled: true,
       moduleSlug,
+      isAdmin: user.role === 'admin',
     });
   });
 

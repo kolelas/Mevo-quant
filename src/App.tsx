@@ -13,6 +13,7 @@ import { DashboardArchitecturePage } from './pages/DashboardArchitecturePage';
 import { AdminArchitecturePage } from './pages/AdminArchitecturePage';
 import { LegalPage } from './pages/LegalPage';
 import { StrategyLabPage } from './pages/StrategyLabPage';
+import { QuantLabPage } from './pages/QuantLabPage';
 
 export default function App() {
   return (
@@ -23,20 +24,11 @@ export default function App() {
             <Route path="/" element={<HomePage />} />
             <Route path="/products" element={<ProductsPage />} />
             <Route path="/products/*" element={<ProductDetailPage />} />
-            <Route path="/quant-lab" element={<StrategyLabPage moduleSlug="quant-lab" />} />
-            <Route
-              path="/integration/quant-lab"
-              element={<StrategyLabPage moduleSlug="quant-lab" />}
-            />
-            <Route path="/strategy-lab" element={<StrategyLabPage moduleSlug="strategy-lab" />} />
-            <Route
-              path="/strategy-lab/:projectId"
-              element={<StrategyLabPage moduleSlug="strategy-lab" />}
-            />
-            <Route
-              path="/integration/strategy-lab"
-              element={<StrategyLabPage moduleSlug="strategy-lab" />}
-            />
+            <Route path="/quant-lab" element={<QuantLabPage />} />
+            <Route path="/integration/quant-lab" element={<QuantLabPage />} />
+            <Route path="/strategy-lab" element={<StrategyLabPage />} />
+            <Route path="/strategy-lab/:projectId" element={<StrategyLabPage />} />
+            <Route path="/integration/strategy-lab" element={<StrategyLabPage />} />
             <Route path="/solutions" element={<SolutionsPage />} />
             <Route path="/pricing" element={<PricingPage />} />
             <Route path="/resources" element={<ResourcesPage />} />

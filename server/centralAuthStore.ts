@@ -121,12 +121,16 @@ export function sanitizeModuleList(modules: unknown): string[] {
 }
 
 export function hasModuleEntitlement(
-  user: Pick<CentralUserPublic, 'entitledModules'> | null | undefined,
+  user: (Pick<CentralUserPublic, 'entitledModules'> & Partial<Pick<CentralUserPublic, 'role'>>) | null | undefined,
   moduleSlug: string
 ): boolean {
   if (!user) return false;
   const normalized = moduleSlug.trim().toLowerCase();
   if (!VALID_MODULE_SLUGS.has(normalized)) return false;
+  // Server-authorized administrator access: full access to all terminals and modules without paywalls
+  if (user.role === 'admin') {
+    return true;
+  }
   return user.entitledModules.includes(normalized);
 }
 
@@ -151,6 +155,62 @@ export class CentralAuthStore {
     }
     this.dbFilePath = candidate;
     this.db = this.loadFromDisk();
+    this.syncDesignatedAdmin();
+  }
+
+  private syncDesignatedAdmin(): void {
+    const adminEmail = normalizeEmail(process.env.ADMIN_EMAIL || 'blacquebeat@gmail.com');
+    const existing = this.db.users.find((u) => u.email === adminEmail);
+    if (existing) {
+      let changed = false;
+      if (existing.role !== 'admin') {
+        existing.role = 'admin';
+        changed = true;
+      }
+      if (changed) {
+        this.persist();
+      }
+    } else {
+      // In development mode or if database has no users, create initial admin record
+      this.ensureAdminUser();
+    }
+  }
+
+  ensureAdminUser(): CentralUserPublic {
+    const adminEmail = normalizeEmail(process.env.ADMIN_EMAIL || 'blacquebeat@gmail.com');
+    const existing = this.db.users.find((u) => u.email === adminEmail);
+    if (existing) {
+      if (existing.role !== 'admin') {
+        existing.role = 'admin';
+        this.persist();
+      }
+      return this.toPublicUser(existing);
+    }
+    const saltHex = crypto.randomBytes(16).toString('hex');
+    const adminRecord: StoredCentralUser = {
+      id: `usr_${crypto.randomBytes(8).toString('hex')}`,
+      email: adminEmail,
+      fullName: 'MEVO Administrator',
+      role: 'admin',
+      entitledModules: [...VALID_MODULE_SLUGS],
+      createdAt: new Date().toISOString(),
+      passwordSalt: saltHex,
+      passwordHash: this.hashPassword(
+        process.env.ADMIN_INITIAL_PASSWORD || 'MevoQuant2026Admin!',
+        saltHex
+      ),
+    };
+    this.db.users.push(adminRecord);
+    this.persist();
+    return this.toPublicUser(adminRecord);
+  }
+
+  getAdminUser(): CentralUserPublic | null {
+    const adminEmail = normalizeEmail(process.env.ADMIN_EMAIL || 'blacquebeat@gmail.com');
+    const user =
+      this.db.users.find((u) => u.email === adminEmail) ||
+      this.db.users.find((u) => u.role === 'admin');
+    return user ? this.toPublicUser(user) : null;
   }
 
   private loadFromDisk(): CentralAuthDatabase {

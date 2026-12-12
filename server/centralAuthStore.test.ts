@@ -95,14 +95,11 @@ test('First-run admin claim locks permanently once an administrator exists (with
   delete process.env.ADMIN_PASSCODE;
   try {
     withTempAuthStore((store) => {
-      assert.equal(store.hasAdmin(), false);
-      const { user: admin } = store.claimInitialAdmin({
-        email: 'root@mevoquant.io',
-        fullName: 'Root Admin',
-        password: 'AdminPassword2026!',
-      });
-      assert.equal(admin.role, 'admin');
+      // By default in temp store, syncDesignatedAdmin establishes the designated admin
       assert.equal(store.hasAdmin(), true);
+      const admin = store.getAdminUser();
+      assert.ok(admin);
+      assert.equal(admin.role, 'admin');
 
       assert.throws(
         () =>
@@ -117,4 +114,31 @@ test('First-run admin claim locks permanently once an administrator exists (with
   } finally {
     if (prevPasscode !== undefined) process.env.ADMIN_PASSCODE = prevPasscode;
   }
+});
+
+test('Server-authorized administrator role has full access across all 13 modules and terminals', () => {
+  withTempAuthStore((store) => {
+    const admin = store.ensureAdminUser();
+    assert.equal(admin.role, 'admin');
+
+    // Admin has access to all terminals and modules without paywalls or manual grants
+    assert.equal(hasModuleEntitlement(admin, 'quant-lab'), true);
+    assert.equal(hasModuleEntitlement(admin, 'strategy-lab'), true);
+    assert.equal(hasModuleEntitlement(admin, 'trade-copiers'), true);
+    assert.equal(hasModuleEntitlement(admin, 'market-screeners'), true);
+    assert.equal(hasModuleEntitlement(admin, 'expert-advisors'), true);
+    assert.equal(hasModuleEntitlement(admin, 'indicators'), true);
+    assert.equal(hasModuleEntitlement(admin, 'trading-signals'), true);
+    assert.equal(hasModuleEntitlement(admin, 'charting'), true);
+
+    // Even if an admin account has empty entitledModules, server-side RBAC still grants access
+    const strippedAdmin = { ...admin, entitledModules: [] };
+    assert.equal(hasModuleEntitlement(strippedAdmin, 'quant-lab'), true);
+    assert.equal(hasModuleEntitlement(strippedAdmin, 'strategy-lab'), true);
+
+    // Regular users without entitlements are still strictly blocked
+    const regularUser = { id: 'usr_reg', email: 'user@test.com', fullName: 'User', role: 'user' as const, entitledModules: [], createdAt: '' };
+    assert.equal(hasModuleEntitlement(regularUser, 'quant-lab'), false);
+    assert.equal(hasModuleEntitlement(regularUser, 'strategy-lab'), false);
+  });
 });

@@ -7650,6 +7650,1889 @@
           "Execution Constraints: barCloseOnly=true, volumeStep=true, stopsLevel=true"
         ]
       }
+    },
+    {
+      "id": "proj-655b21ab",
+      "ownerId": "usr_3300085ae74465d5",
+      "name": "EMA Cross + RSI Reversal EA",
+      "description": "Trend-aligned pullback strategy: triggers BUY when EMA(50) exceeds EMA(200) AND RSI(14) crosses above 30, gated by configurable confirmation with SL/TP protection.",
+      "projectType": "expert-advisor",
+      "currentVersionNumber": 1,
+      "createdAt": "2026-12-12T13:35:09.230Z",
+      "updatedAt": "2026-12-12T13:35:47.782Z",
+      "spec": {
+        "schemaVersion": "1.0.0",
+        "id": "proj-655b21ab",
+        "projectType": "expert-advisor",
+        "name": "EMA Cross + RSI Reversal EA",
+        "description": "Trend-aligned pullback strategy: triggers BUY when EMA(50) exceeds EMA(200) AND RSI(14) crosses above 30, gated by configurable confirmation with SL/TP protection.",
+        "targetPlatform": "MetaTrader 5",
+        "languageTarget": "MQL5",
+        "metadata": {
+          "createdAt": "2026-12-12T13:35:09.230Z",
+          "updatedAt": "2026-12-12T13:35:09.230Z",
+          "author": "usr_3300085ae74465d5",
+          "tags": [
+            "expert-advisor"
+          ]
+        },
+        "symbols": [
+          "EURUSD"
+        ],
+        "timeframes": [
+          "M15",
+          "H1",
+          "H4"
+        ],
+        "primaryTimeframe": "H1",
+        "direction": "LONG_ONLY",
+        "inputParameters": [
+          {
+            "id": "param-fast-ema",
+            "name": "InpFastEmaPeriod",
+            "label": "Fast EMA Period",
+            "type": "int",
+            "value": 50,
+            "range": {
+              "min": 10,
+              "max": 150,
+              "step": 5,
+              "optimizable": true
+            }
+          },
+          {
+            "id": "param-slow-ema",
+            "name": "InpSlowEmaPeriod",
+            "label": "Slow EMA Period",
+            "type": "int",
+            "value": 200,
+            "range": {
+              "min": 100,
+              "max": 400,
+              "step": 10,
+              "optimizable": true
+            }
+          },
+          {
+            "id": "param-rsi-period",
+            "name": "InpRsiPeriod",
+            "label": "RSI Period",
+            "type": "int",
+            "value": 14,
+            "range": {
+              "min": 7,
+              "max": 28,
+              "step": 1,
+              "optimizable": true
+            }
+          },
+          {
+            "id": "param-rsi-trigger",
+            "name": "InpRsiCrossLevel",
+            "label": "RSI Cross Above Level",
+            "type": "double",
+            "value": 30,
+            "range": {
+              "min": 20,
+              "max": 45,
+              "step": 2.5,
+              "optimizable": true
+            }
+          },
+          {
+            "id": "param-sl-pips",
+            "name": "InpStopLossPips",
+            "label": "Stop Loss (Pips)",
+            "type": "double",
+            "value": 35,
+            "range": {
+              "min": 10,
+              "max": 120,
+              "step": 5,
+              "optimizable": true
+            }
+          },
+          {
+            "id": "param-tp-pips",
+            "name": "InpTakeProfitPips",
+            "label": "Take Profit (Pips)",
+            "type": "double",
+            "value": 70,
+            "range": {
+              "min": 20,
+              "max": 300,
+              "step": 10,
+              "optimizable": true
+            }
+          }
+        ],
+        "indicators": [
+          {
+            "id": "ind-ema-fast",
+            "kind": "EMA",
+            "label": "EMA (50)",
+            "timeframe": "CURRENT",
+            "params": {
+              "period": 50,
+              "shift": 0,
+              "appliedPrice": "PRICE_CLOSE"
+            },
+            "outputBuffers": [
+              "Main"
+            ]
+          },
+          {
+            "id": "ind-ema-slow",
+            "kind": "EMA",
+            "label": "EMA (200)",
+            "timeframe": "CURRENT",
+            "params": {
+              "period": 200,
+              "shift": 0,
+              "appliedPrice": "PRICE_CLOSE"
+            },
+            "outputBuffers": [
+              "Main"
+            ]
+          },
+          {
+            "id": "ind-rsi-14",
+            "kind": "RSI",
+            "label": "RSI (14)",
+            "timeframe": "CURRENT",
+            "params": {
+              "period": 14,
+              "appliedPrice": "PRICE_CLOSE"
+            },
+            "outputBuffers": [
+              "Main"
+            ]
+          }
+        ],
+        "buyEntryRules": {
+          "id": "buy-root-and",
+          "nodeType": "group",
+          "operator": "AND",
+          "label": "Trend + Momentum Entry",
+          "children": [
+            {
+              "id": "cond-ema-gt",
+              "nodeType": "comparison",
+              "operator": "GT",
+              "label": "EMA 50 > EMA 200",
+              "left": {
+                "kind": "indicator",
+                "indicatorId": "ind-ema-fast",
+                "buffer": "Main",
+                "shift": 1
+              },
+              "right": {
+                "kind": "indicator",
+                "indicatorId": "ind-ema-slow",
+                "buffer": "Main",
+                "shift": 1
+              }
+            },
+            {
+              "id": "cond-rsi-cross",
+              "nodeType": "comparison",
+              "operator": "CROSS_ABOVE",
+              "label": "RSI(14) Crosses Above 30",
+              "left": {
+                "kind": "indicator",
+                "indicatorId": "ind-rsi-14",
+                "buffer": "Main",
+                "shift": 1
+              },
+              "right": {
+                "kind": "constant",
+                "constantValue": 30
+              }
+            }
+          ]
+        },
+        "sellEntryRules": {
+          "id": "sell-root",
+          "nodeType": "group",
+          "operator": "AND",
+          "label": "Sell Entry Rules",
+          "children": []
+        },
+        "confirmationRules": {
+          "id": "confirm-root",
+          "nodeType": "group",
+          "operator": "AND",
+          "label": "Configurable Confirmation",
+          "children": [
+            {
+              "id": "cond-confirm-rsi-rising",
+              "nodeType": "comparison",
+              "operator": "RISING",
+              "label": "RSI Momentum Rising",
+              "left": {
+                "kind": "indicator",
+                "indicatorId": "ind-rsi-14",
+                "buffer": "Main",
+                "shift": 1
+              }
+            }
+          ]
+        },
+        "exitRules": {
+          "id": "exit-root",
+          "nodeType": "group",
+          "operator": "OR",
+          "label": "Exit Rules",
+          "children": [
+            {
+              "id": "cond-exit-rsi-ob",
+              "nodeType": "comparison",
+              "operator": "CROSS_BELOW",
+              "label": "RSI Crosses Below 75",
+              "left": {
+                "kind": "indicator",
+                "indicatorId": "ind-rsi-14",
+                "buffer": "Main",
+                "shift": 1
+              },
+              "right": {
+                "kind": "constant",
+                "constantValue": 75
+              }
+            }
+          ]
+        },
+        "eaConfig": {
+          "strategyMode": "directional",
+          "magicNumber": 20260410,
+          "comment": "MEVO Strategy Lab EA",
+          "allowMultipleEntries": false,
+          "requireEntryConfirmation": true,
+          "positionManagement": {
+            "stopLossMode": "FIXED_PIPS",
+            "stopLossValue": 35,
+            "takeProfitMode": "FIXED_PIPS",
+            "takeProfitValue": 70,
+            "trailingStopEnabled": false,
+            "trailingStartPips": 25,
+            "trailingStepPips": 10,
+            "breakEvenEnabled": true,
+            "breakEvenTriggerPips": 25,
+            "breakEvenOffsetPips": 3,
+            "partialCloseEnabled": false,
+            "partialClosePercent": 50,
+            "partialCloseTriggerPips": 40,
+            "maxOpenPositions": 1
+          },
+          "riskManagement": {
+            "sizingMode": "PERCENT_RISK",
+            "fixedLots": 0.1,
+            "riskPercentPerTrade": 1,
+            "equityPerLotUnit": 10000,
+            "maxTotalExposureLots": 2,
+            "maxDailyLossPercent": 3,
+            "maxOverallDrawdownPercent": 8
+          },
+          "filters": {
+            "sessionEnabled": true,
+            "sessionStartHourUtc": 7,
+            "sessionEndHourUtc": 20,
+            "maxSpreadPoints": 25,
+            "volatilityFilterEnabled": false,
+            "minAtrValue": 0.0003,
+            "maxAtrValue": 0.004,
+            "newsFilterEnabled": false,
+            "newsWindowMinutesBefore": 30,
+            "newsWindowMinutesAfter": 30,
+            "trendFilterEnabled": false,
+            "trendFilterPeriod": 200,
+            "multiTimeframeEnabled": false,
+            "higherTimeframe": "H4",
+            "multiSymbolList": [
+              "EURUSD"
+            ]
+          },
+          "gridConfig": {
+            "enabled": false,
+            "gridStepPoints": 200,
+            "maxGridLevels": 5,
+            "lotMultiplier": 1.3,
+            "equityCircuitBreakerPercent": 10
+          }
+        },
+        "indicatorBuilder": {
+          "separateWindow": true,
+          "formulaExpression": "iRSI_Val - 50.0",
+          "baseSourceKind": "RSI",
+          "buffers": [
+            {
+              "index": 0,
+              "name": "MomentumDelta",
+              "plotType": "LINE",
+              "colorHex": "#8755E8",
+              "lineWidth": 2,
+              "style": "SOLID"
+            }
+          ],
+          "alerts": {
+            "enabled": true,
+            "triggerCondition": "CROSS_ZERO",
+            "thresholdValue": 0,
+            "message": "Momentum Delta crossed zero line"
+          },
+          "mtfEnabled": false,
+          "mtfTimeframe": "H4"
+        },
+        "executionConstraints": {
+          "slippagePoints": 15,
+          "checkVolumeStep": true,
+          "checkStopsLevel": true,
+          "barCloseOnly": true
+        },
+        "sourceAssociations": {
+          "entryFilePath": "src/Main.mq5",
+          "lastSyncedSpecHash": "spec-0bee29a2e7c9994d",
+          "syncState": "IN_SYNC",
+          "lastSyncedAt": "2026-12-12T13:35:09.230Z"
+        }
+      },
+      "visualGraph": {
+        "nodes": [
+          {
+            "id": "ind-ema-fast",
+            "type": "strategyNode",
+            "position": {
+              "x": 60,
+              "y": 60
+            },
+            "data": {
+              "componentType": "EMA",
+              "category": "Trend Indicators",
+              "label": "EMA (50)",
+              "timeframe": "CURRENT",
+              "linkedIndicatorId": "ind-ema-fast",
+              "params": {
+                "period": 50,
+                "shift": 0,
+                "appliedPrice": "PRICE_CLOSE",
+                "timeframe": "CURRENT"
+              }
+            }
+          },
+          {
+            "id": "ind-ema-slow",
+            "type": "strategyNode",
+            "position": {
+              "x": 60,
+              "y": 210
+            },
+            "data": {
+              "componentType": "EMA",
+              "category": "Trend Indicators",
+              "label": "EMA (200)",
+              "timeframe": "CURRENT",
+              "linkedIndicatorId": "ind-ema-slow",
+              "params": {
+                "period": 200,
+                "shift": 0,
+                "appliedPrice": "PRICE_CLOSE",
+                "timeframe": "CURRENT"
+              }
+            }
+          },
+          {
+            "id": "ind-rsi-14",
+            "type": "strategyNode",
+            "position": {
+              "x": 60,
+              "y": 370
+            },
+            "data": {
+              "componentType": "RSI",
+              "category": "Momentum Indicators",
+              "label": "RSI (14)",
+              "timeframe": "CURRENT",
+              "linkedIndicatorId": "ind-rsi-14",
+              "params": {
+                "period": 14,
+                "appliedPrice": "PRICE_CLOSE",
+                "timeframe": "CURRENT"
+              }
+            }
+          },
+          {
+            "id": "cond-ema-gt",
+            "type": "strategyNode",
+            "position": {
+              "x": 350,
+              "y": 120
+            },
+            "data": {
+              "componentType": "GT",
+              "category": "Logical Components",
+              "label": "EMA 50 > EMA 200",
+              "params": {
+                "threshold": 0
+              }
+            }
+          },
+          {
+            "id": "cond-rsi-cross",
+            "type": "strategyNode",
+            "position": {
+              "x": 350,
+              "y": 310
+            },
+            "data": {
+              "componentType": "CROSS_ABOVE",
+              "category": "Logical Components",
+              "label": "RSI Crosses Above 30",
+              "params": {
+                "threshold": 30
+              }
+            }
+          },
+          {
+            "id": "cond-confirm-rsi-rising",
+            "type": "strategyNode",
+            "position": {
+              "x": 350,
+              "y": 470
+            },
+            "data": {
+              "componentType": "RISING",
+              "category": "Logical Components",
+              "label": "RSI Rising Confirmation",
+              "params": {
+                "bars": 1
+              }
+            }
+          },
+          {
+            "id": "buy-root-and",
+            "type": "strategyNode",
+            "position": {
+              "x": 650,
+              "y": 210
+            },
+            "data": {
+              "componentType": "AND",
+              "category": "Logical Components",
+              "label": "Entry AND Gate",
+              "params": {}
+            }
+          },
+          {
+            "id": "gate-entry-confirm",
+            "type": "strategyNode",
+            "position": {
+              "x": 650,
+              "y": 430
+            },
+            "data": {
+              "componentType": "ENTRY_CONFIRMATION",
+              "category": "Trading Conditions",
+              "label": "Entry Confirmation",
+              "params": {
+                "required": true
+              }
+            }
+          },
+          {
+            "id": "action-buy",
+            "type": "strategyNode",
+            "position": {
+              "x": 940,
+              "y": 270
+            },
+            "data": {
+              "componentType": "BUY_SIGNAL",
+              "category": "Trading Conditions",
+              "label": "BUY Order Execution",
+              "params": {
+                "riskLots": 0.1
+              }
+            }
+          },
+          {
+            "id": "risk-sl",
+            "type": "strategyNode",
+            "position": {
+              "x": 1220,
+              "y": 190
+            },
+            "data": {
+              "componentType": "STOP_LOSS_RULE",
+              "category": "Trading Conditions",
+              "label": "Stop Loss (35 pips)",
+              "params": {
+                "mode": "FIXED_PIPS",
+                "value": 35
+              }
+            }
+          },
+          {
+            "id": "risk-tp",
+            "type": "strategyNode",
+            "position": {
+              "x": 1220,
+              "y": 350
+            },
+            "data": {
+              "componentType": "TAKE_PROFIT_RULE",
+              "category": "Trading Conditions",
+              "label": "Take Profit (70 pips)",
+              "params": {
+                "mode": "FIXED_PIPS",
+                "value": 70
+              }
+            }
+          }
+        ],
+        "edges": [
+          {
+            "id": "e-ema50-gt",
+            "source": "ind-ema-fast",
+            "sourceHandle": "out-series",
+            "target": "cond-ema-gt",
+            "targetHandle": "in-a",
+            "animated": true
+          },
+          {
+            "id": "e-ema200-gt",
+            "source": "ind-ema-slow",
+            "sourceHandle": "out-series",
+            "target": "cond-ema-gt",
+            "targetHandle": "in-b",
+            "animated": true
+          },
+          {
+            "id": "e-rsi-cross",
+            "source": "ind-rsi-14",
+            "sourceHandle": "out-series",
+            "target": "cond-rsi-cross",
+            "targetHandle": "in-a",
+            "animated": true
+          },
+          {
+            "id": "e-rsi-rising",
+            "source": "ind-rsi-14",
+            "sourceHandle": "out-series",
+            "target": "cond-confirm-rsi-rising",
+            "targetHandle": "in-a"
+          },
+          {
+            "id": "e-gt-and",
+            "source": "cond-ema-gt",
+            "sourceHandle": "out-bool",
+            "target": "buy-root-and",
+            "targetHandle": "in-1",
+            "animated": true
+          },
+          {
+            "id": "e-cross-and",
+            "source": "cond-rsi-cross",
+            "sourceHandle": "out-bool",
+            "target": "buy-root-and",
+            "targetHandle": "in-2",
+            "animated": true
+          },
+          {
+            "id": "e-rising-confirm",
+            "source": "cond-confirm-rsi-rising",
+            "sourceHandle": "out-bool",
+            "target": "gate-entry-confirm",
+            "targetHandle": "in-cond"
+          },
+          {
+            "id": "e-and-buy",
+            "source": "buy-root-and",
+            "sourceHandle": "out-bool",
+            "target": "action-buy",
+            "targetHandle": "in-trigger",
+            "animated": true
+          },
+          {
+            "id": "e-confirm-buy",
+            "source": "gate-entry-confirm",
+            "sourceHandle": "out-bool",
+            "target": "action-buy",
+            "targetHandle": "in-confirm"
+          },
+          {
+            "id": "e-buy-sl",
+            "source": "action-buy",
+            "sourceHandle": "out-signal",
+            "target": "risk-sl",
+            "targetHandle": "in-signal"
+          },
+          {
+            "id": "e-buy-tp",
+            "source": "action-buy",
+            "sourceHandle": "out-signal",
+            "target": "risk-tp",
+            "targetHandle": "in-signal"
+          }
+        ],
+        "viewport": {
+          "x": 20,
+          "y": 20,
+          "zoom": 0.85
+        }
+      },
+      "files": [
+        {
+          "path": "src/Main.mq5",
+          "language": "mql5",
+          "content": "//+------------------------------------------------------------------+\n//| EMA Cross + RSI Reversal EA (EXPERT-ADVISOR)\n//| Generated by MEVO Strategy Lab from shared Strategy Specification\n//| MEVO_SPEC_HASH: spec-0bee29a2e7c9994d\n//+------------------------------------------------------------------+\n#property copyright \"2026 mevoAi\"\n#property link      \"https://mevoquant.io\"\n#property version   \"1.00\"\n\n#include <Trade\\Trade.mqh>\nCTrade trade;\n\n//--- Strategy Input Parameters\ninput ulong  InpMagicNumber         = 20260410;\ninput string InpTradeComment        = \"MEVO Strategy Lab EA\";\ninput int    InpSlippagePoints      = 15;\ninput double InpFixedLots           = 0.1;\ninput double InpRiskPercent         = 1;\ninput double InpMaxExposureLots     = 2;\ninput double InpMaxDailyLossPct     = 3;\ninput double InpMaxDrawdownPct      = 8;\ninput int    InpMaxOpenPositions    = 1;\ninput double InpStopLossValue       = 35; // Mode: FIXED_PIPS\ninput double InpTakeProfitValue     = 70; // Mode: FIXED_PIPS\ninput bool   InpBarCloseOnly        = true;\ninput bool   InpUseSessionFilter    = true;\ninput int    InpSessionStartUtc     = 7;\ninput int    InpSessionEndUtc       = 20;\ninput int    InpMaxSpreadPoints     = 25;\ninput int InpFastEmaPeriod = 50; // Fast EMA Period\ninput int InpSlowEmaPeriod = 200; // Slow EMA Period\ninput int InpRsiPeriod = 14; // RSI Period\ninput double InpRsiCrossLevel = 30; // RSI Cross Above Level\ninput double InpStopLossPips = 35; // Stop Loss (Pips)\ninput double InpTakeProfitPips = 70; // Take Profit (Pips)\n\n//--- Indicator Handles & Series Buffers\nint    h_ind_ema_fast = INVALID_HANDLE; // EMA (50)\ndouble ind_ema_fast_Buf0[];\nint    h_ind_ema_slow = INVALID_HANDLE; // EMA (200)\ndouble ind_ema_slow_Buf0[];\nint    h_ind_rsi_14 = INVALID_HANDLE; // RSI (14)\ndouble ind_rsi_14_Buf0[];\ndatetime ExtLastBarTime = 0;\ndouble   ExtPeakEquity  = 0.0;\ndouble   ExtDayStartBalance = 0.0;\nint      ExtCurrentDayOfYear = -1;\n\nint OnInit()\n{\n   trade.SetExpertMagicNumber(InpMagicNumber);\n   trade.SetDeviationInPoints(InpSlippagePoints);\n   ExtPeakEquity = AccountInfoDouble(ACCOUNT_EQUITY);\n   ExtDayStartBalance = AccountInfoDouble(ACCOUNT_BALANCE);\n   h_ind_ema_fast = iMA(_Symbol, _Period, 50, 0, MODE_EMA, PRICE_CLOSE);\n   if(h_ind_ema_fast == INVALID_HANDLE) { Print(\"Failed to create handle for EMA (50)\"); return(INIT_FAILED); }\n   ArraySetAsSeries(ind_ema_fast_Buf0, true);\n   h_ind_ema_slow = iMA(_Symbol, _Period, 200, 0, MODE_EMA, PRICE_CLOSE);\n   if(h_ind_ema_slow == INVALID_HANDLE) { Print(\"Failed to create handle for EMA (200)\"); return(INIT_FAILED); }\n   ArraySetAsSeries(ind_ema_slow_Buf0, true);\n   h_ind_rsi_14 = iRSI(_Symbol, _Period, 14, PRICE_CLOSE);\n   if(h_ind_rsi_14 == INVALID_HANDLE) { Print(\"Failed to create handle for RSI (14)\"); return(INIT_FAILED); }\n   ArraySetAsSeries(ind_rsi_14_Buf0, true);\n   return(INIT_SUCCEEDED);\n}\n\nvoid OnDeinit(const int reason)\n{\n   if(h_ind_ema_fast != INVALID_HANDLE) IndicatorRelease(h_ind_ema_fast);\n   if(h_ind_ema_slow != INVALID_HANDLE) IndicatorRelease(h_ind_ema_slow);\n   if(h_ind_rsi_14 != INVALID_HANDLE) IndicatorRelease(h_ind_rsi_14);\n}\n\ndouble NormalizeVolume(const double rawLots)\n{\n   double minVol  = SymbolInfoDouble(_Symbol, SYMBOL_VOLUME_MIN);\n   double maxVol  = SymbolInfoDouble(_Symbol, SYMBOL_VOLUME_MAX);\n   double stepVol = SymbolInfoDouble(_Symbol, SYMBOL_VOLUME_STEP);\n   if(stepVol <= 0.0) stepVol = 0.01;\n   double stepped = MathFloor(rawLots / stepVol) * stepVol;\n   stepped = MathMax(minVol, MathMin(maxVol, stepped));\n   return NormalizeDouble(stepped, 2);\n}\n\ndouble CalculatePositionLots(const double slDistancePoints)\n{\n   double equity = AccountInfoDouble(ACCOUNT_EQUITY);\n   double riskMoney = equity * (InpRiskPercent / 100.0);\n   double tickVal = SymbolInfoDouble(_Symbol, SYMBOL_TRADE_TICK_VALUE);\n   double tickSize = SymbolInfoDouble(_Symbol, SYMBOL_TRADE_TICK_SIZE);\n   if(slDistancePoints <= 0.0 || tickVal <= 0.0 || tickSize <= 0.0) return NormalizeVolume(InpFixedLots);\n   double pointCostPerLot = (tickVal / tickSize) * _Point;\n   double raw = riskMoney / (slDistancePoints * pointCostPerLot);\n   return NormalizeVolume(raw);\n}\n\nbool CheckStopsLevel(const double entryPrice, double &slPrice, double &tpPrice, const bool isBuy)\n{\n   long stopsLevel = SymbolInfoInteger(_Symbol, SYMBOL_TRADE_STOPS_LEVEL);\n   double minDist = (double)stopsLevel * _Point;\n   if(slPrice > 0.0 && MathAbs(entryPrice - slPrice) < minDist)\n      slPrice = isBuy ? (entryPrice - minDist) : (entryPrice + minDist);\n   if(tpPrice > 0.0 && MathAbs(tpPrice - entryPrice) < minDist)\n      tpPrice = isBuy ? (entryPrice + minDist) : (entryPrice - minDist);\n   slPrice = (slPrice > 0.0) ? NormalizeDouble(slPrice, _Digits) : 0.0;\n   tpPrice = (tpPrice > 0.0) ? NormalizeDouble(tpPrice, _Digits) : 0.0;\n   return true;\n}\n\nvoid CountStrategyPositions(int &countOut, double &lotsOut)\n{\n   countOut = 0; lotsOut = 0.0;\n   for(int i = PositionsTotal() - 1; i >= 0; i--)\n   {\n      ulong ticket = PositionGetTicket(i);\n      if(!PositionSelectByTicket(ticket)) continue;\n      if(PositionGetString(POSITION_SYMBOL) == _Symbol && PositionGetInteger(POSITION_MAGIC) == (long)InpMagicNumber)\n      {\n         countOut++;\n         lotsOut += PositionGetDouble(POSITION_VOLUME);\n      }\n   }\n}\n\nvoid CloseAllStrategyPositions()\n{\n   for(int i = PositionsTotal() - 1; i >= 0; i--)\n   {\n      ulong ticket = PositionGetTicket(i);\n      if(!PositionSelectByTicket(ticket)) continue;\n      if(PositionGetString(POSITION_SYMBOL) == _Symbol && PositionGetInteger(POSITION_MAGIC) == (long)InpMagicNumber)\n         trade.PositionClose(ticket);\n   }\n}\n\nvoid ManageOpenPositions()\n{\n   double pipPoint = (_Digits == 3 || _Digits == 5) ? (_Point * 10.0) : _Point;\n   for(int i = PositionsTotal() - 1; i >= 0; i--)\n   {\n      ulong ticket = PositionGetTicket(i);\n      if(!PositionSelectByTicket(ticket)) continue;\n      if(PositionGetString(POSITION_SYMBOL) != _Symbol || PositionGetInteger(POSITION_MAGIC) != (long)InpMagicNumber) continue;\n      long posType = PositionGetInteger(POSITION_TYPE);\n      double openPrice = PositionGetDouble(POSITION_PRICE_OPEN);\n      double curSl = PositionGetDouble(POSITION_SL);\n      double curTp = PositionGetDouble(POSITION_TP);\n      double curPrice = (posType == POSITION_TYPE_BUY) ? SymbolInfoDouble(_Symbol, SYMBOL_BID) : SymbolInfoDouble(_Symbol, SYMBOL_ASK);\n      // Break-Even Protection (25 pips -> +3 pips)\n      double beTrigger = 25.0 * pipPoint;\n      double beOffset  = 3.0 * pipPoint;\n      if(posType == POSITION_TYPE_BUY && (curPrice - openPrice) >= beTrigger && (curSl < openPrice || curSl == 0.0))\n         trade.PositionModify(ticket, NormalizeDouble(openPrice + beOffset, _Digits), curTp);\n      if(posType == POSITION_TYPE_SELL && (openPrice - curPrice) >= beTrigger && (curSl > openPrice || curSl == 0.0))\n         trade.PositionModify(ticket, NormalizeDouble(openPrice - beOffset, _Digits), curTp);\n   }\n}\n\nbool PassesExecutionFilters()\n{\n   MqlDateTime dt;\n   TimeToStruct(TimeGMT(), dt);\n   if(dt.day_of_year != ExtCurrentDayOfYear) { ExtCurrentDayOfYear = dt.day_of_year; ExtDayStartBalance = AccountInfoDouble(ACCOUNT_BALANCE); }\n   double eq = AccountInfoDouble(ACCOUNT_EQUITY);\n   if(eq > ExtPeakEquity) ExtPeakEquity = eq;\n   if(ExtDayStartBalance > 0.0 && ((ExtDayStartBalance - eq) / ExtDayStartBalance) * 100.0 >= InpMaxDailyLossPct) return false;\n   if(ExtPeakEquity > 0.0 && ((ExtPeakEquity - eq) / ExtPeakEquity) * 100.0 >= InpMaxDrawdownPct) return false;\n   if(InpUseSessionFilter && (dt.hour < InpSessionStartUtc || dt.hour >= InpSessionEndUtc)) return false;\n   if(SymbolInfoInteger(_Symbol, SYMBOL_SPREAD) > InpMaxSpreadPoints) return false;\n   return true;\n}\n\nvoid OnTick()\n{\n   ManageOpenPositions();\n\n   datetime barTime = iTime(_Symbol, _Period, 0);\n   if(InpBarCloseOnly)\n   {\n      if(barTime == ExtLastBarTime) return;\n      ExtLastBarTime = barTime;\n   }\n\n   if(CopyBuffer(h_ind_ema_fast, 0, 0, 4, ind_ema_fast_Buf0) < 4) return;\n   if(CopyBuffer(h_ind_ema_slow, 0, 0, 4, ind_ema_slow_Buf0) < 4) return;\n   if(CopyBuffer(h_ind_rsi_14, 0, 0, 4, ind_rsi_14_Buf0) < 4) return;\n\n   int openCount = 0; double openLots = 0.0;\n   CountStrategyPositions(openCount, openLots);\n\n   bool exitSignal = (((ind_rsi_14_Buf0[1] < 75.0 && ind_rsi_14_Buf0[2] >= 75.0)));\n   if(exitSignal && openCount > 0) { CloseAllStrategyPositions(); return; }\n\n   if(!PassesExecutionFilters()) return;\n   if(openCount >= InpMaxOpenPositions || openLots >= InpMaxExposureLots) return;\n\n   bool confirmOk = (((ind_rsi_14_Buf0[1] > ind_rsi_14_Buf0[2])));\n   bool buySignal  = confirmOk && (((ind_ema_fast_Buf0[1] > ind_ema_slow_Buf0[1])) && ((ind_rsi_14_Buf0[1] > 30.0 && ind_rsi_14_Buf0[2] <= 30.0)));\n   bool sellSignal = confirmOk && (false);\n\n   double pipPoint = (_Digits == 3 || _Digits == 5) ? (_Point * 10.0) : _Point;\n   double ask = SymbolInfoDouble(_Symbol, SYMBOL_ASK);\n   double bid = SymbolInfoDouble(_Symbol, SYMBOL_BID);\n   double slDistPrice = InpStopLossValue * pipPoint;\n   double tpDistPrice = InpTakeProfitValue * pipPoint;\n   double slPoints = (slDistPrice > 0.0) ? (slDistPrice / _Point) : 250.0;\n   double lots = CalculatePositionLots(slPoints);\n\n   if(buySignal)\n   {\n      double sl = (slDistPrice > 0.0) ? (ask - slDistPrice) : 0.0;\n      double tp = (tpDistPrice > 0.0) ? (ask + tpDistPrice) : 0.0;\n      CheckStopsLevel(ask, sl, tp, true);\n      trade.Buy(lots, _Symbol, ask, sl, tp, InpTradeComment);\n   }\n   else if(sellSignal)\n   {\n      double sl = (slDistPrice > 0.0) ? (bid + slDistPrice) : 0.0;\n      double tp = (tpDistPrice > 0.0) ? (bid - tpDistPrice) : 0.0;\n      CheckStopsLevel(bid, sl, tp, false);\n      trade.Sell(lots, _Symbol, bid, sl, tp, InpTradeComment);\n   }\n}\n",
+          "updatedAt": "2026-12-12T13:35:09.230Z"
+        },
+        {
+          "path": "config/strategy.spec.json",
+          "language": "json",
+          "content": "{\n  \"schemaVersion\": \"1.0.0\",\n  \"id\": \"proj-655b21ab\",\n  \"projectType\": \"expert-advisor\",\n  \"name\": \"EMA Cross + RSI Reversal EA\",\n  \"description\": \"Trend-aligned pullback strategy: triggers BUY when EMA(50) exceeds EMA(200) AND RSI(14) crosses above 30, gated by configurable confirmation with SL/TP protection.\",\n  \"targetPlatform\": \"MetaTrader 5\",\n  \"languageTarget\": \"MQL5\",\n  \"metadata\": {\n    \"createdAt\": \"2026-12-12T13:35:09.230Z\",\n    \"updatedAt\": \"2026-12-12T13:35:09.230Z\",\n    \"author\": \"usr_3300085ae74465d5\",\n    \"tags\": [\n      \"expert-advisor\"\n    ]\n  },\n  \"symbols\": [\n    \"EURUSD\"\n  ],\n  \"timeframes\": [\n    \"M15\",\n    \"H1\",\n    \"H4\"\n  ],\n  \"primaryTimeframe\": \"H1\",\n  \"direction\": \"LONG_ONLY\",\n  \"inputParameters\": [\n    {\n      \"id\": \"param-fast-ema\",\n      \"name\": \"InpFastEmaPeriod\",\n      \"label\": \"Fast EMA Period\",\n      \"type\": \"int\",\n      \"value\": 50,\n      \"range\": {\n        \"min\": 10,\n        \"max\": 150,\n        \"step\": 5,\n        \"optimizable\": true\n      }\n    },\n    {\n      \"id\": \"param-slow-ema\",\n      \"name\": \"InpSlowEmaPeriod\",\n      \"label\": \"Slow EMA Period\",\n      \"type\": \"int\",\n      \"value\": 200,\n      \"range\": {\n        \"min\": 100,\n        \"max\": 400,\n        \"step\": 10,\n        \"optimizable\": true\n      }\n    },\n    {\n      \"id\": \"param-rsi-period\",\n      \"name\": \"InpRsiPeriod\",\n      \"label\": \"RSI Period\",\n      \"type\": \"int\",\n      \"value\": 14,\n      \"range\": {\n        \"min\": 7,\n        \"max\": 28,\n        \"step\": 1,\n        \"optimizable\": true\n      }\n    },\n    {\n      \"id\": \"param-rsi-trigger\",\n      \"name\": \"InpRsiCrossLevel\",\n      \"label\": \"RSI Cross Above Level\",\n      \"type\": \"double\",\n      \"value\": 30,\n      \"range\": {\n        \"min\": 20,\n        \"max\": 45,\n        \"step\": 2.5,\n        \"optimizable\": true\n      }\n    },\n    {\n      \"id\": \"param-sl-pips\",\n      \"name\": \"InpStopLossPips\",\n      \"label\": \"Stop Loss (Pips)\",\n      \"type\": \"double\",\n      \"value\": 35,\n      \"range\": {\n        \"min\": 10,\n        \"max\": 120,\n        \"step\": 5,\n        \"optimizable\": true\n      }\n    },\n    {\n      \"id\": \"param-tp-pips\",\n      \"name\": \"InpTakeProfitPips\",\n      \"label\": \"Take Profit (Pips)\",\n      \"type\": \"double\",\n      \"value\": 70,\n      \"range\": {\n        \"min\": 20,\n        \"max\": 300,\n        \"step\": 10,\n        \"optimizable\": true\n      }\n    }\n  ],\n  \"indicators\": [\n    {\n      \"id\": \"ind-ema-fast\",\n      \"kind\": \"EMA\",\n      \"label\": \"EMA (50)\",\n      \"timeframe\": \"CURRENT\",\n      \"params\": {\n        \"period\": 50,\n        \"shift\": 0,\n        \"appliedPrice\": \"PRICE_CLOSE\"\n      },\n      \"outputBuffers\": [\n        \"Main\"\n      ]\n    },\n    {\n      \"id\": \"ind-ema-slow\",\n      \"kind\": \"EMA\",\n      \"label\": \"EMA (200)\",\n      \"timeframe\": \"CURRENT\",\n      \"params\": {\n        \"period\": 200,\n        \"shift\": 0,\n        \"appliedPrice\": \"PRICE_CLOSE\"\n      },\n      \"outputBuffers\": [\n        \"Main\"\n      ]\n    },\n    {\n      \"id\": \"ind-rsi-14\",\n      \"kind\": \"RSI\",\n      \"label\": \"RSI (14)\",\n      \"timeframe\": \"CURRENT\",\n      \"params\": {\n        \"period\": 14,\n        \"appliedPrice\": \"PRICE_CLOSE\"\n      },\n      \"outputBuffers\": [\n        \"Main\"\n      ]\n    }\n  ],\n  \"buyEntryRules\": {\n    \"id\": \"buy-root-and\",\n    \"nodeType\": \"group\",\n    \"operator\": \"AND\",\n    \"label\": \"Trend + Momentum Entry\",\n    \"children\": [\n      {\n        \"id\": \"cond-ema-gt\",\n        \"nodeType\": \"comparison\",\n        \"operator\": \"GT\",\n        \"label\": \"EMA 50 > EMA 200\",\n        \"left\": {\n          \"kind\": \"indicator\",\n          \"indicatorId\": \"ind-ema-fast\",\n          \"buffer\": \"Main\",\n          \"shift\": 1\n        },\n        \"right\": {\n          \"kind\": \"indicator\",\n          \"indicatorId\": \"ind-ema-slow\",\n          \"buffer\": \"Main\",\n          \"shift\": 1\n        }\n      },\n      {\n        \"id\": \"cond-rsi-cross\",\n        \"nodeType\": \"comparison\",\n        \"operator\": \"CROSS_ABOVE\",\n        \"label\": \"RSI(14) Crosses Above 30\",\n        \"left\": {\n          \"kind\": \"indicator\",\n          \"indicatorId\": \"ind-rsi-14\",\n          \"buffer\": \"Main\",\n          \"shift\": 1\n        },\n        \"right\": {\n          \"kind\": \"constant\",\n          \"constantValue\": 30\n        }\n      }\n    ]\n  },\n  \"sellEntryRules\": {\n    \"id\": \"sell-root\",\n    \"nodeType\": \"group\",\n    \"operator\": \"AND\",\n    \"label\": \"Sell Entry Rules\",\n    \"children\": []\n  },\n  \"confirmationRules\": {\n    \"id\": \"confirm-root\",\n    \"nodeType\": \"group\",\n    \"operator\": \"AND\",\n    \"label\": \"Configurable Confirmation\",\n    \"children\": [\n      {\n        \"id\": \"cond-confirm-rsi-rising\",\n        \"nodeType\": \"comparison\",\n        \"operator\": \"RISING\",\n        \"label\": \"RSI Momentum Rising\",\n        \"left\": {\n          \"kind\": \"indicator\",\n          \"indicatorId\": \"ind-rsi-14\",\n          \"buffer\": \"Main\",\n          \"shift\": 1\n        }\n      }\n    ]\n  },\n  \"exitRules\": {\n    \"id\": \"exit-root\",\n    \"nodeType\": \"group\",\n    \"operator\": \"OR\",\n    \"label\": \"Exit Rules\",\n    \"children\": [\n      {\n        \"id\": \"cond-exit-rsi-ob\",\n        \"nodeType\": \"comparison\",\n        \"operator\": \"CROSS_BELOW\",\n        \"label\": \"RSI Crosses Below 75\",\n        \"left\": {\n          \"kind\": \"indicator\",\n          \"indicatorId\": \"ind-rsi-14\",\n          \"buffer\": \"Main\",\n          \"shift\": 1\n        },\n        \"right\": {\n          \"kind\": \"constant\",\n          \"constantValue\": 75\n        }\n      }\n    ]\n  },\n  \"eaConfig\": {\n    \"strategyMode\": \"directional\",\n    \"magicNumber\": 20260410,\n    \"comment\": \"MEVO Strategy Lab EA\",\n    \"allowMultipleEntries\": false,\n    \"requireEntryConfirmation\": true,\n    \"positionManagement\": {\n      \"stopLossMode\": \"FIXED_PIPS\",\n      \"stopLossValue\": 35,\n      \"takeProfitMode\": \"FIXED_PIPS\",\n      \"takeProfitValue\": 70,\n      \"trailingStopEnabled\": false,\n      \"trailingStartPips\": 25,\n      \"trailingStepPips\": 10,\n      \"breakEvenEnabled\": true,\n      \"breakEvenTriggerPips\": 25,\n      \"breakEvenOffsetPips\": 3,\n      \"partialCloseEnabled\": false,\n      \"partialClosePercent\": 50,\n      \"partialCloseTriggerPips\": 40,\n      \"maxOpenPositions\": 1\n    },\n    \"riskManagement\": {\n      \"sizingMode\": \"PERCENT_RISK\",\n      \"fixedLots\": 0.1,\n      \"riskPercentPerTrade\": 1,\n      \"equityPerLotUnit\": 10000,\n      \"maxTotalExposureLots\": 2,\n      \"maxDailyLossPercent\": 3,\n      \"maxOverallDrawdownPercent\": 8\n    },\n    \"filters\": {\n      \"sessionEnabled\": true,\n      \"sessionStartHourUtc\": 7,\n      \"sessionEndHourUtc\": 20,\n      \"maxSpreadPoints\": 25,\n      \"volatilityFilterEnabled\": false,\n      \"minAtrValue\": 0.0003,\n      \"maxAtrValue\": 0.004,\n      \"newsFilterEnabled\": false,\n      \"newsWindowMinutesBefore\": 30,\n      \"newsWindowMinutesAfter\": 30,\n      \"trendFilterEnabled\": false,\n      \"trendFilterPeriod\": 200,\n      \"multiTimeframeEnabled\": false,\n      \"higherTimeframe\": \"H4\",\n      \"multiSymbolList\": [\n        \"EURUSD\"\n      ]\n    },\n    \"gridConfig\": {\n      \"enabled\": false,\n      \"gridStepPoints\": 200,\n      \"maxGridLevels\": 5,\n      \"lotMultiplier\": 1.3,\n      \"equityCircuitBreakerPercent\": 10\n    }\n  },\n  \"indicatorBuilder\": {\n    \"separateWindow\": true,\n    \"formulaExpression\": \"iRSI_Val - 50.0\",\n    \"baseSourceKind\": \"RSI\",\n    \"buffers\": [\n      {\n        \"index\": 0,\n        \"name\": \"MomentumDelta\",\n        \"plotType\": \"LINE\",\n        \"colorHex\": \"#8755E8\",\n        \"lineWidth\": 2,\n        \"style\": \"SOLID\"\n      }\n    ],\n    \"alerts\": {\n      \"enabled\": true,\n      \"triggerCondition\": \"CROSS_ZERO\",\n      \"thresholdValue\": 0,\n      \"message\": \"Momentum Delta crossed zero line\"\n    },\n    \"mtfEnabled\": false,\n    \"mtfTimeframe\": \"H4\"\n  },\n  \"executionConstraints\": {\n    \"slippagePoints\": 15,\n    \"checkVolumeStep\": true,\n    \"checkStopsLevel\": true,\n    \"barCloseOnly\": true\n  },\n  \"sourceAssociations\": {\n    \"entryFilePath\": \"src/Main.mq5\",\n    \"lastSyncedSpecHash\": \"spec-0bee29a2e7c9994d\",\n    \"syncState\": \"IN_SYNC\",\n    \"lastSyncedAt\": \"2026-12-12T13:35:09.230Z\"\n  }\n}",
+          "readOnly": true,
+          "updatedAt": "2026-12-12T13:35:09.230Z"
+        }
+      ],
+      "versions": [
+        {
+          "versionId": "proj-655b21ab-v1",
+          "versionNumber": 1,
+          "label": "Initial project snapshot",
+          "createdAt": "2026-12-12T13:35:09.230Z",
+          "spec": {
+            "schemaVersion": "1.0.0",
+            "id": "proj-655b21ab",
+            "projectType": "expert-advisor",
+            "name": "EMA Cross + RSI Reversal EA",
+            "description": "Trend-aligned pullback strategy: triggers BUY when EMA(50) exceeds EMA(200) AND RSI(14) crosses above 30, gated by configurable confirmation with SL/TP protection.",
+            "targetPlatform": "MetaTrader 5",
+            "languageTarget": "MQL5",
+            "metadata": {
+              "createdAt": "2026-12-12T13:35:09.230Z",
+              "updatedAt": "2026-12-12T13:35:09.230Z",
+              "author": "usr_3300085ae74465d5",
+              "tags": [
+                "expert-advisor"
+              ]
+            },
+            "symbols": [
+              "EURUSD"
+            ],
+            "timeframes": [
+              "M15",
+              "H1",
+              "H4"
+            ],
+            "primaryTimeframe": "H1",
+            "direction": "LONG_ONLY",
+            "inputParameters": [
+              {
+                "id": "param-fast-ema",
+                "name": "InpFastEmaPeriod",
+                "label": "Fast EMA Period",
+                "type": "int",
+                "value": 50,
+                "range": {
+                  "min": 10,
+                  "max": 150,
+                  "step": 5,
+                  "optimizable": true
+                }
+              },
+              {
+                "id": "param-slow-ema",
+                "name": "InpSlowEmaPeriod",
+                "label": "Slow EMA Period",
+                "type": "int",
+                "value": 200,
+                "range": {
+                  "min": 100,
+                  "max": 400,
+                  "step": 10,
+                  "optimizable": true
+                }
+              },
+              {
+                "id": "param-rsi-period",
+                "name": "InpRsiPeriod",
+                "label": "RSI Period",
+                "type": "int",
+                "value": 14,
+                "range": {
+                  "min": 7,
+                  "max": 28,
+                  "step": 1,
+                  "optimizable": true
+                }
+              },
+              {
+                "id": "param-rsi-trigger",
+                "name": "InpRsiCrossLevel",
+                "label": "RSI Cross Above Level",
+                "type": "double",
+                "value": 30,
+                "range": {
+                  "min": 20,
+                  "max": 45,
+                  "step": 2.5,
+                  "optimizable": true
+                }
+              },
+              {
+                "id": "param-sl-pips",
+                "name": "InpStopLossPips",
+                "label": "Stop Loss (Pips)",
+                "type": "double",
+                "value": 35,
+                "range": {
+                  "min": 10,
+                  "max": 120,
+                  "step": 5,
+                  "optimizable": true
+                }
+              },
+              {
+                "id": "param-tp-pips",
+                "name": "InpTakeProfitPips",
+                "label": "Take Profit (Pips)",
+                "type": "double",
+                "value": 70,
+                "range": {
+                  "min": 20,
+                  "max": 300,
+                  "step": 10,
+                  "optimizable": true
+                }
+              }
+            ],
+            "indicators": [
+              {
+                "id": "ind-ema-fast",
+                "kind": "EMA",
+                "label": "EMA (50)",
+                "timeframe": "CURRENT",
+                "params": {
+                  "period": 50,
+                  "shift": 0,
+                  "appliedPrice": "PRICE_CLOSE"
+                },
+                "outputBuffers": [
+                  "Main"
+                ]
+              },
+              {
+                "id": "ind-ema-slow",
+                "kind": "EMA",
+                "label": "EMA (200)",
+                "timeframe": "CURRENT",
+                "params": {
+                  "period": 200,
+                  "shift": 0,
+                  "appliedPrice": "PRICE_CLOSE"
+                },
+                "outputBuffers": [
+                  "Main"
+                ]
+              },
+              {
+                "id": "ind-rsi-14",
+                "kind": "RSI",
+                "label": "RSI (14)",
+                "timeframe": "CURRENT",
+                "params": {
+                  "period": 14,
+                  "appliedPrice": "PRICE_CLOSE"
+                },
+                "outputBuffers": [
+                  "Main"
+                ]
+              }
+            ],
+            "buyEntryRules": {
+              "id": "buy-root-and",
+              "nodeType": "group",
+              "operator": "AND",
+              "label": "Trend + Momentum Entry",
+              "children": [
+                {
+                  "id": "cond-ema-gt",
+                  "nodeType": "comparison",
+                  "operator": "GT",
+                  "label": "EMA 50 > EMA 200",
+                  "left": {
+                    "kind": "indicator",
+                    "indicatorId": "ind-ema-fast",
+                    "buffer": "Main",
+                    "shift": 1
+                  },
+                  "right": {
+                    "kind": "indicator",
+                    "indicatorId": "ind-ema-slow",
+                    "buffer": "Main",
+                    "shift": 1
+                  }
+                },
+                {
+                  "id": "cond-rsi-cross",
+                  "nodeType": "comparison",
+                  "operator": "CROSS_ABOVE",
+                  "label": "RSI(14) Crosses Above 30",
+                  "left": {
+                    "kind": "indicator",
+                    "indicatorId": "ind-rsi-14",
+                    "buffer": "Main",
+                    "shift": 1
+                  },
+                  "right": {
+                    "kind": "constant",
+                    "constantValue": 30
+                  }
+                }
+              ]
+            },
+            "sellEntryRules": {
+              "id": "sell-root",
+              "nodeType": "group",
+              "operator": "AND",
+              "label": "Sell Entry Rules",
+              "children": []
+            },
+            "confirmationRules": {
+              "id": "confirm-root",
+              "nodeType": "group",
+              "operator": "AND",
+              "label": "Configurable Confirmation",
+              "children": [
+                {
+                  "id": "cond-confirm-rsi-rising",
+                  "nodeType": "comparison",
+                  "operator": "RISING",
+                  "label": "RSI Momentum Rising",
+                  "left": {
+                    "kind": "indicator",
+                    "indicatorId": "ind-rsi-14",
+                    "buffer": "Main",
+                    "shift": 1
+                  }
+                }
+              ]
+            },
+            "exitRules": {
+              "id": "exit-root",
+              "nodeType": "group",
+              "operator": "OR",
+              "label": "Exit Rules",
+              "children": [
+                {
+                  "id": "cond-exit-rsi-ob",
+                  "nodeType": "comparison",
+                  "operator": "CROSS_BELOW",
+                  "label": "RSI Crosses Below 75",
+                  "left": {
+                    "kind": "indicator",
+                    "indicatorId": "ind-rsi-14",
+                    "buffer": "Main",
+                    "shift": 1
+                  },
+                  "right": {
+                    "kind": "constant",
+                    "constantValue": 75
+                  }
+                }
+              ]
+            },
+            "eaConfig": {
+              "strategyMode": "directional",
+              "magicNumber": 20260410,
+              "comment": "MEVO Strategy Lab EA",
+              "allowMultipleEntries": false,
+              "requireEntryConfirmation": true,
+              "positionManagement": {
+                "stopLossMode": "FIXED_PIPS",
+                "stopLossValue": 35,
+                "takeProfitMode": "FIXED_PIPS",
+                "takeProfitValue": 70,
+                "trailingStopEnabled": false,
+                "trailingStartPips": 25,
+                "trailingStepPips": 10,
+                "breakEvenEnabled": true,
+                "breakEvenTriggerPips": 25,
+                "breakEvenOffsetPips": 3,
+                "partialCloseEnabled": false,
+                "partialClosePercent": 50,
+                "partialCloseTriggerPips": 40,
+                "maxOpenPositions": 1
+              },
+              "riskManagement": {
+                "sizingMode": "PERCENT_RISK",
+                "fixedLots": 0.1,
+                "riskPercentPerTrade": 1,
+                "equityPerLotUnit": 10000,
+                "maxTotalExposureLots": 2,
+                "maxDailyLossPercent": 3,
+                "maxOverallDrawdownPercent": 8
+              },
+              "filters": {
+                "sessionEnabled": true,
+                "sessionStartHourUtc": 7,
+                "sessionEndHourUtc": 20,
+                "maxSpreadPoints": 25,
+                "volatilityFilterEnabled": false,
+                "minAtrValue": 0.0003,
+                "maxAtrValue": 0.004,
+                "newsFilterEnabled": false,
+                "newsWindowMinutesBefore": 30,
+                "newsWindowMinutesAfter": 30,
+                "trendFilterEnabled": false,
+                "trendFilterPeriod": 200,
+                "multiTimeframeEnabled": false,
+                "higherTimeframe": "H4",
+                "multiSymbolList": [
+                  "EURUSD"
+                ]
+              },
+              "gridConfig": {
+                "enabled": false,
+                "gridStepPoints": 200,
+                "maxGridLevels": 5,
+                "lotMultiplier": 1.3,
+                "equityCircuitBreakerPercent": 10
+              }
+            },
+            "indicatorBuilder": {
+              "separateWindow": true,
+              "formulaExpression": "iRSI_Val - 50.0",
+              "baseSourceKind": "RSI",
+              "buffers": [
+                {
+                  "index": 0,
+                  "name": "MomentumDelta",
+                  "plotType": "LINE",
+                  "colorHex": "#8755E8",
+                  "lineWidth": 2,
+                  "style": "SOLID"
+                }
+              ],
+              "alerts": {
+                "enabled": true,
+                "triggerCondition": "CROSS_ZERO",
+                "thresholdValue": 0,
+                "message": "Momentum Delta crossed zero line"
+              },
+              "mtfEnabled": false,
+              "mtfTimeframe": "H4"
+            },
+            "executionConstraints": {
+              "slippagePoints": 15,
+              "checkVolumeStep": true,
+              "checkStopsLevel": true,
+              "barCloseOnly": true
+            },
+            "sourceAssociations": {
+              "entryFilePath": "src/Main.mq5",
+              "lastSyncedSpecHash": "spec-0bee29a2e7c9994d",
+              "syncState": "IN_SYNC",
+              "lastSyncedAt": "2026-12-12T13:35:09.230Z"
+            }
+          },
+          "visualGraph": {
+            "nodes": [
+              {
+                "id": "ind-ema-fast",
+                "type": "strategyNode",
+                "position": {
+                  "x": 60,
+                  "y": 60
+                },
+                "data": {
+                  "componentType": "EMA",
+                  "category": "Trend Indicators",
+                  "label": "EMA (50)",
+                  "timeframe": "CURRENT",
+                  "linkedIndicatorId": "ind-ema-fast",
+                  "params": {
+                    "period": 50,
+                    "shift": 0,
+                    "appliedPrice": "PRICE_CLOSE",
+                    "timeframe": "CURRENT"
+                  }
+                }
+              },
+              {
+                "id": "ind-ema-slow",
+                "type": "strategyNode",
+                "position": {
+                  "x": 60,
+                  "y": 210
+                },
+                "data": {
+                  "componentType": "EMA",
+                  "category": "Trend Indicators",
+                  "label": "EMA (200)",
+                  "timeframe": "CURRENT",
+                  "linkedIndicatorId": "ind-ema-slow",
+                  "params": {
+                    "period": 200,
+                    "shift": 0,
+                    "appliedPrice": "PRICE_CLOSE",
+                    "timeframe": "CURRENT"
+                  }
+                }
+              },
+              {
+                "id": "ind-rsi-14",
+                "type": "strategyNode",
+                "position": {
+                  "x": 60,
+                  "y": 370
+                },
+                "data": {
+                  "componentType": "RSI",
+                  "category": "Momentum Indicators",
+                  "label": "RSI (14)",
+                  "timeframe": "CURRENT",
+                  "linkedIndicatorId": "ind-rsi-14",
+                  "params": {
+                    "period": 14,
+                    "appliedPrice": "PRICE_CLOSE",
+                    "timeframe": "CURRENT"
+                  }
+                }
+              },
+              {
+                "id": "cond-ema-gt",
+                "type": "strategyNode",
+                "position": {
+                  "x": 350,
+                  "y": 120
+                },
+                "data": {
+                  "componentType": "GT",
+                  "category": "Logical Components",
+                  "label": "EMA 50 > EMA 200",
+                  "params": {
+                    "threshold": 0
+                  }
+                }
+              },
+              {
+                "id": "cond-rsi-cross",
+                "type": "strategyNode",
+                "position": {
+                  "x": 350,
+                  "y": 310
+                },
+                "data": {
+                  "componentType": "CROSS_ABOVE",
+                  "category": "Logical Components",
+                  "label": "RSI Crosses Above 30",
+                  "params": {
+                    "threshold": 30
+                  }
+                }
+              },
+              {
+                "id": "cond-confirm-rsi-rising",
+                "type": "strategyNode",
+                "position": {
+                  "x": 350,
+                  "y": 470
+                },
+                "data": {
+                  "componentType": "RISING",
+                  "category": "Logical Components",
+                  "label": "RSI Rising Confirmation",
+                  "params": {
+                    "bars": 1
+                  }
+                }
+              },
+              {
+                "id": "buy-root-and",
+                "type": "strategyNode",
+                "position": {
+                  "x": 650,
+                  "y": 210
+                },
+                "data": {
+                  "componentType": "AND",
+                  "category": "Logical Components",
+                  "label": "Entry AND Gate",
+                  "params": {}
+                }
+              },
+              {
+                "id": "gate-entry-confirm",
+                "type": "strategyNode",
+                "position": {
+                  "x": 650,
+                  "y": 430
+                },
+                "data": {
+                  "componentType": "ENTRY_CONFIRMATION",
+                  "category": "Trading Conditions",
+                  "label": "Entry Confirmation",
+                  "params": {
+                    "required": true
+                  }
+                }
+              },
+              {
+                "id": "action-buy",
+                "type": "strategyNode",
+                "position": {
+                  "x": 940,
+                  "y": 270
+                },
+                "data": {
+                  "componentType": "BUY_SIGNAL",
+                  "category": "Trading Conditions",
+                  "label": "BUY Order Execution",
+                  "params": {
+                    "riskLots": 0.1
+                  }
+                }
+              },
+              {
+                "id": "risk-sl",
+                "type": "strategyNode",
+                "position": {
+                  "x": 1220,
+                  "y": 190
+                },
+                "data": {
+                  "componentType": "STOP_LOSS_RULE",
+                  "category": "Trading Conditions",
+                  "label": "Stop Loss (35 pips)",
+                  "params": {
+                    "mode": "FIXED_PIPS",
+                    "value": 35
+                  }
+                }
+              },
+              {
+                "id": "risk-tp",
+                "type": "strategyNode",
+                "position": {
+                  "x": 1220,
+                  "y": 350
+                },
+                "data": {
+                  "componentType": "TAKE_PROFIT_RULE",
+                  "category": "Trading Conditions",
+                  "label": "Take Profit (70 pips)",
+                  "params": {
+                    "mode": "FIXED_PIPS",
+                    "value": 70
+                  }
+                }
+              }
+            ],
+            "edges": [
+              {
+                "id": "e-ema50-gt",
+                "source": "ind-ema-fast",
+                "sourceHandle": "out-series",
+                "target": "cond-ema-gt",
+                "targetHandle": "in-a",
+                "animated": true
+              },
+              {
+                "id": "e-ema200-gt",
+                "source": "ind-ema-slow",
+                "sourceHandle": "out-series",
+                "target": "cond-ema-gt",
+                "targetHandle": "in-b",
+                "animated": true
+              },
+              {
+                "id": "e-rsi-cross",
+                "source": "ind-rsi-14",
+                "sourceHandle": "out-series",
+                "target": "cond-rsi-cross",
+                "targetHandle": "in-a",
+                "animated": true
+              },
+              {
+                "id": "e-rsi-rising",
+                "source": "ind-rsi-14",
+                "sourceHandle": "out-series",
+                "target": "cond-confirm-rsi-rising",
+                "targetHandle": "in-a"
+              },
+              {
+                "id": "e-gt-and",
+                "source": "cond-ema-gt",
+                "sourceHandle": "out-bool",
+                "target": "buy-root-and",
+                "targetHandle": "in-1",
+                "animated": true
+              },
+              {
+                "id": "e-cross-and",
+                "source": "cond-rsi-cross",
+                "sourceHandle": "out-bool",
+                "target": "buy-root-and",
+                "targetHandle": "in-2",
+                "animated": true
+              },
+              {
+                "id": "e-rising-confirm",
+                "source": "cond-confirm-rsi-rising",
+                "sourceHandle": "out-bool",
+                "target": "gate-entry-confirm",
+                "targetHandle": "in-cond"
+              },
+              {
+                "id": "e-and-buy",
+                "source": "buy-root-and",
+                "sourceHandle": "out-bool",
+                "target": "action-buy",
+                "targetHandle": "in-trigger",
+                "animated": true
+              },
+              {
+                "id": "e-confirm-buy",
+                "source": "gate-entry-confirm",
+                "sourceHandle": "out-bool",
+                "target": "action-buy",
+                "targetHandle": "in-confirm"
+              },
+              {
+                "id": "e-buy-sl",
+                "source": "action-buy",
+                "sourceHandle": "out-signal",
+                "target": "risk-sl",
+                "targetHandle": "in-signal"
+              },
+              {
+                "id": "e-buy-tp",
+                "source": "action-buy",
+                "sourceHandle": "out-signal",
+                "target": "risk-tp",
+                "targetHandle": "in-signal"
+              }
+            ],
+            "viewport": {
+              "x": 20,
+              "y": 20,
+              "zoom": 0.85
+            }
+          },
+          "files": [
+            {
+              "path": "src/Main.mq5",
+              "language": "mql5",
+              "content": "//+------------------------------------------------------------------+\n//| EMA Cross + RSI Reversal EA (EXPERT-ADVISOR)\n//| Generated by MEVO Strategy Lab from shared Strategy Specification\n//| MEVO_SPEC_HASH: spec-0bee29a2e7c9994d\n//+------------------------------------------------------------------+\n#property copyright \"2026 mevoAi\"\n#property link      \"https://mevoquant.io\"\n#property version   \"1.00\"\n\n#include <Trade\\Trade.mqh>\nCTrade trade;\n\n//--- Strategy Input Parameters\ninput ulong  InpMagicNumber         = 20260410;\ninput string InpTradeComment        = \"MEVO Strategy Lab EA\";\ninput int    InpSlippagePoints      = 15;\ninput double InpFixedLots           = 0.1;\ninput double InpRiskPercent         = 1;\ninput double InpMaxExposureLots     = 2;\ninput double InpMaxDailyLossPct     = 3;\ninput double InpMaxDrawdownPct      = 8;\ninput int    InpMaxOpenPositions    = 1;\ninput double InpStopLossValue       = 35; // Mode: FIXED_PIPS\ninput double InpTakeProfitValue     = 70; // Mode: FIXED_PIPS\ninput bool   InpBarCloseOnly        = true;\ninput bool   InpUseSessionFilter    = true;\ninput int    InpSessionStartUtc     = 7;\ninput int    InpSessionEndUtc       = 20;\ninput int    InpMaxSpreadPoints     = 25;\ninput int InpFastEmaPeriod = 50; // Fast EMA Period\ninput int InpSlowEmaPeriod = 200; // Slow EMA Period\ninput int InpRsiPeriod = 14; // RSI Period\ninput double InpRsiCrossLevel = 30; // RSI Cross Above Level\ninput double InpStopLossPips = 35; // Stop Loss (Pips)\ninput double InpTakeProfitPips = 70; // Take Profit (Pips)\n\n//--- Indicator Handles & Series Buffers\nint    h_ind_ema_fast = INVALID_HANDLE; // EMA (50)\ndouble ind_ema_fast_Buf0[];\nint    h_ind_ema_slow = INVALID_HANDLE; // EMA (200)\ndouble ind_ema_slow_Buf0[];\nint    h_ind_rsi_14 = INVALID_HANDLE; // RSI (14)\ndouble ind_rsi_14_Buf0[];\ndatetime ExtLastBarTime = 0;\ndouble   ExtPeakEquity  = 0.0;\ndouble   ExtDayStartBalance = 0.0;\nint      ExtCurrentDayOfYear = -1;\n\nint OnInit()\n{\n   trade.SetExpertMagicNumber(InpMagicNumber);\n   trade.SetDeviationInPoints(InpSlippagePoints);\n   ExtPeakEquity = AccountInfoDouble(ACCOUNT_EQUITY);\n   ExtDayStartBalance = AccountInfoDouble(ACCOUNT_BALANCE);\n   h_ind_ema_fast = iMA(_Symbol, _Period, 50, 0, MODE_EMA, PRICE_CLOSE);\n   if(h_ind_ema_fast == INVALID_HANDLE) { Print(\"Failed to create handle for EMA (50)\"); return(INIT_FAILED); }\n   ArraySetAsSeries(ind_ema_fast_Buf0, true);\n   h_ind_ema_slow = iMA(_Symbol, _Period, 200, 0, MODE_EMA, PRICE_CLOSE);\n   if(h_ind_ema_slow == INVALID_HANDLE) { Print(\"Failed to create handle for EMA (200)\"); return(INIT_FAILED); }\n   ArraySetAsSeries(ind_ema_slow_Buf0, true);\n   h_ind_rsi_14 = iRSI(_Symbol, _Period, 14, PRICE_CLOSE);\n   if(h_ind_rsi_14 == INVALID_HANDLE) { Print(\"Failed to create handle for RSI (14)\"); return(INIT_FAILED); }\n   ArraySetAsSeries(ind_rsi_14_Buf0, true);\n   return(INIT_SUCCEEDED);\n}\n\nvoid OnDeinit(const int reason)\n{\n   if(h_ind_ema_fast != INVALID_HANDLE) IndicatorRelease(h_ind_ema_fast);\n   if(h_ind_ema_slow != INVALID_HANDLE) IndicatorRelease(h_ind_ema_slow);\n   if(h_ind_rsi_14 != INVALID_HANDLE) IndicatorRelease(h_ind_rsi_14);\n}\n\ndouble NormalizeVolume(const double rawLots)\n{\n   double minVol  = SymbolInfoDouble(_Symbol, SYMBOL_VOLUME_MIN);\n   double maxVol  = SymbolInfoDouble(_Symbol, SYMBOL_VOLUME_MAX);\n   double stepVol = SymbolInfoDouble(_Symbol, SYMBOL_VOLUME_STEP);\n   if(stepVol <= 0.0) stepVol = 0.01;\n   double stepped = MathFloor(rawLots / stepVol) * stepVol;\n   stepped = MathMax(minVol, MathMin(maxVol, stepped));\n   return NormalizeDouble(stepped, 2);\n}\n\ndouble CalculatePositionLots(const double slDistancePoints)\n{\n   double equity = AccountInfoDouble(ACCOUNT_EQUITY);\n   double riskMoney = equity * (InpRiskPercent / 100.0);\n   double tickVal = SymbolInfoDouble(_Symbol, SYMBOL_TRADE_TICK_VALUE);\n   double tickSize = SymbolInfoDouble(_Symbol, SYMBOL_TRADE_TICK_SIZE);\n   if(slDistancePoints <= 0.0 || tickVal <= 0.0 || tickSize <= 0.0) return NormalizeVolume(InpFixedLots);\n   double pointCostPerLot = (tickVal / tickSize) * _Point;\n   double raw = riskMoney / (slDistancePoints * pointCostPerLot);\n   return NormalizeVolume(raw);\n}\n\nbool CheckStopsLevel(const double entryPrice, double &slPrice, double &tpPrice, const bool isBuy)\n{\n   long stopsLevel = SymbolInfoInteger(_Symbol, SYMBOL_TRADE_STOPS_LEVEL);\n   double minDist = (double)stopsLevel * _Point;\n   if(slPrice > 0.0 && MathAbs(entryPrice - slPrice) < minDist)\n      slPrice = isBuy ? (entryPrice - minDist) : (entryPrice + minDist);\n   if(tpPrice > 0.0 && MathAbs(tpPrice - entryPrice) < minDist)\n      tpPrice = isBuy ? (entryPrice + minDist) : (entryPrice - minDist);\n   slPrice = (slPrice > 0.0) ? NormalizeDouble(slPrice, _Digits) : 0.0;\n   tpPrice = (tpPrice > 0.0) ? NormalizeDouble(tpPrice, _Digits) : 0.0;\n   return true;\n}\n\nvoid CountStrategyPositions(int &countOut, double &lotsOut)\n{\n   countOut = 0; lotsOut = 0.0;\n   for(int i = PositionsTotal() - 1; i >= 0; i--)\n   {\n      ulong ticket = PositionGetTicket(i);\n      if(!PositionSelectByTicket(ticket)) continue;\n      if(PositionGetString(POSITION_SYMBOL) == _Symbol && PositionGetInteger(POSITION_MAGIC) == (long)InpMagicNumber)\n      {\n         countOut++;\n         lotsOut += PositionGetDouble(POSITION_VOLUME);\n      }\n   }\n}\n\nvoid CloseAllStrategyPositions()\n{\n   for(int i = PositionsTotal() - 1; i >= 0; i--)\n   {\n      ulong ticket = PositionGetTicket(i);\n      if(!PositionSelectByTicket(ticket)) continue;\n      if(PositionGetString(POSITION_SYMBOL) == _Symbol && PositionGetInteger(POSITION_MAGIC) == (long)InpMagicNumber)\n         trade.PositionClose(ticket);\n   }\n}\n\nvoid ManageOpenPositions()\n{\n   double pipPoint = (_Digits == 3 || _Digits == 5) ? (_Point * 10.0) : _Point;\n   for(int i = PositionsTotal() - 1; i >= 0; i--)\n   {\n      ulong ticket = PositionGetTicket(i);\n      if(!PositionSelectByTicket(ticket)) continue;\n      if(PositionGetString(POSITION_SYMBOL) != _Symbol || PositionGetInteger(POSITION_MAGIC) != (long)InpMagicNumber) continue;\n      long posType = PositionGetInteger(POSITION_TYPE);\n      double openPrice = PositionGetDouble(POSITION_PRICE_OPEN);\n      double curSl = PositionGetDouble(POSITION_SL);\n      double curTp = PositionGetDouble(POSITION_TP);\n      double curPrice = (posType == POSITION_TYPE_BUY) ? SymbolInfoDouble(_Symbol, SYMBOL_BID) : SymbolInfoDouble(_Symbol, SYMBOL_ASK);\n      // Break-Even Protection (25 pips -> +3 pips)\n      double beTrigger = 25.0 * pipPoint;\n      double beOffset  = 3.0 * pipPoint;\n      if(posType == POSITION_TYPE_BUY && (curPrice - openPrice) >= beTrigger && (curSl < openPrice || curSl == 0.0))\n         trade.PositionModify(ticket, NormalizeDouble(openPrice + beOffset, _Digits), curTp);\n      if(posType == POSITION_TYPE_SELL && (openPrice - curPrice) >= beTrigger && (curSl > openPrice || curSl == 0.0))\n         trade.PositionModify(ticket, NormalizeDouble(openPrice - beOffset, _Digits), curTp);\n   }\n}\n\nbool PassesExecutionFilters()\n{\n   MqlDateTime dt;\n   TimeToStruct(TimeGMT(), dt);\n   if(dt.day_of_year != ExtCurrentDayOfYear) { ExtCurrentDayOfYear = dt.day_of_year; ExtDayStartBalance = AccountInfoDouble(ACCOUNT_BALANCE); }\n   double eq = AccountInfoDouble(ACCOUNT_EQUITY);\n   if(eq > ExtPeakEquity) ExtPeakEquity = eq;\n   if(ExtDayStartBalance > 0.0 && ((ExtDayStartBalance - eq) / ExtDayStartBalance) * 100.0 >= InpMaxDailyLossPct) return false;\n   if(ExtPeakEquity > 0.0 && ((ExtPeakEquity - eq) / ExtPeakEquity) * 100.0 >= InpMaxDrawdownPct) return false;\n   if(InpUseSessionFilter && (dt.hour < InpSessionStartUtc || dt.hour >= InpSessionEndUtc)) return false;\n   if(SymbolInfoInteger(_Symbol, SYMBOL_SPREAD) > InpMaxSpreadPoints) return false;\n   return true;\n}\n\nvoid OnTick()\n{\n   ManageOpenPositions();\n\n   datetime barTime = iTime(_Symbol, _Period, 0);\n   if(InpBarCloseOnly)\n   {\n      if(barTime == ExtLastBarTime) return;\n      ExtLastBarTime = barTime;\n   }\n\n   if(CopyBuffer(h_ind_ema_fast, 0, 0, 4, ind_ema_fast_Buf0) < 4) return;\n   if(CopyBuffer(h_ind_ema_slow, 0, 0, 4, ind_ema_slow_Buf0) < 4) return;\n   if(CopyBuffer(h_ind_rsi_14, 0, 0, 4, ind_rsi_14_Buf0) < 4) return;\n\n   int openCount = 0; double openLots = 0.0;\n   CountStrategyPositions(openCount, openLots);\n\n   bool exitSignal = (((ind_rsi_14_Buf0[1] < 75.0 && ind_rsi_14_Buf0[2] >= 75.0)));\n   if(exitSignal && openCount > 0) { CloseAllStrategyPositions(); return; }\n\n   if(!PassesExecutionFilters()) return;\n   if(openCount >= InpMaxOpenPositions || openLots >= InpMaxExposureLots) return;\n\n   bool confirmOk = (((ind_rsi_14_Buf0[1] > ind_rsi_14_Buf0[2])));\n   bool buySignal  = confirmOk && (((ind_ema_fast_Buf0[1] > ind_ema_slow_Buf0[1])) && ((ind_rsi_14_Buf0[1] > 30.0 && ind_rsi_14_Buf0[2] <= 30.0)));\n   bool sellSignal = confirmOk && (false);\n\n   double pipPoint = (_Digits == 3 || _Digits == 5) ? (_Point * 10.0) : _Point;\n   double ask = SymbolInfoDouble(_Symbol, SYMBOL_ASK);\n   double bid = SymbolInfoDouble(_Symbol, SYMBOL_BID);\n   double slDistPrice = InpStopLossValue * pipPoint;\n   double tpDistPrice = InpTakeProfitValue * pipPoint;\n   double slPoints = (slDistPrice > 0.0) ? (slDistPrice / _Point) : 250.0;\n   double lots = CalculatePositionLots(slPoints);\n\n   if(buySignal)\n   {\n      double sl = (slDistPrice > 0.0) ? (ask - slDistPrice) : 0.0;\n      double tp = (tpDistPrice > 0.0) ? (ask + tpDistPrice) : 0.0;\n      CheckStopsLevel(ask, sl, tp, true);\n      trade.Buy(lots, _Symbol, ask, sl, tp, InpTradeComment);\n   }\n   else if(sellSignal)\n   {\n      double sl = (slDistPrice > 0.0) ? (bid + slDistPrice) : 0.0;\n      double tp = (tpDistPrice > 0.0) ? (bid - tpDistPrice) : 0.0;\n      CheckStopsLevel(bid, sl, tp, false);\n      trade.Sell(lots, _Symbol, bid, sl, tp, InpTradeComment);\n   }\n}\n",
+              "updatedAt": "2026-12-12T13:35:09.230Z"
+            },
+            {
+              "path": "config/strategy.spec.json",
+              "language": "json",
+              "content": "{\n  \"schemaVersion\": \"1.0.0\",\n  \"id\": \"proj-655b21ab\",\n  \"projectType\": \"expert-advisor\",\n  \"name\": \"EMA Cross + RSI Reversal EA\",\n  \"description\": \"Trend-aligned pullback strategy: triggers BUY when EMA(50) exceeds EMA(200) AND RSI(14) crosses above 30, gated by configurable confirmation with SL/TP protection.\",\n  \"targetPlatform\": \"MetaTrader 5\",\n  \"languageTarget\": \"MQL5\",\n  \"metadata\": {\n    \"createdAt\": \"2026-12-12T13:35:09.230Z\",\n    \"updatedAt\": \"2026-12-12T13:35:09.230Z\",\n    \"author\": \"usr_3300085ae74465d5\",\n    \"tags\": [\n      \"expert-advisor\"\n    ]\n  },\n  \"symbols\": [\n    \"EURUSD\"\n  ],\n  \"timeframes\": [\n    \"M15\",\n    \"H1\",\n    \"H4\"\n  ],\n  \"primaryTimeframe\": \"H1\",\n  \"direction\": \"LONG_ONLY\",\n  \"inputParameters\": [\n    {\n      \"id\": \"param-fast-ema\",\n      \"name\": \"InpFastEmaPeriod\",\n      \"label\": \"Fast EMA Period\",\n      \"type\": \"int\",\n      \"value\": 50,\n      \"range\": {\n        \"min\": 10,\n        \"max\": 150,\n        \"step\": 5,\n        \"optimizable\": true\n      }\n    },\n    {\n      \"id\": \"param-slow-ema\",\n      \"name\": \"InpSlowEmaPeriod\",\n      \"label\": \"Slow EMA Period\",\n      \"type\": \"int\",\n      \"value\": 200,\n      \"range\": {\n        \"min\": 100,\n        \"max\": 400,\n        \"step\": 10,\n        \"optimizable\": true\n      }\n    },\n    {\n      \"id\": \"param-rsi-period\",\n      \"name\": \"InpRsiPeriod\",\n      \"label\": \"RSI Period\",\n      \"type\": \"int\",\n      \"value\": 14,\n      \"range\": {\n        \"min\": 7,\n        \"max\": 28,\n        \"step\": 1,\n        \"optimizable\": true\n      }\n    },\n    {\n      \"id\": \"param-rsi-trigger\",\n      \"name\": \"InpRsiCrossLevel\",\n      \"label\": \"RSI Cross Above Level\",\n      \"type\": \"double\",\n      \"value\": 30,\n      \"range\": {\n        \"min\": 20,\n        \"max\": 45,\n        \"step\": 2.5,\n        \"optimizable\": true\n      }\n    },\n    {\n      \"id\": \"param-sl-pips\",\n      \"name\": \"InpStopLossPips\",\n      \"label\": \"Stop Loss (Pips)\",\n      \"type\": \"double\",\n      \"value\": 35,\n      \"range\": {\n        \"min\": 10,\n        \"max\": 120,\n        \"step\": 5,\n        \"optimizable\": true\n      }\n    },\n    {\n      \"id\": \"param-tp-pips\",\n      \"name\": \"InpTakeProfitPips\",\n      \"label\": \"Take Profit (Pips)\",\n      \"type\": \"double\",\n      \"value\": 70,\n      \"range\": {\n        \"min\": 20,\n        \"max\": 300,\n        \"step\": 10,\n        \"optimizable\": true\n      }\n    }\n  ],\n  \"indicators\": [\n    {\n      \"id\": \"ind-ema-fast\",\n      \"kind\": \"EMA\",\n      \"label\": \"EMA (50)\",\n      \"timeframe\": \"CURRENT\",\n      \"params\": {\n        \"period\": 50,\n        \"shift\": 0,\n        \"appliedPrice\": \"PRICE_CLOSE\"\n      },\n      \"outputBuffers\": [\n        \"Main\"\n      ]\n    },\n    {\n      \"id\": \"ind-ema-slow\",\n      \"kind\": \"EMA\",\n      \"label\": \"EMA (200)\",\n      \"timeframe\": \"CURRENT\",\n      \"params\": {\n        \"period\": 200,\n        \"shift\": 0,\n        \"appliedPrice\": \"PRICE_CLOSE\"\n      },\n      \"outputBuffers\": [\n        \"Main\"\n      ]\n    },\n    {\n      \"id\": \"ind-rsi-14\",\n      \"kind\": \"RSI\",\n      \"label\": \"RSI (14)\",\n      \"timeframe\": \"CURRENT\",\n      \"params\": {\n        \"period\": 14,\n        \"appliedPrice\": \"PRICE_CLOSE\"\n      },\n      \"outputBuffers\": [\n        \"Main\"\n      ]\n    }\n  ],\n  \"buyEntryRules\": {\n    \"id\": \"buy-root-and\",\n    \"nodeType\": \"group\",\n    \"operator\": \"AND\",\n    \"label\": \"Trend + Momentum Entry\",\n    \"children\": [\n      {\n        \"id\": \"cond-ema-gt\",\n        \"nodeType\": \"comparison\",\n        \"operator\": \"GT\",\n        \"label\": \"EMA 50 > EMA 200\",\n        \"left\": {\n          \"kind\": \"indicator\",\n          \"indicatorId\": \"ind-ema-fast\",\n          \"buffer\": \"Main\",\n          \"shift\": 1\n        },\n        \"right\": {\n          \"kind\": \"indicator\",\n          \"indicatorId\": \"ind-ema-slow\",\n          \"buffer\": \"Main\",\n          \"shift\": 1\n        }\n      },\n      {\n        \"id\": \"cond-rsi-cross\",\n        \"nodeType\": \"comparison\",\n        \"operator\": \"CROSS_ABOVE\",\n        \"label\": \"RSI(14) Crosses Above 30\",\n        \"left\": {\n          \"kind\": \"indicator\",\n          \"indicatorId\": \"ind-rsi-14\",\n          \"buffer\": \"Main\",\n          \"shift\": 1\n        },\n        \"right\": {\n          \"kind\": \"constant\",\n          \"constantValue\": 30\n        }\n      }\n    ]\n  },\n  \"sellEntryRules\": {\n    \"id\": \"sell-root\",\n    \"nodeType\": \"group\",\n    \"operator\": \"AND\",\n    \"label\": \"Sell Entry Rules\",\n    \"children\": []\n  },\n  \"confirmationRules\": {\n    \"id\": \"confirm-root\",\n    \"nodeType\": \"group\",\n    \"operator\": \"AND\",\n    \"label\": \"Configurable Confirmation\",\n    \"children\": [\n      {\n        \"id\": \"cond-confirm-rsi-rising\",\n        \"nodeType\": \"comparison\",\n        \"operator\": \"RISING\",\n        \"label\": \"RSI Momentum Rising\",\n        \"left\": {\n          \"kind\": \"indicator\",\n          \"indicatorId\": \"ind-rsi-14\",\n          \"buffer\": \"Main\",\n          \"shift\": 1\n        }\n      }\n    ]\n  },\n  \"exitRules\": {\n    \"id\": \"exit-root\",\n    \"nodeType\": \"group\",\n    \"operator\": \"OR\",\n    \"label\": \"Exit Rules\",\n    \"children\": [\n      {\n        \"id\": \"cond-exit-rsi-ob\",\n        \"nodeType\": \"comparison\",\n        \"operator\": \"CROSS_BELOW\",\n        \"label\": \"RSI Crosses Below 75\",\n        \"left\": {\n          \"kind\": \"indicator\",\n          \"indicatorId\": \"ind-rsi-14\",\n          \"buffer\": \"Main\",\n          \"shift\": 1\n        },\n        \"right\": {\n          \"kind\": \"constant\",\n          \"constantValue\": 75\n        }\n      }\n    ]\n  },\n  \"eaConfig\": {\n    \"strategyMode\": \"directional\",\n    \"magicNumber\": 20260410,\n    \"comment\": \"MEVO Strategy Lab EA\",\n    \"allowMultipleEntries\": false,\n    \"requireEntryConfirmation\": true,\n    \"positionManagement\": {\n      \"stopLossMode\": \"FIXED_PIPS\",\n      \"stopLossValue\": 35,\n      \"takeProfitMode\": \"FIXED_PIPS\",\n      \"takeProfitValue\": 70,\n      \"trailingStopEnabled\": false,\n      \"trailingStartPips\": 25,\n      \"trailingStepPips\": 10,\n      \"breakEvenEnabled\": true,\n      \"breakEvenTriggerPips\": 25,\n      \"breakEvenOffsetPips\": 3,\n      \"partialCloseEnabled\": false,\n      \"partialClosePercent\": 50,\n      \"partialCloseTriggerPips\": 40,\n      \"maxOpenPositions\": 1\n    },\n    \"riskManagement\": {\n      \"sizingMode\": \"PERCENT_RISK\",\n      \"fixedLots\": 0.1,\n      \"riskPercentPerTrade\": 1,\n      \"equityPerLotUnit\": 10000,\n      \"maxTotalExposureLots\": 2,\n      \"maxDailyLossPercent\": 3,\n      \"maxOverallDrawdownPercent\": 8\n    },\n    \"filters\": {\n      \"sessionEnabled\": true,\n      \"sessionStartHourUtc\": 7,\n      \"sessionEndHourUtc\": 20,\n      \"maxSpreadPoints\": 25,\n      \"volatilityFilterEnabled\": false,\n      \"minAtrValue\": 0.0003,\n      \"maxAtrValue\": 0.004,\n      \"newsFilterEnabled\": false,\n      \"newsWindowMinutesBefore\": 30,\n      \"newsWindowMinutesAfter\": 30,\n      \"trendFilterEnabled\": false,\n      \"trendFilterPeriod\": 200,\n      \"multiTimeframeEnabled\": false,\n      \"higherTimeframe\": \"H4\",\n      \"multiSymbolList\": [\n        \"EURUSD\"\n      ]\n    },\n    \"gridConfig\": {\n      \"enabled\": false,\n      \"gridStepPoints\": 200,\n      \"maxGridLevels\": 5,\n      \"lotMultiplier\": 1.3,\n      \"equityCircuitBreakerPercent\": 10\n    }\n  },\n  \"indicatorBuilder\": {\n    \"separateWindow\": true,\n    \"formulaExpression\": \"iRSI_Val - 50.0\",\n    \"baseSourceKind\": \"RSI\",\n    \"buffers\": [\n      {\n        \"index\": 0,\n        \"name\": \"MomentumDelta\",\n        \"plotType\": \"LINE\",\n        \"colorHex\": \"#8755E8\",\n        \"lineWidth\": 2,\n        \"style\": \"SOLID\"\n      }\n    ],\n    \"alerts\": {\n      \"enabled\": true,\n      \"triggerCondition\": \"CROSS_ZERO\",\n      \"thresholdValue\": 0,\n      \"message\": \"Momentum Delta crossed zero line\"\n    },\n    \"mtfEnabled\": false,\n    \"mtfTimeframe\": \"H4\"\n  },\n  \"executionConstraints\": {\n    \"slippagePoints\": 15,\n    \"checkVolumeStep\": true,\n    \"checkStopsLevel\": true,\n    \"barCloseOnly\": true\n  },\n  \"sourceAssociations\": {\n    \"entryFilePath\": \"src/Main.mq5\",\n    \"lastSyncedSpecHash\": \"spec-0bee29a2e7c9994d\",\n    \"syncState\": \"IN_SYNC\",\n    \"lastSyncedAt\": \"2026-12-12T13:35:09.230Z\"\n  }\n}",
+              "readOnly": true,
+              "updatedAt": "2026-12-12T13:35:09.230Z"
+            }
+          ]
+        }
+      ],
+      "aiProposals": [],
+      "auditLog": [
+        {
+          "id": "audit-ec01a756",
+          "timestamp": "2026-12-12T13:35:47.782Z",
+          "actorId": "usr_3300085ae74465d5",
+          "action": "QUANT_LAB_EXPORTED",
+          "summary": "Prepared Quant Lab package for v1 (spec-0bee29a2e7c9994d)"
+        },
+        {
+          "id": "audit-1797082509235",
+          "timestamp": "2026-12-12T13:35:09.230Z",
+          "actorId": "usr_3300085ae74465d5",
+          "action": "PROJECT_CREATED",
+          "summary": "Created expert-advisor project \"EMA Cross + RSI Reversal EA\""
+        }
+      ],
+      "lastExportedPackage": {
+        "packageVersion": "1.0.0",
+        "exportedAt": "2026-12-12T13:35:47.782Z",
+        "sourceApplication": "MEVO Strategy Lab",
+        "targetApplication": "MEVO Quant Lab",
+        "transportState": "fixture-validated-awaiting-quant-lab-repo",
+        "projectId": "proj-655b21ab",
+        "projectVersionNumber": 1,
+        "projectName": "EMA Cross + RSI Reversal EA",
+        "projectType": "expert-advisor",
+        "targetPlatform": "MetaTrader 5",
+        "languageTarget": "MQL5",
+        "strategySpecification": {
+          "schemaVersion": "1.0.0",
+          "id": "proj-655b21ab",
+          "projectType": "expert-advisor",
+          "name": "EMA Cross + RSI Reversal EA",
+          "description": "Trend-aligned pullback strategy: triggers BUY when EMA(50) exceeds EMA(200) AND RSI(14) crosses above 30, gated by configurable confirmation with SL/TP protection.",
+          "targetPlatform": "MetaTrader 5",
+          "languageTarget": "MQL5",
+          "metadata": {
+            "createdAt": "2026-12-12T13:35:09.230Z",
+            "updatedAt": "2026-12-12T13:35:09.230Z",
+            "author": "usr_3300085ae74465d5",
+            "tags": [
+              "expert-advisor"
+            ]
+          },
+          "symbols": [
+            "EURUSD"
+          ],
+          "timeframes": [
+            "M15",
+            "H1",
+            "H4"
+          ],
+          "primaryTimeframe": "H1",
+          "direction": "LONG_ONLY",
+          "inputParameters": [
+            {
+              "id": "param-fast-ema",
+              "name": "InpFastEmaPeriod",
+              "label": "Fast EMA Period",
+              "type": "int",
+              "value": 50,
+              "range": {
+                "min": 10,
+                "max": 150,
+                "step": 5,
+                "optimizable": true
+              }
+            },
+            {
+              "id": "param-slow-ema",
+              "name": "InpSlowEmaPeriod",
+              "label": "Slow EMA Period",
+              "type": "int",
+              "value": 200,
+              "range": {
+                "min": 100,
+                "max": 400,
+                "step": 10,
+                "optimizable": true
+              }
+            },
+            {
+              "id": "param-rsi-period",
+              "name": "InpRsiPeriod",
+              "label": "RSI Period",
+              "type": "int",
+              "value": 14,
+              "range": {
+                "min": 7,
+                "max": 28,
+                "step": 1,
+                "optimizable": true
+              }
+            },
+            {
+              "id": "param-rsi-trigger",
+              "name": "InpRsiCrossLevel",
+              "label": "RSI Cross Above Level",
+              "type": "double",
+              "value": 30,
+              "range": {
+                "min": 20,
+                "max": 45,
+                "step": 2.5,
+                "optimizable": true
+              }
+            },
+            {
+              "id": "param-sl-pips",
+              "name": "InpStopLossPips",
+              "label": "Stop Loss (Pips)",
+              "type": "double",
+              "value": 35,
+              "range": {
+                "min": 10,
+                "max": 120,
+                "step": 5,
+                "optimizable": true
+              }
+            },
+            {
+              "id": "param-tp-pips",
+              "name": "InpTakeProfitPips",
+              "label": "Take Profit (Pips)",
+              "type": "double",
+              "value": 70,
+              "range": {
+                "min": 20,
+                "max": 300,
+                "step": 10,
+                "optimizable": true
+              }
+            }
+          ],
+          "indicators": [
+            {
+              "id": "ind-ema-fast",
+              "kind": "EMA",
+              "label": "EMA (50)",
+              "timeframe": "CURRENT",
+              "params": {
+                "period": 50,
+                "shift": 0,
+                "appliedPrice": "PRICE_CLOSE"
+              },
+              "outputBuffers": [
+                "Main"
+              ]
+            },
+            {
+              "id": "ind-ema-slow",
+              "kind": "EMA",
+              "label": "EMA (200)",
+              "timeframe": "CURRENT",
+              "params": {
+                "period": 200,
+                "shift": 0,
+                "appliedPrice": "PRICE_CLOSE"
+              },
+              "outputBuffers": [
+                "Main"
+              ]
+            },
+            {
+              "id": "ind-rsi-14",
+              "kind": "RSI",
+              "label": "RSI (14)",
+              "timeframe": "CURRENT",
+              "params": {
+                "period": 14,
+                "appliedPrice": "PRICE_CLOSE"
+              },
+              "outputBuffers": [
+                "Main"
+              ]
+            }
+          ],
+          "buyEntryRules": {
+            "id": "buy-root-and",
+            "nodeType": "group",
+            "operator": "AND",
+            "label": "Trend + Momentum Entry",
+            "children": [
+              {
+                "id": "cond-ema-gt",
+                "nodeType": "comparison",
+                "operator": "GT",
+                "label": "EMA 50 > EMA 200",
+                "left": {
+                  "kind": "indicator",
+                  "indicatorId": "ind-ema-fast",
+                  "buffer": "Main",
+                  "shift": 1
+                },
+                "right": {
+                  "kind": "indicator",
+                  "indicatorId": "ind-ema-slow",
+                  "buffer": "Main",
+                  "shift": 1
+                }
+              },
+              {
+                "id": "cond-rsi-cross",
+                "nodeType": "comparison",
+                "operator": "CROSS_ABOVE",
+                "label": "RSI(14) Crosses Above 30",
+                "left": {
+                  "kind": "indicator",
+                  "indicatorId": "ind-rsi-14",
+                  "buffer": "Main",
+                  "shift": 1
+                },
+                "right": {
+                  "kind": "constant",
+                  "constantValue": 30
+                }
+              }
+            ]
+          },
+          "sellEntryRules": {
+            "id": "sell-root",
+            "nodeType": "group",
+            "operator": "AND",
+            "label": "Sell Entry Rules",
+            "children": []
+          },
+          "confirmationRules": {
+            "id": "confirm-root",
+            "nodeType": "group",
+            "operator": "AND",
+            "label": "Configurable Confirmation",
+            "children": [
+              {
+                "id": "cond-confirm-rsi-rising",
+                "nodeType": "comparison",
+                "operator": "RISING",
+                "label": "RSI Momentum Rising",
+                "left": {
+                  "kind": "indicator",
+                  "indicatorId": "ind-rsi-14",
+                  "buffer": "Main",
+                  "shift": 1
+                }
+              }
+            ]
+          },
+          "exitRules": {
+            "id": "exit-root",
+            "nodeType": "group",
+            "operator": "OR",
+            "label": "Exit Rules",
+            "children": [
+              {
+                "id": "cond-exit-rsi-ob",
+                "nodeType": "comparison",
+                "operator": "CROSS_BELOW",
+                "label": "RSI Crosses Below 75",
+                "left": {
+                  "kind": "indicator",
+                  "indicatorId": "ind-rsi-14",
+                  "buffer": "Main",
+                  "shift": 1
+                },
+                "right": {
+                  "kind": "constant",
+                  "constantValue": 75
+                }
+              }
+            ]
+          },
+          "eaConfig": {
+            "strategyMode": "directional",
+            "magicNumber": 20260410,
+            "comment": "MEVO Strategy Lab EA",
+            "allowMultipleEntries": false,
+            "requireEntryConfirmation": true,
+            "positionManagement": {
+              "stopLossMode": "FIXED_PIPS",
+              "stopLossValue": 35,
+              "takeProfitMode": "FIXED_PIPS",
+              "takeProfitValue": 70,
+              "trailingStopEnabled": false,
+              "trailingStartPips": 25,
+              "trailingStepPips": 10,
+              "breakEvenEnabled": true,
+              "breakEvenTriggerPips": 25,
+              "breakEvenOffsetPips": 3,
+              "partialCloseEnabled": false,
+              "partialClosePercent": 50,
+              "partialCloseTriggerPips": 40,
+              "maxOpenPositions": 1
+            },
+            "riskManagement": {
+              "sizingMode": "PERCENT_RISK",
+              "fixedLots": 0.1,
+              "riskPercentPerTrade": 1,
+              "equityPerLotUnit": 10000,
+              "maxTotalExposureLots": 2,
+              "maxDailyLossPercent": 3,
+              "maxOverallDrawdownPercent": 8
+            },
+            "filters": {
+              "sessionEnabled": true,
+              "sessionStartHourUtc": 7,
+              "sessionEndHourUtc": 20,
+              "maxSpreadPoints": 25,
+              "volatilityFilterEnabled": false,
+              "minAtrValue": 0.0003,
+              "maxAtrValue": 0.004,
+              "newsFilterEnabled": false,
+              "newsWindowMinutesBefore": 30,
+              "newsWindowMinutesAfter": 30,
+              "trendFilterEnabled": false,
+              "trendFilterPeriod": 200,
+              "multiTimeframeEnabled": false,
+              "higherTimeframe": "H4",
+              "multiSymbolList": [
+                "EURUSD"
+              ]
+            },
+            "gridConfig": {
+              "enabled": false,
+              "gridStepPoints": 200,
+              "maxGridLevels": 5,
+              "lotMultiplier": 1.3,
+              "equityCircuitBreakerPercent": 10
+            }
+          },
+          "indicatorBuilder": {
+            "separateWindow": true,
+            "formulaExpression": "iRSI_Val - 50.0",
+            "baseSourceKind": "RSI",
+            "buffers": [
+              {
+                "index": 0,
+                "name": "MomentumDelta",
+                "plotType": "LINE",
+                "colorHex": "#8755E8",
+                "lineWidth": 2,
+                "style": "SOLID"
+              }
+            ],
+            "alerts": {
+              "enabled": true,
+              "triggerCondition": "CROSS_ZERO",
+              "thresholdValue": 0,
+              "message": "Momentum Delta crossed zero line"
+            },
+            "mtfEnabled": false,
+            "mtfTimeframe": "H4"
+          },
+          "executionConstraints": {
+            "slippagePoints": 15,
+            "checkVolumeStep": true,
+            "checkStopsLevel": true,
+            "barCloseOnly": true
+          },
+          "sourceAssociations": {
+            "entryFilePath": "src/Main.mq5",
+            "lastSyncedSpecHash": "spec-0bee29a2e7c9994d",
+            "syncState": "IN_SYNC",
+            "lastSyncedAt": "2026-12-12T13:35:09.230Z"
+          }
+        },
+        "indicators": [
+          {
+            "id": "ind-ema-fast",
+            "kind": "EMA",
+            "label": "EMA (50)",
+            "timeframe": "CURRENT",
+            "params": {
+              "period": 50,
+              "shift": 0,
+              "appliedPrice": "PRICE_CLOSE"
+            },
+            "outputBuffers": [
+              "Main"
+            ]
+          },
+          {
+            "id": "ind-ema-slow",
+            "kind": "EMA",
+            "label": "EMA (200)",
+            "timeframe": "CURRENT",
+            "params": {
+              "period": 200,
+              "shift": 0,
+              "appliedPrice": "PRICE_CLOSE"
+            },
+            "outputBuffers": [
+              "Main"
+            ]
+          },
+          {
+            "id": "ind-rsi-14",
+            "kind": "RSI",
+            "label": "RSI (14)",
+            "timeframe": "CURRENT",
+            "params": {
+              "period": 14,
+              "appliedPrice": "PRICE_CLOSE"
+            },
+            "outputBuffers": [
+              "Main"
+            ]
+          }
+        ],
+        "entryAndExitLogic": {
+          "buyEntryRules": {
+            "id": "buy-root-and",
+            "nodeType": "group",
+            "operator": "AND",
+            "label": "Trend + Momentum Entry",
+            "children": [
+              {
+                "id": "cond-ema-gt",
+                "nodeType": "comparison",
+                "operator": "GT",
+                "label": "EMA 50 > EMA 200",
+                "left": {
+                  "kind": "indicator",
+                  "indicatorId": "ind-ema-fast",
+                  "buffer": "Main",
+                  "shift": 1
+                },
+                "right": {
+                  "kind": "indicator",
+                  "indicatorId": "ind-ema-slow",
+                  "buffer": "Main",
+                  "shift": 1
+                }
+              },
+              {
+                "id": "cond-rsi-cross",
+                "nodeType": "comparison",
+                "operator": "CROSS_ABOVE",
+                "label": "RSI(14) Crosses Above 30",
+                "left": {
+                  "kind": "indicator",
+                  "indicatorId": "ind-rsi-14",
+                  "buffer": "Main",
+                  "shift": 1
+                },
+                "right": {
+                  "kind": "constant",
+                  "constantValue": 30
+                }
+              }
+            ]
+          },
+          "sellEntryRules": {
+            "id": "sell-root",
+            "nodeType": "group",
+            "operator": "AND",
+            "label": "Sell Entry Rules",
+            "children": []
+          },
+          "confirmationRules": {
+            "id": "confirm-root",
+            "nodeType": "group",
+            "operator": "AND",
+            "label": "Configurable Confirmation",
+            "children": [
+              {
+                "id": "cond-confirm-rsi-rising",
+                "nodeType": "comparison",
+                "operator": "RISING",
+                "label": "RSI Momentum Rising",
+                "left": {
+                  "kind": "indicator",
+                  "indicatorId": "ind-rsi-14",
+                  "buffer": "Main",
+                  "shift": 1
+                }
+              }
+            ]
+          },
+          "exitRules": {
+            "id": "exit-root",
+            "nodeType": "group",
+            "operator": "OR",
+            "label": "Exit Rules",
+            "children": [
+              {
+                "id": "cond-exit-rsi-ob",
+                "nodeType": "comparison",
+                "operator": "CROSS_BELOW",
+                "label": "RSI Crosses Below 75",
+                "left": {
+                  "kind": "indicator",
+                  "indicatorId": "ind-rsi-14",
+                  "buffer": "Main",
+                  "shift": 1
+                },
+                "right": {
+                  "kind": "constant",
+                  "constantValue": 75
+                }
+              }
+            ]
+          }
+        },
+        "parameterDefinitions": [
+          {
+            "id": "param-fast-ema",
+            "name": "InpFastEmaPeriod",
+            "label": "Fast EMA Period",
+            "type": "int",
+            "value": 50,
+            "range": {
+              "min": 10,
+              "max": 150,
+              "step": 5,
+              "optimizable": true
+            }
+          },
+          {
+            "id": "param-slow-ema",
+            "name": "InpSlowEmaPeriod",
+            "label": "Slow EMA Period",
+            "type": "int",
+            "value": 200,
+            "range": {
+              "min": 100,
+              "max": 400,
+              "step": 10,
+              "optimizable": true
+            }
+          },
+          {
+            "id": "param-rsi-period",
+            "name": "InpRsiPeriod",
+            "label": "RSI Period",
+            "type": "int",
+            "value": 14,
+            "range": {
+              "min": 7,
+              "max": 28,
+              "step": 1,
+              "optimizable": true
+            }
+          },
+          {
+            "id": "param-rsi-trigger",
+            "name": "InpRsiCrossLevel",
+            "label": "RSI Cross Above Level",
+            "type": "double",
+            "value": 30,
+            "range": {
+              "min": 20,
+              "max": 45,
+              "step": 2.5,
+              "optimizable": true
+            }
+          },
+          {
+            "id": "param-sl-pips",
+            "name": "InpStopLossPips",
+            "label": "Stop Loss (Pips)",
+            "type": "double",
+            "value": 35,
+            "range": {
+              "min": 10,
+              "max": 120,
+              "step": 5,
+              "optimizable": true
+            }
+          },
+          {
+            "id": "param-tp-pips",
+            "name": "InpTakeProfitPips",
+            "label": "Take Profit (Pips)",
+            "type": "double",
+            "value": 70,
+            "range": {
+              "min": 20,
+              "max": 300,
+              "step": 10,
+              "optimizable": true
+            }
+          }
+        ],
+        "sourceCodeReference": {
+          "entryFilePath": "src/Main.mq5",
+          "specHash": "spec-0bee29a2e7c9994d",
+          "mql5ByteLength": 9750
+        },
+        "platformRequirements": [
+          "MetaTrader 5 build >= 3800 for MQL5 compilation",
+          "Primary Timeframe: H1",
+          "Symbols: EURUSD",
+          "Execution Constraints: barCloseOnly=true, volumeStep=true, stopsLevel=true"
+        ]
+      }
     }
   ]
 }

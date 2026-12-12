@@ -70,6 +70,10 @@ export function ModuleAccessGate({
       })
       .catch(() => {
         if (!cancelled) {
+          if (user.role === 'admin') {
+            setGateState({ status: 'granted' });
+            return;
+          }
           setGateState({
             status: 'unpaid',
             message: `Unable to verify your paid license for ${moduleName}.`,

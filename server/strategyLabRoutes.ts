@@ -2,6 +2,7 @@ import { NextFunction, Request, Response, Router } from 'express';
 import { AiServiceError, generateAiStrategyProposal } from './strategyLabAi';
 import { StoreError, StrategyLabStore } from './strategyLabStore';
 import { StrategyLabUser } from '../src/strategyLab/types';
+import { CentralUserPublic } from './centralAuthStore';
 
 interface AuthedRequest extends Request {
   strategyLabUser?: StrategyLabUser;
@@ -30,17 +31,36 @@ function createRateLimiter(maxRequests: number, windowMs: number) {
   };
 }
 
-export function createStrategyLabRouter(store: StrategyLabStore): Router {
+export function createStrategyLabRouter(
+  store: StrategyLabStore,
+  resolveCentralUser?: (req: Request) => CentralUserPublic | null
+): Router {
   const router = Router();
   const authLimiter = createRateLimiter(30, 60_000);
   const aiLimiter = createRateLimiter(20, 60_000);
 
   const requireAuth = (req: AuthedRequest, res: Response, next: NextFunction) => {
+    // 1. Central auth session & dev admin privilege resolution
+    if (resolveCentralUser) {
+      const centralUser = resolveCentralUser(req);
+      if (centralUser) {
+        req.strategyLabUser = {
+          id: centralUser.id,
+          email: centralUser.email,
+          fullName: centralUser.fullName,
+          createdAt: centralUser.createdAt,
+        };
+        next();
+        return;
+      }
+    }
+
+    // 2. Fall back to StrategyLabStore Bearer token
     const authHeader = req.headers.authorization;
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
       res.status(401).json({
         error: 'UNAUTHORIZED',
-        message: 'Bearer authentication token is required.',
+        message: 'Bearer authentication token or valid MEVO QUANT session required.',
       });
       return;
     }

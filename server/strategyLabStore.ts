@@ -214,9 +214,20 @@ export class StrategyLabStore {
   }
 
   listProjectsForUser(userId: string): StrategyLabProject[] {
-    return this.db.projects
-      .filter((p) => p.ownerId === userId)
-      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    const existing = this.db.projects.filter((p) => p.ownerId === userId);
+    if (existing.length === 0) {
+      const starter = createStarterProjectData({
+        id: `proj-${crypto.randomUUID().slice(0, 8)}`,
+        ownerId: userId,
+        name: 'EMA Cross + RSI Reversal EA',
+        projectType: 'expert-advisor',
+        mql5Generator: generateMql5FromSpec,
+      });
+      this.db.projects.push(starter);
+      this.persist();
+      return [starter];
+    }
+    return existing.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   }
 
   getProjectForUser(userId: string, projectId: string): StrategyLabProject {

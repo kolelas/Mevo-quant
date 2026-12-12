@@ -217,3 +217,13 @@
 
 .mevo-chart-drawing-level.is-selected,.mevo-chart-drawing-trend.is-selected{stroke:#fff;stroke-width:2.8;filter:drop-shadow(0 0 4px rgba(181,140,255,.9))}
 .mevo-chart-fib-levels.is-selected .mevo-chart-fib-line{stroke:#fff;stroke-width:2;filter:drop-shadow(0 0 3px rgba(181,140,255,.85))}
+
+.mevo-chart-drawing-row{flex-wrap:wrap}
+.mevo-chart-drawing-select{display:grid;grid-template-columns:9px minmax(0,1fr);column-gap:7px;align-items:center}
+.mevo-chart-drawing-select strong,.mevo-chart-drawing-select span{grid-column:2}
+.mevo-chart-drawing-swatch{grid-column:1;grid-row:1 / span 2;width:8px;height:24px;border-radius:5px;box-shadow:0 0 7px currentColor}
+.mevo-chart-drawing-edit{display:grid;grid-template-columns:minmax(0,1fr) 105px;gap:9px;flex:0 0 100%;padding:7px 3px 4px 16px;border-top:1px solid rgba(142,158,190,.13)}
+.mevo-chart-drawing-edit label{display:grid;gap:5px;color:#9eacc4;font-size:8px}
+.mevo-chart-drawing-edit input:not([type=color]){height:29px;min-width:0;padding:0 8px;border:1px solid rgba(142,158,190,.22);border-radius:5px;background:#080f20;color:#e5edfc;font-size:10px}
+.mevo-chart-drawing-edit input[type=color]{width:100%;height:29px;padding:2px;border:1px solid rgba(142,158,190,.22);border-radius:5px;background:#080f20;cursor:pointer}
+.mevo-chart-drawing-edit input:disabled{opacity:.45;cursor:not-allowed}

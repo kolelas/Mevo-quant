@@ -214,3 +214,6 @@
 .mevo-chart-drawing-row>button:disabled{opacity:.3;cursor:not-allowed}
 .mevo-chart-fib-line{stroke:rgba(181,140,255,.72);stroke-width:1;stroke-dasharray:4 3}
 .mevo-chart-fib-label{fill:#d3baff;font-size:9px;paint-order:stroke;stroke:#101827;stroke-width:3px;stroke-linejoin:round}
+
+.mevo-chart-drawing-level.is-selected,.mevo-chart-drawing-trend.is-selected{stroke:#fff;stroke-width:2.8;filter:drop-shadow(0 0 4px rgba(181,140,255,.9))}
+.mevo-chart-fib-levels.is-selected .mevo-chart-fib-line{stroke:#fff;stroke-width:2;filter:drop-shadow(0 0 3px rgba(181,140,255,.85))}

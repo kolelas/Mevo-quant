@@ -182,6 +182,13 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
   const localProjectServerIdRef = useRef<string | null>(null);
   const saveQueueRef = useRef<Promise<void>>(Promise.resolve());
 
+  // Make a locally-created offline starter project eligible for the Retry action.
+  useEffect(() => {
+    if (currentProject?.id.startsWith('proj-local-') && saveState === 'error') {
+      pendingSaveRef.current = currentProject;
+    }
+  }, [currentProject, saveState]);
+
   const persistProject = useCallback(
     async (project: StrategyLabProject, revision: number) => {
       setSaving(true);
@@ -331,7 +338,7 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
       // Flush the latest debounced project write when the workspace is unmounted
       // (for example, when navigating to another MEVO QUANT application).
       const pendingProject = pendingSaveRef.current;
-      if (pendingProject) {
+      if (pendingProject && !pendingProject.id.startsWith('proj-local-')) {
         const writePendingProject = () =>
           strategyLabApi.updateProject(token || '', pendingProject.id, {
             name: pendingProject.name,

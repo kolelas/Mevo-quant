@@ -78,7 +78,8 @@ export function createChartingRouter(
 
     const intervalMs = INTERVAL_MS[parsed.timeframe];
     const to = Math.floor((parsed.to ?? Date.now()) / intervalMs) * intervalMs;
-    const from = parsed.from ?? to - intervalMs * parsed.limit;
+    const oldestAllowed = to - intervalMs * (parsed.limit - 1);
+    const from = Math.max(parsed.from ?? oldestAllowed, oldestAllowed);
 
     try {
       const result = await gateway.getHistoricalBars({

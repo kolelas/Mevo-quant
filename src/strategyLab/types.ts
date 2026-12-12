@@ -102,6 +102,8 @@ export interface OperandRef {
   shift?: number;
 }
 
+export type NativeConditionKind = 'CANDLE_PATTERN' | 'DONCHIAN_BREAKOUT';
+
 export interface ConditionExpression {
   id: string;
   nodeType: 'comparison';
@@ -109,6 +111,10 @@ export interface ConditionExpression {
   left: OperandRef;
   right?: OperandRef;
   upperBound?: OperandRef;
+  /** Native price-action condition whose semantics cannot be represented by a simple comparison. */
+  conditionKind?: NativeConditionKind;
+  /** Parameters are validated against conditionKind by the specification schema. */
+  conditionParams?: Record<string, number | string | boolean>;
   label: string;
 }
 

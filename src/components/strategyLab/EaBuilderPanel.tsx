@@ -107,7 +107,18 @@ export function EaBuilderPanel({ spec, onSpecChange }: EaBuilderPanelProps) {
           </label>
 
           <label className="block space-y-1.5">
-            <span className="text-xs font-medium text-white/80">Trade Symbols (comma-separated)</span>
+            <span className="text-xs font-medium text-white/80">Trade Comment</span>
+            <input
+              type="text"
+              maxLength={64}
+              value={ea.comment}
+              onChange={(e) => updateEa({ comment: e.target.value.slice(0, 64) })}
+              className="w-full px-3 py-2 text-xs rounded-lg bg-[#0B0814] border border-[#352252] text-white"
+            />
+          </label>
+
+          <label className="block space-y-1.5">
+            <span className="text-xs font-medium text-white/80">Chart Symbols (comma-separated)</span>
             <input
               type="text"
               value={spec.symbols.join(', ')}
@@ -120,6 +131,7 @@ export function EaBuilderPanel({ spec, onSpecChange }: EaBuilderPanelProps) {
               }}
               className="w-full px-3 py-2 text-xs font-mono rounded-lg bg-[#0B0814] border border-[#352252] text-white"
             />
+            <span className="text-[10px] leading-relaxed text-white/45">This build generates one chart-symbol EA instance. Attach one instance per symbol; multi-symbol scanning is a separate engine.</span>
           </label>
 
           <div className="flex flex-col justify-end gap-2 pb-1">
@@ -131,6 +143,16 @@ export function EaBuilderPanel({ spec, onSpecChange }: EaBuilderPanelProps) {
                 className="accent-[#8755E8]"
               />
               <span>Require Entry Confirmation Gate</span>
+            </label>
+            <label className="flex items-center gap-2 text-xs text-white/85">
+              <input
+                type="checkbox"
+                checked={ea.allowMultipleEntries || ea.strategyMode === 'grid'}
+                disabled={ea.strategyMode === 'grid'}
+                onChange={(e) => updateEa({ allowMultipleEntries: e.target.checked })}
+                className="accent-[#8755E8]"
+              />
+              <span>Allow Additional Entries</span>
             </label>
             <label className="flex items-center gap-2 text-xs text-white/85">
               <input
@@ -346,6 +368,45 @@ export function EaBuilderPanel({ spec, onSpecChange }: EaBuilderPanelProps) {
               />
             </label>
           </div>
+
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-3 pt-3 border-t border-[#241638]">
+            <label className="block space-y-1">
+              <span className="text-xs text-white/75">Break-Even Trigger (pips)</span>
+              <input type="number" min={0} value={pm.breakEvenTriggerPips}
+                onChange={(e) => updateEa({ positionManagement: { ...pm, breakEvenTriggerPips: Math.max(0, Number(e.target.value) || 0) } })}
+                className="w-full px-2.5 py-1.5 text-xs font-mono rounded-lg bg-[#0B0814] border border-[#352252] text-white" />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-xs text-white/75">Break-Even Offset (pips)</span>
+              <input type="number" min={0} value={pm.breakEvenOffsetPips}
+                onChange={(e) => updateEa({ positionManagement: { ...pm, breakEvenOffsetPips: Math.max(0, Number(e.target.value) || 0) } })}
+                className="w-full px-2.5 py-1.5 text-xs font-mono rounded-lg bg-[#0B0814] border border-[#352252] text-white" />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-xs text-white/75">Trailing Start (pips)</span>
+              <input type="number" min={0} value={pm.trailingStartPips}
+                onChange={(e) => updateEa({ positionManagement: { ...pm, trailingStartPips: Math.max(0, Number(e.target.value) || 0) } })}
+                className="w-full px-2.5 py-1.5 text-xs font-mono rounded-lg bg-[#0B0814] border border-[#352252] text-white" />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-xs text-white/75">Trailing Distance / Step (pips)</span>
+              <input type="number" min={0} value={pm.trailingStepPips}
+                onChange={(e) => updateEa({ positionManagement: { ...pm, trailingStepPips: Math.max(0, Number(e.target.value) || 0) } })}
+                className="w-full px-2.5 py-1.5 text-xs font-mono rounded-lg bg-[#0B0814] border border-[#352252] text-white" />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-xs text-white/75">Partial Close (%)</span>
+              <input type="number" min={1} max={99} value={pm.partialClosePercent}
+                onChange={(e) => updateEa({ positionManagement: { ...pm, partialClosePercent: Math.max(1, Math.min(99, Number(e.target.value) || 1)) } })}
+                className="w-full px-2.5 py-1.5 text-xs font-mono rounded-lg bg-[#0B0814] border border-[#352252] text-white" />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-xs text-white/75">Partial Close Trigger (pips)</span>
+              <input type="number" min={0} value={pm.partialCloseTriggerPips}
+                onChange={(e) => updateEa({ positionManagement: { ...pm, partialCloseTriggerPips: Math.max(0, Number(e.target.value) || 0) } })}
+                className="w-full px-2.5 py-1.5 text-xs font-mono rounded-lg bg-[#0B0814] border border-[#352252] text-white" />
+            </label>
+          </div>
         </section>
 
         <section className="rounded-xl bg-[#130E22] border border-[#2D1F4B] p-5 space-y-4">
@@ -426,6 +487,20 @@ export function EaBuilderPanel({ spec, onSpecChange }: EaBuilderPanelProps) {
             </label>
 
             <label className="block space-y-1">
+              <span className="text-xs text-white/75">Max Total Exposure (Lots)</span>
+              <input type="number" min={0.01} step="0.01" value={rm.maxTotalExposureLots}
+                onChange={(e) => updateEa({ riskManagement: { ...rm, maxTotalExposureLots: Math.max(0.01, Number(e.target.value) || 0.01) } })}
+                className="w-full px-2.5 py-1.5 text-xs font-mono rounded-lg bg-[#0B0814] border border-[#352252] text-white" />
+            </label>
+            {rm.sizingMode === 'EQUITY_RATIO' && (
+              <label className="block space-y-1">
+                <span className="text-xs text-white/75">Equity Per Lot Unit</span>
+                <input type="number" min={1} step="100" value={rm.equityPerLotUnit}
+                  onChange={(e) => updateEa({ riskManagement: { ...rm, equityPerLotUnit: Math.max(1, Number(e.target.value) || 1) } })}
+                  className="w-full px-2.5 py-1.5 text-xs font-mono rounded-lg bg-[#0B0814] border border-[#352252] text-white" />
+              </label>
+            )}
+            <label className="block space-y-1">
               <span className="text-xs text-white/75">Max Spread Filter (Points)</span>
               <input
                 type="number"
@@ -464,6 +539,31 @@ export function EaBuilderPanel({ spec, onSpecChange }: EaBuilderPanelProps) {
                 />
               </div>
             </label>
+            <label className="block space-y-1">
+              <span className="text-xs text-white/75">Minimum ATR Value</span>
+              <input type="number" min={0} step="0.0001" value={flt.minAtrValue}
+                onChange={(e) => updateEa({ filters: { ...flt, minAtrValue: Math.max(0, Number(e.target.value) || 0) } })}
+                className="w-full px-2.5 py-1.5 text-xs font-mono rounded-lg bg-[#0B0814] border border-[#352252] text-white" />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-xs text-white/75">Maximum ATR Value</span>
+              <input type="number" min={0} step="0.0001" value={flt.maxAtrValue}
+                onChange={(e) => updateEa({ filters: { ...flt, maxAtrValue: Math.max(0, Number(e.target.value) || 0) } })}
+                className="w-full px-2.5 py-1.5 text-xs font-mono rounded-lg bg-[#0B0814] border border-[#352252] text-white" />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-xs text-white/75">Trend EMA Period</span>
+              <input type="number" min={1} max={1000} value={flt.trendFilterPeriod}
+                onChange={(e) => updateEa({ filters: { ...flt, trendFilterPeriod: Math.max(1, Math.min(1000, Number(e.target.value) || 1)) } })}
+                className="w-full px-2.5 py-1.5 text-xs font-mono rounded-lg bg-[#0B0814] border border-[#352252] text-white" />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-xs text-white/75">Trend Timeframe</span>
+              <select value={flt.higherTimeframe} onChange={(e) => updateEa({ filters: { ...flt, higherTimeframe: e.target.value as TimeframeCode } })}
+                className="w-full px-2.5 py-1.5 text-xs rounded-lg bg-[#0B0814] border border-[#352252] text-white">
+                {TIMEFRAMES.map((tf) => <option key={tf} value={tf}>{tf}</option>)}
+              </select>
+            </label>
           </div>
 
           <div className="pt-2 space-y-2 border-t border-[#241638] text-xs">
@@ -500,6 +600,37 @@ export function EaBuilderPanel({ spec, onSpecChange }: EaBuilderPanelProps) {
                 className="accent-[#8755E8]"
               />
             </label>
+            <label className="flex items-center justify-between text-white/85">
+              <span>Use Higher Timeframe Data</span>
+              <input type="checkbox" checked={flt.multiTimeframeEnabled}
+                onChange={(e) => updateEa({ filters: { ...flt, multiTimeframeEnabled: e.target.checked } })}
+                className="accent-[#8755E8]" />
+            </label>
+            <label className="flex items-center justify-between text-white/85">
+              <span>Economic Calendar Blockout (integration pending)</span>
+              <input type="checkbox" checked={flt.newsFilterEnabled}
+                onChange={(e) => updateEa({ filters: { ...flt, newsFilterEnabled: e.target.checked } })}
+                className="accent-[#8755E8]" />
+            </label>
+            {flt.newsFilterEnabled && (
+              <>
+                <div className="grid grid-cols-2 gap-3">
+                  <label className="block space-y-1">
+                    <span className="text-xs text-white/75">Minutes Before</span>
+                    <input type="number" min={0} max={1440} value={flt.newsWindowMinutesBefore}
+                      onChange={(e) => updateEa({ filters: { ...flt, newsWindowMinutesBefore: Math.max(0, Math.min(1440, Number(e.target.value) || 0)) } })}
+                      className="w-full px-2.5 py-1.5 text-xs font-mono rounded-lg bg-[#0B0814] border border-[#352252] text-white" />
+                  </label>
+                  <label className="block space-y-1">
+                    <span className="text-xs text-white/75">Minutes After</span>
+                    <input type="number" min={0} max={1440} value={flt.newsWindowMinutesAfter}
+                      onChange={(e) => updateEa({ filters: { ...flt, newsWindowMinutesAfter: Math.max(0, Math.min(1440, Number(e.target.value) || 0)) } })}
+                      className="w-full px-2.5 py-1.5 text-xs font-mono rounded-lg bg-[#0B0814] border border-[#352252] text-white" />
+                  </label>
+                </div>
+                <p className="text-[10px] leading-relaxed text-amber-300/90">Calendar data is not connected in this build. Generated EA will block all new entries while this option is enabled; it will not pretend to filter news events.</p>
+              </>
+            )}
           </div>
         </section>
       </div>

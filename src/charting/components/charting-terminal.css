@@ -1,78 +1,92 @@
-.mevo-chart-terminal { overflow:hidden; border:1px solid rgba(112,139,190,.2); border-radius:12px; background:#050916; }
-.mevo-chart-terminal-meta { display:flex; align-items:center; gap:12px; min-height:40px; padding:8px 14px; border-bottom:1px solid rgba(112,139,190,.14); color:#8494b3; font-size:10px; flex-wrap:wrap; }
-.mevo-chart-terminal-source { display:inline-flex; align-items:center; gap:6px; color:#9ae9d0; font-size:9px; font-weight:800; letter-spacing:.1em; white-space:nowrap; }
-.mevo-chart-terminal-meta-copy { color:#8494b3; font-size:9px; }
-.mevo-chart-terminal-meta-copy + .mevo-chart-terminal-meta-copy { margin-left:auto; }
-.mevo-chart-terminal-workspace { width:100%; height:680px; min-height:540px; background:#050916; color:#e8efff; }
-.mevo-chart-terminal-workspace > .vela-workspace { width:100%; height:100%; min-height:inherit; }
-.mevo-chart-terminal-workspace .vela-workspace { font-family:Inter,ui-sans-serif,system-ui,sans-serif; }
-.mevo-chart-terminal-error { min-height:420px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; padding:20px; color:#f0a2b8; background:rgba(5,9,22,.94); text-align:center; font-size:12px; }
-.mevo-chart-terminal-foot { display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; padding:9px 13px; border-top:1px solid rgba(112,139,190,.15); color:#8494b3; font-size:9px; }
-.mevo-chart-terminal-attribution { padding:0 13px 10px; color:#647694; font-size:9px; }
-.mevo-chart-terminal-attribution a { color:#9cb7d9; text-decoration:underline; }
-.mevo-chart-layout-actions { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:9px 13px; border-bottom:1px solid rgba(112,139,190,.14); background:rgba(9,17,35,.92); }
-.mevo-chart-layout-copy { display:flex; align-items:center; gap:8px; color:#dce7fb; font-size:11px; font-weight:700; }
-.mevo-chart-layout-copy svg { color:#9c65ff; }
-.mevo-chart-layout-copy span { color:#8494b3; font-size:9px; font-weight:500; }
-.mevo-chart-layout-toolbar { display:flex; gap:7px; }
-.mevo-chart-layout-button,.mevo-chart-layout-save-form button,.mevo-chart-layout-row-actions button { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:30px; padding:0 10px; border:1px solid rgba(91,143,205,.3); border-radius:6px; background:rgba(31,53,88,.38); color:#dce9ff; font-size:10px; cursor:pointer; }
-.mevo-chart-layout-button:hover,.mevo-chart-layout-save-form button:hover,.mevo-chart-layout-row-actions button:hover { border-color:rgba(54,185,255,.65); background:rgba(38,83,128,.42); }
-.mevo-chart-layout-manager { padding:14px; border-bottom:1px solid rgba(112,139,190,.18); background:linear-gradient(135deg,rgba(14,25,49,.98),rgba(8,15,32,.98)); }
-.mevo-chart-layout-manager-head { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:12px; }
-.mevo-chart-layout-manager-head div,.mevo-chart-layout-details { display:flex; flex-direction:column; gap:4px; min-width:0; }
-.mevo-chart-layout-manager-head strong { color:#eef4ff; font-size:12px; }
-.mevo-chart-layout-manager-head span,.mevo-chart-layout-details span,.mevo-chart-layout-storage-note { color:#8494b3; font-size:9px; }
-.mevo-chart-layout-icon-button,.mevo-chart-layout-rename button { display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px; border:1px solid rgba(132,148,179,.22); border-radius:6px; background:rgba(5,9,22,.55); color:#b9c8df; cursor:pointer; }
-.mevo-chart-layout-save-form { display:flex; gap:8px; margin-bottom:10px; }
-.mevo-chart-layout-save-form input,.mevo-chart-layout-rename input { flex:1; min-width:0; height:32px; padding:0 10px; border:1px solid rgba(132,148,179,.25); border-radius:6px; outline:none; background:#050916; color:#e8efff; font-size:10px; }
-.mevo-chart-layout-save-form input:focus,.mevo-chart-layout-rename input:focus { border-color:#36b9ff; }
-.mevo-chart-layout-save-form button:disabled,.mevo-chart-layout-rename button:disabled { opacity:.4; cursor:not-allowed; }
-.mevo-chart-layout-list { display:flex; flex-direction:column; gap:6px; max-height:250px; overflow:auto; }
-.mevo-chart-layout-row { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:9px; border:1px solid rgba(132,148,179,.13); border-radius:7px; background:rgba(5,9,22,.45); }
-.mevo-chart-layout-details strong { overflow:hidden; color:#e8efff; font-size:10px; text-overflow:ellipsis; white-space:nowrap; }
-.mevo-chart-layout-row-actions { display:flex; align-items:center; gap:5px; flex-shrink:0; }
-.mevo-chart-layout-row-actions button { min-height:27px; padding:0 7px; }
-.mevo-chart-layout-rename { display:flex; gap:5px; width:min(360px,55vw); }
-.mevo-chart-layout-empty { padding:18px 10px; color:#8494b3; font-size:10px; text-align:center; }
-.mevo-chart-layout-storage-note { margin-top:10px; }
-.mevo-chart-indicator-panel { padding:14px; border-bottom:1px solid rgba(112,139,190,.18); background:linear-gradient(135deg,rgba(13,25,48,.98),rgba(7,14,30,.98)); }
-.mevo-chart-indicator-head { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:12px; }
-.mevo-chart-indicator-head div { display:flex; flex-direction:column; gap:4px; }
-.mevo-chart-indicator-head strong { color:#eef4ff; font-size:12px; }
-.mevo-chart-indicator-head span:not(.mevo-chart-indicator-count) { color:#8494b3; font-size:9px; }
-.mevo-chart-indicator-count { padding:4px 7px; border:1px solid rgba(69,223,177,.22); border-radius:5px; color:#8de3c7; font-size:9px; white-space:nowrap; }
-.mevo-chart-indicator-filters { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px; flex-wrap:wrap; }
-.mevo-chart-indicator-search { display:flex; align-items:center; gap:7px; min-width:180px; height:30px; padding:0 9px; border:1px solid rgba(132,148,179,.22); border-radius:6px; color:#8494b3; background:#050916; }
-.mevo-chart-indicator-search input { width:100%; min-width:0; border:0; outline:0; background:transparent; color:#e8efff; font-size:10px; }
-.mevo-chart-indicator-categories { display:flex; gap:4px; flex-wrap:wrap; }
-.mevo-chart-indicator-categories button { padding:5px 9px; border:1px solid transparent; border-radius:5px; color:#91a1bd; background:transparent; font-size:9px; cursor:pointer; }
-.mevo-chart-indicator-categories button.is-active { border-color:rgba(156,101,255,.35); color:#e7dcff; background:rgba(156,101,255,.14); }
-.mevo-chart-indicator-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
-.mevo-chart-indicator-item { display:flex; align-items:center; justify-content:space-between; gap:9px; min-width:0; padding:9px; border:1px solid rgba(132,148,179,.14); border-radius:7px; background:rgba(5,9,22,.5); }
-.mevo-chart-indicator-item-copy { display:flex; flex-direction:column; gap:4px; min-width:0; }
-.mevo-chart-indicator-item-copy strong { overflow:hidden; color:#e8efff; font-size:10px; text-overflow:ellipsis; white-space:nowrap; }
-.mevo-chart-indicator-item-copy span { color:#8494b3; font-size:9px; line-height:1.45; }
-.mevo-chart-indicator-add { display:inline-flex; align-items:center; justify-content:center; gap:4px; min-height:27px; flex-shrink:0; padding:0 7px; border:1px solid rgba(54,185,255,.3); border-radius:5px; color:#b8e6ff; background:rgba(54,185,255,.1); font-size:9px; cursor:pointer; }
-.mevo-chart-indicator-add:disabled { opacity:.45; cursor:not-allowed; }
-.mevo-chart-indicator-empty { padding:18px 8px; color:#8494b3; font-size:10px; text-align:center; }
-.mevo-chart-indicator-empty.is-error { color:#f0a2b8; }
-.mevo-chart-indicator-note { margin-top:10px; color:#7082a0; font-size:9px; line-height:1.5; }
-@media(max-width:800px) {
-  .mevo-chart-terminal-workspace { height:620px; min-height:480px; }
-  .mevo-chart-terminal-meta-copy + .mevo-chart-terminal-meta-copy { margin-left:0; }
-}
-@media(max-width:600px) {
-  .mevo-chart-terminal-workspace { height:560px; min-height:430px; }
-  .mevo-chart-terminal-meta { gap:8px; }
-  .mevo-chart-terminal-foot { flex-direction:column; gap:5px; }
-  .mevo-chart-layout-actions { align-items:flex-start; flex-direction:column; }
-  .mevo-chart-layout-toolbar { width:100%; }
-  .mevo-chart-layout-toolbar button { flex:1; }
-  .mevo-chart-layout-row { align-items:flex-start; flex-direction:column; }
-  .mevo-chart-layout-row-actions { width:100%; }
-  .mevo-chart-layout-row-actions button:first-child { flex:1; }
-  .mevo-chart-layout-save-form { flex-direction:column; }
-  .mevo-chart-indicator-filters { align-items:stretch; flex-direction:column; }
-  .mevo-chart-indicator-search { width:100%; }
-  .mevo-chart-indicator-grid { grid-template-columns:1fr; }
-}
+.mevo-chart-terminal{overflow:hidden;border:1px solid rgba(112,139,190,.2);border-radius:13px;background:#050916;color:#e8efff;font-family:Inter,ui-sans-serif,system-ui,sans-serif}
+.mevo-chart-terminal *{box-sizing:border-box}
+.mevo-chart-terminal-meta{display:flex;align-items:center;gap:12px;min-height:38px;padding:8px 13px;border-bottom:1px solid rgba(112,139,190,.14);color:#8494b3;font-size:9px;flex-wrap:wrap}
+.mevo-chart-terminal-source{display:inline-flex;align-items:center;gap:6px;color:#9ae9d0;font-size:9px;font-weight:800;letter-spacing:.1em}
+.mevo-chart-terminal-meta-status{margin-left:auto;color:#c1a9ff}
+.mevo-chart-main-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 12px;border-bottom:1px solid rgba(112,139,190,.15);background:linear-gradient(110deg,rgba(12,23,45,.98),rgba(13,19,39,.96))}
+.mevo-chart-toolbar-group,.mevo-chart-toolbar-actions{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.mevo-chart-toolbar-label{margin-right:5px;color:#7083a3;font-size:8px;font-weight:800;letter-spacing:.12em}
+.mevo-chart-tool-button,.mevo-chart-action-button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:28px;padding:0 9px;border:1px solid rgba(132,148,179,.17);border-radius:6px;background:rgba(7,15,31,.75);color:#aab9d2;font-size:9px;cursor:pointer;transition:.16s}
+.mevo-chart-tool-button:hover,.mevo-chart-action-button:hover{border-color:rgba(54,185,255,.55);color:#f1f7ff}
+.mevo-chart-tool-button.active{border-color:rgba(54,185,255,.45);background:linear-gradient(120deg,rgba(54,185,255,.18),rgba(156,101,255,.13));color:#eaf6ff;box-shadow:inset 0 0 0 1px rgba(54,185,255,.08)}
+.mevo-chart-action-button{background:rgba(156,101,255,.08);border-color:rgba(156,101,255,.22);color:#d7c8ff}
+.mevo-chart-panels{display:grid;gap:9px;padding:10px;background:#050916}
+.mevo-chart-panels.layout-1{grid-template-columns:minmax(0,1fr)}
+.mevo-chart-panels.layout-2,.mevo-chart-panels.layout-4{grid-template-columns:repeat(2,minmax(0,1fr))}
+.mevo-chart-panel{position:relative;min-width:0;overflow:hidden;border:1px solid rgba(112,139,190,.18);border-radius:9px;background:#070e1d}
+.mevo-chart-panel-toolbar{position:relative;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:39px;padding:6px 10px;border-bottom:1px solid rgba(112,139,190,.13);background:rgba(11,20,39,.96)}
+.mevo-chart-symbol-wrap{position:relative;display:flex;align-items:center;gap:9px;min-width:0}
+.mevo-chart-symbol-trigger{display:inline-flex;align-items:center;gap:5px;padding:3px 0;border:0;background:transparent;color:#eff6ff;cursor:pointer}
+.mevo-chart-symbol-code{font-size:12px;font-weight:800;letter-spacing:.015em}
+.mevo-chart-symbol-name{overflow:hidden;color:#788aa9;font-size:9px;text-overflow:ellipsis;white-space:nowrap}
+.mevo-chart-symbol-menu{position:absolute;top:30px;left:0;z-index:10;width:min(290px,80vw);max-height:300px;overflow:auto;padding:7px;border:1px solid rgba(112,139,190,.3);border-radius:9px;background:#0c1730;box-shadow:0 16px 35px rgba(0,0,0,.5)}
+.mevo-chart-symbol-search{display:flex;align-items:center;gap:7px;padding:7px;border:1px solid rgba(132,148,179,.22);border-radius:6px;color:#8295b6}
+.mevo-chart-symbol-search input{width:100%;border:0;outline:0;background:transparent;color:#e8efff;font-size:10px}
+.mevo-chart-symbol-menu>button{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:8px;border:0;border-radius:5px;background:transparent;color:#e8efff;text-align:left;cursor:pointer}
+.mevo-chart-symbol-menu>button:hover{background:rgba(54,185,255,.1)}
+.mevo-chart-symbol-menu>button strong{font-size:10px}
+.mevo-chart-symbol-menu>button span{color:#8494b3;font-size:9px}
+.mevo-chart-panel-actions{display:flex;align-items:center;gap:5px}
+.mevo-chart-timeframes{display:flex;gap:2px}
+.mevo-chart-timeframes button{padding:5px 6px;border:0;border-radius:4px;background:transparent;color:#8293b0;font-size:9px;cursor:pointer}
+.mevo-chart-timeframes button.active{background:rgba(54,185,255,.13);color:#b9e8ff}
+.mevo-chart-icon-action{display:grid;place-items:center;width:26px;height:25px;border:1px solid rgba(132,148,179,.18);border-radius:5px;background:transparent;color:#aab9d2;cursor:pointer}
+.mevo-chart-icon-action.active{color:#8fdcff;border-color:rgba(54,185,255,.4)}
+.mevo-chart-price-strip{display:flex;align-items:baseline;gap:9px;padding:8px 11px 2px}
+.mevo-chart-price-strip strong{color:#f1f6ff;font-size:15px;font-weight:750;font-variant-numeric:tabular-nums}
+.mevo-chart-price-strip .positive{color:#45dfb1;font-size:10px}
+.mevo-chart-price-strip .negative{color:#e56b91;font-size:10px}
+.mevo-chart-strip-muted{margin-left:auto;color:#657896;font-size:8px;font-weight:800;letter-spacing:.1em}
+.mevo-chart-svg-wrap{width:100%;height:360px;min-height:250px;padding:0 5px}
+.layout-1 .mevo-chart-svg-wrap{height:490px}
+.layout-4 .mevo-chart-svg-wrap{height:285px}
+.mevo-chart-svg{display:block;width:100%;height:100%;overflow:visible;touch-action:pan-y}
+.mevo-chart-gridline{stroke:rgba(132,153,190,.13);stroke-width:1;stroke-dasharray:2 4}
+.mevo-chart-axis-label{fill:#7183a1;font-size:10px;font-family:Inter,ui-sans-serif,system-ui,sans-serif}
+.mevo-chart-wick{stroke-width:1.25}
+.mevo-chart-wick.up{stroke:#45dfb1}
+.mevo-chart-wick.down{stroke:#e56b91}
+.mevo-chart-candle.up{fill:#45dfb1;stroke:#45dfb1}
+.mevo-chart-candle.down{fill:#e56b91;stroke:#e56b91}
+.mevo-chart-close-line{fill:none;stroke:#63c9ff;stroke-width:2}
+.mevo-chart-study{fill:none;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round;opacity:.92}
+.mevo-chart-study.ema{stroke:#b58cff}
+.mevo-chart-study.sma{stroke:#46c6ff}
+.mevo-chart-study.bollinger{stroke:#f3bd72;stroke-dasharray:4 4;stroke-width:1.2}
+.mevo-chart-study.vwap{stroke:#42d9b0}
+.mevo-chart-volume.up{fill:rgba(69,223,177,.22)}
+.mevo-chart-volume.down{fill:rgba(229,107,145,.22)}
+.mevo-chart-crosshair{stroke:rgba(214,227,249,.48);stroke-width:1;stroke-dasharray:4 4}
+.mevo-chart-panel-footer{display:flex;justify-content:space-between;gap:8px;padding:6px 10px;border-top:1px solid rgba(112,139,190,.1);color:#7183a1;font-size:8px}
+.mevo-chart-state{display:flex;align-items:center;justify-content:center;gap:9px;height:100%;color:#93a6c5;font-size:10px}
+.mevo-chart-state.is-error{color:#efa0b7}
+.mevo-chart-spin{animation:mevo-chart-spin 1.2s linear infinite}
+@keyframes mevo-chart-spin{to{transform:rotate(360deg)}}
+.mevo-chart-study-drawer{padding:13px;border-top:1px solid rgba(112,139,190,.16);border-bottom:1px solid rgba(112,139,190,.16);background:linear-gradient(120deg,#0d1931,#0a1123)}
+.mevo-chart-drawer-title{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:11px}
+.mevo-chart-drawer-title>div{display:flex;flex-direction:column;gap:4px}
+.mevo-chart-drawer-title strong{color:#edf4ff;font-size:11px}
+.mevo-chart-drawer-title span{color:#8294b3;font-size:9px}
+.mevo-chart-drawer-title>button{display:grid;place-items:center;width:25px;height:25px;border:1px solid rgba(132,148,179,.2);border-radius:5px;background:transparent;color:#aebed7;cursor:pointer}
+.mevo-chart-study-options{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+.mevo-chart-study-options label{display:flex;align-items:center;gap:7px;min-width:0;padding:8px;border:1px solid rgba(132,148,179,.15);border-radius:6px;background:rgba(5,9,22,.42);cursor:pointer}
+.mevo-chart-study-options input{accent-color:#9c65ff}
+.mevo-chart-study-options i{width:7px;height:7px;flex:0 0 7px;border-radius:50%}
+.mevo-chart-study-options label span{display:flex;flex-direction:column;gap:3px;min-width:0}
+.mevo-chart-study-options strong{color:#dce7f8;font-size:9px}
+.mevo-chart-study-options small{color:#7183a1;font-size:8px}
+.mevo-chart-save-form{display:flex;gap:7px;margin-bottom:9px}
+.mevo-chart-save-form input{flex:1;min-width:0;height:31px;padding:0 9px;border:1px solid rgba(132,148,179,.22);border-radius:5px;background:#050916;color:#e8efff;font-size:10px}
+.mevo-chart-save-form button,.mevo-chart-saved-list button{display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:0 9px;border:1px solid rgba(54,185,255,.3);border-radius:5px;background:rgba(54,185,255,.09);color:#c4eaff;font-size:9px;cursor:pointer}
+.mevo-chart-save-form button:disabled{opacity:.4;cursor:not-allowed}
+.mevo-chart-saved-list{display:grid;gap:5px}
+.mevo-chart-saved-list>div{display:flex;align-items:center;gap:7px;padding:7px;border:1px solid rgba(132,148,179,.13);border-radius:6px;background:rgba(5,9,22,.4)}
+.mevo-chart-saved-list>div>span{display:flex;flex:1;flex-direction:column;gap:3px;min-width:0}
+.mevo-chart-saved-list strong{color:#e5edfc;font-size:9px}
+.mevo-chart-saved-list small,.mevo-chart-empty{color:#8294b3;font-size:8px}
+.mevo-chart-saved-list button{min-height:25px}
+.mevo-chart-empty{margin:8px 0}
+.mevo-chart-terminal-foot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:9px 13px;border-top:1px solid rgba(112,139,190,.15);color:#8494b3;font-size:9px}
+@media(max-width:900px){.mevo-chart-study-options{grid-template-columns:repeat(3,minmax(0,1fr))}.layout-1 .mevo-chart-svg-wrap{height:390px}}
+@media(max-width:680px){.mevo-chart-panels.layout-2,.mevo-chart-panels.layout-4{grid-template-columns:minmax(0,1fr)}.mevo-chart-panels.layout-4 .mevo-chart-svg-wrap{height:340px}.mevo-chart-main-toolbar{align-items:flex-start}.mevo-chart-toolbar-actions{width:100%}.mevo-chart-action-button{flex:1}.mevo-chart-terminal-meta-status{margin-left:0}.mevo-chart-study-options{grid-template-columns:repeat(2,minmax(0,1fr))}.mevo-chart-panel-toolbar{flex-wrap:wrap}.mevo-chart-symbol-name{max-width:125px}}
+@media(max-width:420px){.mevo-chart-timeframes button{padding:5px 4px;font-size:8px}.mevo-chart-toolbar-label{display:none}.mevo-chart-tool-button{padding:0 7px}.mevo-chart-svg-wrap{height:300px}.layout-1 .mevo-chart-svg-wrap{height:330px}}

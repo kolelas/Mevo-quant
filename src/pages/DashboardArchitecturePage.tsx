@@ -22,16 +22,16 @@ import { PRODUCTS } from '../data/products';
 import { useAuth } from '../context/AuthContext';
 import { buildCentralAuthHeaders } from '../utils/centralSession';
 import { ProductDefinition } from '../types/ecosystem';
+import { MEVO_BUILD_MODE } from '../config/buildMode';
 
 const DASHBOARD_SECTIONS = [
-  { id: 'overview', label: 'Account Overview', icon: LayoutDashboard },
-  { id: 'products', label: 'My Paid Terminals', icon: Package },
-  { id: 'subscriptions', label: 'Subscriptions & Access', icon: CreditCard },
-  { id: 'licences', label: 'Module Licences', icon: KeyRound },
-  { id: 'billing', label: 'Billing and Payments', icon: Receipt },
+  { id: 'overview', label: 'Build Overview', icon: LayoutDashboard },
+  { id: 'products', label: 'Applications & Modules', icon: Package },
+  { id: 'subscriptions', label: 'Workspace Access', icon: CreditCard },
+  { id: 'licences', label: 'Module Availability', icon: KeyRound },
   { id: 'downloads', label: 'Downloads', icon: Download },
   { id: 'documentation', label: 'Documentation', icon: BookOpen },
-  { id: 'support', label: 'Support Tickets', icon: LifeBuoy },
+  { id: 'support', label: 'Support Workspace', icon: LifeBuoy },
   { id: 'notifications', label: 'Notifications', icon: Bell },
   { id: 'security', label: 'Profile & Security', icon: Shield },
 ];
@@ -45,13 +45,17 @@ function resolveModuleLaunchPath(product: ProductDefinition): string {
 export function DashboardArchitecturePage() {
   const { user, loading, hasEntitlement, logout, refreshSession } = useAuth();
   const [activeTab, setActiveTab] = useState('overview');
-  const [apiBoundaryMessage, setApiBoundaryMessage] = useState<string>('Verifying central session...');
+  const [apiBoundaryMessage, setApiBoundaryMessage] = useState<string>(MEVO_BUILD_MODE ? 'Build Mode — all modules unlocked for owner' : 'Verifying central session...');
 
   useEffect(() => {
     void refreshSession();
   }, [refreshSession]);
 
   useEffect(() => {
+    if (MEVO_BUILD_MODE) {
+      setApiBoundaryMessage('Build Mode — full owner access enabled; no login or payment gates.');
+      return;
+    }
     fetch('/api/v1/account/boundary', {
       credentials: 'include',
       headers: buildCentralAuthHeaders(),
@@ -84,10 +88,10 @@ export function DashboardArchitecturePage() {
         <div className="mb-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <p className="text-xs font-mono text-[#8755E8] mb-1">
-              Central Account &amp; Paid Terminal Access
+              MEVO Build Workspace
             </p>
             <h1 className="font-display text-3xl font-bold text-[#100D18]">
-              Customer Account Dashboard
+              Application & Admin Dashboard
             </h1>
           </div>
           <div className="inline-flex items-center gap-2 px-4 py-2 rounded-lg mevo-dark-panel text-xs font-mono text-[#55D8F2] border border-[#352252]">
@@ -132,7 +136,7 @@ export function DashboardArchitecturePage() {
             <div className="pb-6 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
                 <p className="text-xs font-mono text-[#8755E8]">
-                  {user ? `Signed in as ${user.fullName} (${user.email})` : 'Central Identity Required'}
+                  {MEVO_BUILD_MODE ? 'Owner Build Access — all modules open' : user ? `Signed in as ${user.fullName} (${user.email})` : 'Central Identity Required'}
                 </p>
                 <h2 className="font-display text-2xl font-bold text-[#100D18] mt-1">
                   {currentSection.label}
@@ -227,8 +231,7 @@ export function DashboardArchitecturePage() {
                         </span>
                       </p>
                       <p className="text-xs text-slate-600 mt-0.5">
-                        Role: <span className="font-mono font-semibold">{user.role}</span> · Active
-                        paid modules:{' '}
+                        {MEVO_BUILD_MODE ? 'Build Mode: all applications unlocked' : <>Role: <span className="font-mono font-semibold">{user.role}</span> · Active paid modules:{' '}
                         <span className="font-mono font-semibold text-[#8755E8]">
                           {unlockedProducts.length} / {PRODUCTS.length}
                         </span>
@@ -242,7 +245,7 @@ export function DashboardArchitecturePage() {
                   <div className="flex items-center justify-between mb-3">
                     <h3 className="font-display text-lg font-semibold text-[#100D18] flex items-center gap-2">
                       <Unlock className="w-4 h-4 text-[#35D6A0]" aria-hidden="true" />
-                      <span>Your Paid Terminals &amp; Modules ({unlockedProducts.length})</span>
+                      <span>Your Applications &amp; Modules ({unlockedProducts.length})</span>
                     </h3>
                   </div>
 
@@ -281,7 +284,7 @@ export function DashboardArchitecturePage() {
                                   {product.categoryLabel}
                                 </span>
                                 <span className="font-mono text-[#35D6A0] bg-[#35D6A0]/15 px-2 py-0.5 rounded">
-                                  Paid License Active
+                                  Available in Build Mode
                                 </span>
                               </div>
                               <h4 className="font-display text-lg font-semibold mt-2">
@@ -293,7 +296,7 @@ export function DashboardArchitecturePage() {
                             </div>
                             <div className="mt-4 pt-3 border-t border-[#241638] flex items-center justify-between gap-3">
                               <span className="text-[11px] font-mono text-[#F5F3F8]/60">
-                                Direct single-login entry
+                                Direct workspace entry
                               </span>
                               <Link
                                 to={launchPath}
@@ -310,6 +313,7 @@ export function DashboardArchitecturePage() {
                   )}
                 </div>
 
+                {!MEVO_BUILD_MODE && (
                 {/* Locked / Unpurchased Modules */}
                 <div>
                   <h3 className="font-display text-lg font-semibold text-[#100D18] flex items-center gap-2 mb-3">
@@ -355,6 +359,7 @@ export function DashboardArchitecturePage() {
                     ))}
                   </div>
                 </div>
+                )}
               </div>
             )}
           </div>

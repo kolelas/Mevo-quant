@@ -17,6 +17,7 @@ import {
 import { PRODUCTS } from '../data/products';
 import { useAuth, type CentralUser, type PaidModuleCatalogItem } from '../context/AuthContext';
 import { buildCentralAuthHeaders } from '../utils/centralSession';
+import { MEVO_BUILD_MODE } from '../config/buildMode';
 
 const ADMIN_MODULES = [
   { id: 'licences', label: 'Product Access & Licences', icon: KeyRound },
@@ -39,10 +40,10 @@ export function AdminArchitecturePage() {
   const { user, claimAdmin, refreshSession } = useAuth();
   const [selectedModule, setSelectedModule] = useState('licences');
   const [boundary, setBoundary] = useState<AdminBoundaryState>({
-    authorized: false,
+    authorized: MEVO_BUILD_MODE,
     hasAdmin: true,
     passcodeRequired: false,
-    statusText: 'Checking server authorization...',
+    statusText: MEVO_BUILD_MODE ? 'Build Mode — Owner Administrator Access Enabled' : 'Checking server authorization...',
   });
 
   const [users, setUsers] = useState<CentralUser[]>([]);
@@ -61,6 +62,15 @@ export function AdminArchitecturePage() {
   const [setupSubmitting, setSetupSubmitting] = useState(false);
 
   const loadAdminBoundary = useCallback(async () => {
+    if (MEVO_BUILD_MODE) {
+      setBoundary({
+        authorized: true,
+        hasAdmin: true,
+        passcodeRequired: false,
+        statusText: 'Build Mode — Owner Administrator Access Enabled',
+      });
+      return;
+    }
     try {
       const resp = await fetch('/api/v1/admin/boundary', {
         credentials: 'include',
@@ -85,6 +95,16 @@ export function AdminArchitecturePage() {
   }, []);
 
   const loadUsers = useCallback(async () => {
+    if (MEVO_BUILD_MODE) {
+      setUsers([]);
+      setCatalog(PRODUCTS.map((product) => ({
+        slug: product.slug,
+        name: product.name,
+        categoryLabel: product.categoryLabel,
+        launchPath: product.canonicalPath,
+      })));
+      return;
+    }
     try {
       const resp = await fetch('/api/v1/admin/users', {
         credentials: 'include',
@@ -193,9 +213,9 @@ export function AdminArchitecturePage() {
   };
 
   const showSetupCard =
-    user?.role !== 'admin' && (!boundary.hasAdmin || boundary.passcodeRequired);
+    !MEVO_BUILD_MODE && user?.role !== 'admin' && (!boundary.hasAdmin || boundary.passcodeRequired);
   const showEntitlementManager =
-    boundary.authorized &&
+    !MEVO_BUILD_MODE && boundary.authorized &&
     user?.role === 'admin' &&
     (selectedModule === 'licences' || selectedModule === 'customers');
 
@@ -205,7 +225,7 @@ export function AdminArchitecturePage() {
         <div className="mb-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <p className="text-xs font-mono text-[#8755E8] mb-1">
-              Central RBAC &amp; Paid Module Entitlements
+              Build Mode · Full Owner Access
             </p>
             <h1 className="font-display text-3xl font-bold text-[#100D18]">
               MEVO QUANT Administration Console
@@ -258,13 +278,20 @@ export function AdminArchitecturePage() {
                 {ADMIN_MODULES.find((m) => m.id === selectedModule)?.label}
               </h2>
               <p className="text-sm text-slate-600 mt-1">
-                {boundary.authorized
-                  ? 'Manage customer paid terminal licences (Quant Lab, Strategy Lab, and ecosystem modules). Changes apply immediately across all terminals.'
-                  : 'Server-side RBAC enforcement blocks access until a verified administrator account signs in.'}
+                {MEVO_BUILD_MODE
+                  ? 'All applications and admin sections are open to the owner while the MEVO ecosystem is being built. Login, subscriptions, and payment checks are disabled.'
+                  : boundary.authorized
+                    ? 'Manage customer module access and ecosystem settings.'
+                    : 'Administrator access is required.'}
               </p>
             </div>
 
-            {showSetupCard ? (
+            {MEVO_BUILD_MODE && (selectedModule === 'licences' || selectedModule === 'customers' || selectedModule === 'pricing') ? (
+              <div className="mt-6 rounded-xl border border-violet-200 bg-violet-50 p-6 text-sm text-violet-950">
+                <h3 className="font-semibold">Build Mode — Controls Open</h3>
+                <p className="mt-2 text-sm leading-relaxed">Authentication, customer licensing, subscriptions, and payment workflows are switched off during construction. The owner has full access to every application and admin section. These commercial controls can be reintroduced after the product build and testing are complete.</p>
+              </div>
+            ) : showSetupCard ? (
               <div className="mt-6 rounded-xl border border-[#8755E8]/30 bg-[#F5F3F8] p-6">
                 <div className="flex items-center gap-2 text-xs font-mono text-[#8755E8] mb-2">
                   <UserPlus className="w-4 h-4" aria-hidden="true" />

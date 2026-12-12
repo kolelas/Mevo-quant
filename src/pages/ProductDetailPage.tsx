@@ -25,6 +25,7 @@ import { ResilientImage } from '../components/ui/ResilientImage';
 import { ProductCard } from '../components/products/ProductCard';
 import { ProductFamilyOverviewView } from '../components/products/ProductFamilyOverviewView';
 import { useAuth } from '../context/AuthContext';
+import { MEVO_BUILD_MODE } from '../config/buildMode';
 
 export function ProductDetailPage() {
   const location = useLocation();
@@ -213,20 +214,22 @@ export function ProductDetailPage() {
                   )
                 ) : (
                   <Link
-                    to={product.nextAction.primaryPath}
+                    to={MEVO_BUILD_MODE ? '/dashboard' : product.nextAction.primaryPath}
                     className="inline-flex items-center gap-2 px-6 py-3 text-sm font-medium text-white bg-[#8755E8] hover:bg-[#AD78FF] rounded-lg transition-colors whitespace-nowrap"
                   >
-                    <span>{product.nextAction.primaryLabel}</span>
+                    <span>{MEVO_BUILD_MODE ? 'Open Build Dashboard' : product.nextAction.primaryLabel}</span>
                     <ArrowRight className="w-4 h-4" aria-hidden="true" />
                   </Link>
                 )}
 
-                <Link
-                  to={product.nextAction.secondaryPath}
-                  className="inline-flex items-center gap-2 px-5 py-3 text-sm font-medium text-[#100D18] bg-[#F5F3F8] hover:bg-slate-200 border border-slate-200 rounded-lg transition-colors whitespace-nowrap"
-                >
-                  <span>{product.nextAction.secondaryLabel}</span>
-                </Link>
+                {!MEVO_BUILD_MODE && (
+                  <Link
+                    to={product.nextAction.secondaryPath}
+                    className="inline-flex items-center gap-2 px-5 py-3 text-sm font-medium text-[#100D18] bg-[#F5F3F8] hover:bg-slate-200 border border-slate-200 rounded-lg transition-colors whitespace-nowrap"
+                  >
+                    <span>{product.nextAction.secondaryLabel}</span>
+                  </Link>
+                )}
 
                 {terminalPath && (
                   <Link
@@ -561,6 +564,7 @@ export function ProductDetailPage() {
           </div>
 
           <div className="lg:col-span-5 space-y-6">
+            {!MEVO_BUILD_MODE && (
             <div className="rounded-xl bg-[#F5F3F8] border border-slate-200 p-6">
               <div className="flex items-center justify-between gap-2 mb-2">
                 <h3 className="font-display text-lg font-semibold text-[#100D18]">
@@ -579,6 +583,7 @@ export function ProductDetailPage() {
                 </Link>
               </div>
             </div>
+            )}
 
             <div className="rounded-xl bg-white border border-slate-200 p-6">
               <h3 className="font-display text-lg font-semibold text-[#100D18] mb-4">

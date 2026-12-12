@@ -5,6 +5,7 @@ import { INTEGRATION_CONTRACTS, PRODUCT_CATEGORIES, PRODUCTS } from './src/data/
 import { RESOURCES } from './src/data/resources';
 import { getProductBySlug, validateContactInquiry } from './src/utils/catalog';
 import { createStrategyLabRouter } from './server/strategyLabRoutes';
+import { createChartingRouter } from './server/chartingRoutes';
 import { StrategyLabStore } from './server/strategyLabStore';
 import { registerEaTestBenchRoutes } from './server/eaTestBenchRoutes';
 import {
@@ -170,6 +171,7 @@ async function startServer() {
 
   const strategyLabStore = new StrategyLabStore();
   app.use('/api/v1/strategy-lab', createStrategyLabRouter(strategyLabStore, resolveCentralUser));
+  app.use('/api/v1/charting', createChartingRouter());
 
   // Health & Readiness
   app.get('/api/health', (_req, res) => {

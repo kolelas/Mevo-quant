@@ -1,0 +1,41 @@
+name: Refresh Charting Bun lockfile
+
+on:
+  push:
+    branches:
+      - feat/charting-terminal-foundation
+
+permissions:
+  contents: write
+
+concurrency:
+  group: charting-lock-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh-lockfile:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout feature branch
+        uses: actions/checkout@v4
+        with:
+          ref: feat/charting-terminal-foundation
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Resolve dependencies and update lockfile
+        run: bun install
+
+      - name: Commit refreshed lockfile when needed
+        run: |
+          if git diff --quiet -- bun.lock; then
+            echo "Bun lockfile is already current."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add bun.lock
+          git commit -m "chore: refresh Bun lockfile for Charting dependencies"
+          git push origin feat/charting-terminal-foundation

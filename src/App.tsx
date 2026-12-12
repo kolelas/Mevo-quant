@@ -12,6 +12,7 @@ import { AdminArchitecturePage } from './pages/AdminArchitecturePage';
 import { LegalPage } from './pages/LegalPage';
 import { StrategyLabPage } from './pages/StrategyLabPage';
 import { QuantLabPage } from './pages/QuantLabPage';
+import { ChartingWorkspacePage } from './pages/ChartingWorkspacePage';
 
 export default function App() {
   return (
@@ -21,6 +22,7 @@ export default function App() {
           <Routes>
             <Route path="/" element={<HomePage />} />
             <Route path="/products" element={<ProductsPage />} />
+            <Route path="/charting" element={<ChartingWorkspacePage />} />
             <Route path="/products/*" element={<ProductDetailPage />} />
             <Route path="/quant-lab" element={<QuantLabPage />} />
             <Route path="/integration/quant-lab" element={<QuantLabPage />} />

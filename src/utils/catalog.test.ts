@@ -127,7 +127,8 @@ test('Strategy Lab public info page (/products/strategy-lab) is distinct from ap
   );
   assert.equal(charting.kind, 'product');
   if (charting.kind === 'product') {
-    assert.equal(charting.product.status, 'Coming Soon');
+    assert.equal(charting.product.status, 'In Development');
+    assert.equal(charting.product.integrationEntryPath, '/charting');
     assert.ok(charting.product.tagline.toLowerCase().includes('independent'));
   }
 });
@@ -215,8 +216,8 @@ test('filterProducts and summarizeCatalogueCounts accurately reflect all 13 prod
   const summary = summarizeCatalogueCounts(PRODUCTS);
   assert.equal(summary.total, 13);
   assert.equal(summary.available, 0);
-  assert.equal(summary.inDevelopment, 2);
-  assert.equal(summary.comingSoon, 11);
+  assert.equal(summary.inDevelopment, 3);
+  assert.equal(summary.comingSoon, 10);
   assert.ok(summary.independentApps >= 3);
 
   const institutionalMatches = filterProducts(PRODUCTS, { query: 'Institutional' });

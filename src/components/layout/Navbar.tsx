@@ -3,6 +3,7 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { ChevronDown, Menu, X, ArrowRight, LogOut, LayoutDashboard, Shield } from 'lucide-react';
 import { PRODUCTS } from '../../data/products';
 import { useAuth } from '../../context/AuthContext';
+import { MEVO_BUILD_MODE } from '../../config/buildMode';
 
 export function MevoLogoMark() {
   return (
@@ -205,9 +206,6 @@ export function Navbar() {
             <NavLink to="/solutions" className={navLinkClass}>
               Solutions
             </NavLink>
-            <NavLink to="/pricing" className={navLinkClass}>
-              Pricing
-            </NavLink>
             <NavLink to="/resources" className={navLinkClass}>
               Resources
             </NavLink>
@@ -236,6 +234,7 @@ export function Navbar() {
                     <span>Admin</span>
                   </Link>
                 )}
+{!MEVO_BUILD_MODE && (
                 <button
                   type="button"
                   onClick={() => {
@@ -246,6 +245,7 @@ export function Navbar() {
                   <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Sign Out</span>
                 </button>
+              )}
               </>
             ) : (
               <>
@@ -315,9 +315,6 @@ export function Navbar() {
               <Link to="/solutions" className="py-2 text-sm font-medium text-white">
                 Solutions
               </Link>
-              <Link to="/pricing" className="py-2 text-sm font-medium text-white">
-                Pricing
-              </Link>
               <Link to="/resources" className="py-2 text-sm font-medium text-white">
                 Resources
               </Link>
@@ -335,16 +332,23 @@ export function Navbar() {
                   >
                     Dashboard
                   </Link>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMobileOpen(false);
-                      void logout().then(() => navigate('/'));
-                    }}
-                    className="flex-1 text-center py-2.5 text-sm font-medium text-white border border-[#352252] rounded-xl"
-                  >
-                    Sign Out
-                  </button>
+{!MEVO_BUILD_MODE && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMobileOpen(false);
+                        void logout().then(() => navigate('/'));
+                      }}
+                      className="flex-1 text-center py-2.5 text-sm font-medium text-white border border-[#352252] rounded-xl"
+                    >
+                      Sign Out
+                    </button>
+                  )}
+                  {user.role === 'admin' && (
+                    <Link to="/admin" onClick={() => setMobileOpen(false)} className="flex-1 text-center py-2.5 text-sm font-medium text-amber-100 border border-amber-400/40 rounded-xl">
+                      Admin
+                    </Link>
+                  )}
                 </>
               ) : (
                 <>

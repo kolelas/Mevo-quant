@@ -960,15 +960,16 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
 
         {/* Validation and Export Drawer */}
         {drawerOpen && (
-          <aside className="w-96 border-l border-[#2D1F4B] bg-[#0E091B] flex flex-col h-full z-20 shrink-0">
-            <div className="p-3 border-b border-[#2D1F4B] flex items-center justify-between">
-              <span className="font-display text-xs font-semibold uppercase tracking-wider text-white">
-                Validation &amp; Quant Lab Export
-              </span>
+          <aside className="absolute right-0 top-0 z-30 flex h-full w-[min(430px,calc(100vw-1rem))] shrink-0 flex-col border-l border-[#2D1F4B] bg-[#0E091B] shadow-2xl lg:relative lg:z-20">
+            <div className="flex items-center justify-between border-b border-[#2D1F4B] bg-[#100B1D] px-4 py-3">
+              <div className="min-w-0">
+                <div className="font-display text-sm font-semibold text-white">Build &amp; Export</div>
+                <div className="mt-0.5 text-[10px] text-white/40">Validation · Versions · Quant Lab</div>
+              </div>
               <button
                 type="button"
                 onClick={() => setDrawerOpen(false)}
-                className="text-white/60 hover:text-white p-1 text-xs"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#352252] bg-[#1B1330] px-2.5 py-1.5 text-[11px] font-medium text-white/65 transition-colors hover:border-[#8755E8] hover:text-white"
               >
                 ✕ Close
               </button>

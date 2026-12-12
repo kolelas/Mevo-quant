@@ -43,3 +43,12 @@ Before calling this production-ready:
 3. Test all symbol/timeframe combinations against the simulated API and validate chronological OHLCV data.
 4. Verify saved workspace persistence and multi-chart interactions.
 5. Audit any future library or data-provider licence, attribution, redistribution and commercial terms before integration.
+
+
+## Searchable indicator library — current implementation
+
+- The Studies action opens the searchable Indicator Library with category filtering, active-study counts, and clear availability states.
+- The library is generated from the typed indicator catalogue rather than a hard-coded short list. Available entries can be enabled or disabled across visible chart panels; development entries remain visible but disabled so incomplete calculations are not presented as working features.
+- Implemented calculation outputs are connected to chart rendering: moving-average and volatility overlays render on the price chart, while supported oscillators and measures render in separate indicator panels.
+- Period settings for supported indicators and the MACD fast/slow/signal settings are configurable and saved with named workspaces.
+- Current limitation: this is the first integrated group, not the full chart-tool inventory. Some multi-line overlay outputs, such as all envelope bands, still need full rendering treatment; remaining catalogue definitions and advanced drawing tools are planned for subsequent stages.

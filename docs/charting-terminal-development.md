@@ -73,3 +73,10 @@ Before calling this production-ready:
 - CSV import is local browser import, not a live external news feed. It does not validate event accuracy or fetch announcements. Imported records are stored with the same local calendar events.
 
 - The session configuration and CSV-import implementation is tracked in the current `main` revision; full CI verification is required after the syntax correction commit.
+
+
+## Drawing selection and history refinement
+
+- Existing chart drawings can be selected from the Drawing Manager and by clicking their visible chart geometry. Selected price levels, trendlines, rays, rectangles and Fibonacci groups receive a distinct highlight; selecting an object in the manager keeps it identifiable on the chart.
+- Undo and redo now update the drawing history state separately from the parent drawing update, avoiding parent-state updates from inside a React state updater.
+- Editing existing drawing anchor values, direct pointer dragging/resizing, duplicate, and keyboard deletion are not yet implemented. Locked drawings remain protected from manager deletion and clear-all operations.

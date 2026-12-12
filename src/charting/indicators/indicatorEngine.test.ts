@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { calculateIndicator, getIndicatorSeries, INDICATOR_CATALOG, simpleMovingAverage, exponentialMovingAverage, type IndicatorBar } from './indicatorEngine';
+import { buildIndicatorBandPaths } from './indicatorRendering';
 
 const bars: IndicatorBar[] = Array.from({ length: 40 }, (_, i) => ({
   open: 100 + i,
@@ -55,4 +56,21 @@ test('multi-line indicators expose every populated output line in stable order',
   const bands = getIndicatorSeries(calculateIndicator('bollinger', bars, { period: 5, deviation: 2 }));
   assert.deepEqual(bands.map(([key]) => key), ['middle', 'upper', 'lower']);
   assert.ok(envelopes.every(([, values]) => values.length === bars.length));
+});
+
+test('indicator band renderer builds a closed polygon between upper and lower series', () => {
+  const paths = buildIndicatorBandPaths([12, 13, 14], [8, 9, 10], 0, 3, (i) => i * 10, (v) => 100 - v);
+  assert.deepEqual(paths, ['M 0,88 L 10,87 L 20,86 L 20,90 L 10,91 L 0,92 Z']);
+});
+
+test('indicator band renderer splits at missing or non-finite values', () => {
+  const paths = buildIndicatorBandPaths([12, 13, null, 15, 16, Number.NaN], [8, 9, 10, 11, 12, 13], 0, 6, (i) => i, (v) => v);
+  assert.equal(paths.length, 2);
+  assert.equal(paths[0], 'M 0,12 L 1,13 L 1,9 L 0,8 Z');
+  assert.equal(paths[1], 'M 3,15 L 4,16 L 4,12 L 3,11 Z');
+});
+
+test('indicator band renderer respects the visible chart range', () => {
+  const paths = buildIndicatorBandPaths([10, 11, 12, 13], [6, 7, 8, 9], 1, 3, (i) => i, (v) => v);
+  assert.deepEqual(paths, ['M 1,11 L 2,12 L 2,8 L 1,7 Z']);
 });

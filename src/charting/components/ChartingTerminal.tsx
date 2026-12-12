@@ -49,7 +49,7 @@ const sessionCountdown = (prefs: SessionPreferences, now: Date) => {
 type SavedWorkspace = { id: string; name: string; symbols: string[]; timeframe: string; studies: Study[]; layout: '1' | '2' | '4'; indicatorSettings?: IndicatorSettings; indicatorParameters?: Record<string, Record<string, number>>; indicatorInstances?: IndicatorInstance[]; drawingsByChart?: Record<string, Drawing[]>; savedAt: string };
 type Watchlist = { id: string; name: string; symbols: string[] };
 const DEFAULT_INDICATOR_SETTINGS: IndicatorSettings = { rsiPeriod: 14, macdFast: 12, macdSlow: 26, macdSignal: 9 };
-const indicatorParameterMeta = (key: string): { label: string; min: number; max: number; step: number } => ({
+const INDICATOR_PARAMETER_META: Record<string, { label: string; min: number; max: number; step: number }> = {
   period: { label: 'Period', min: 2, max: 200, step: 1 },
   deviation: { label: 'Deviation', min: 0.1, max: 5, step: 0.1 },
   percent: { label: 'Band distance (%)', min: 0.01, max: 10, step: 0.01 },
@@ -69,7 +69,8 @@ const indicatorParameterMeta = (key: string): { label: string; min: number; max:
   teeth: { label: 'Teeth period', min: 2, max: 100, step: 1 },
   lips: { label: 'Lips period', min: 2, max: 100, step: 1 },
   wings: { label: 'Wing size', min: 1, max: 10, step: 1 },
-}[key] ?? { label: key.replace(/([A-Z])/g, ' $1').replace(/^./, (value) => value.toUpperCase()), min: 1, max: 200, step: 1 });
+};
+const indicatorParameterMeta = (key: string) => INDICATOR_PARAMETER_META[key] ?? { label: key.replace(/([A-Z])/g, ' $1').replace(/^./, (value) => value.toUpperCase()), min: 1, max: 200, step: 1 };
 const chartDrawingKey = (index: number, symbol: string, timeframe: string) => index + '|' + symbol + '|' + timeframe;
 
 const SYMBOLS: SymbolInfo[] = [

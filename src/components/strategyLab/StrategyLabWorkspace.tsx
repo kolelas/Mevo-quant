@@ -276,8 +276,31 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
   useEffect(
     () => () => {
       if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
+
+      // Flush the latest debounced project write when the workspace is unmounted
+      // (for example, when navigating to another MEVO QUANT application).
+      const pendingProject = pendingSaveRef.current;
+      if (pendingProject) {
+        const writePendingProject = () =>
+          strategyLabApi.updateProject(token || '', pendingProject.id, {
+            name: pendingProject.name,
+            description: pendingProject.description,
+            spec: pendingProject.spec,
+            visualGraph: pendingProject.visualGraph,
+            files: pendingProject.files,
+          });
+        const request = saveQueueRef.current.then(
+          writePendingProject,
+          writePendingProject
+        );
+        saveQueueRef.current = request.then(
+          () => undefined,
+          () => undefined
+        );
+        void request.catch(() => undefined);
+      }
     },
-    []
+    [token]
   );
 
   useEffect(() => {

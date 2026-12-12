@@ -135,3 +135,16 @@
 .mevo-chart-watchlist-symbol span{overflow:hidden;color:#8294b3;font-size:8px;text-overflow:ellipsis;white-space:nowrap}
 .mevo-chart-watchlist-remove{display:grid;place-items:center;width:27px;height:27px;flex:0 0 27px;border:1px solid rgba(229,107,145,.2);border-radius:5px;background:rgba(229,107,145,.06);color:#d99aaf;cursor:pointer}
 @media(max-width:520px){.mevo-chart-watchlist-items{grid-template-columns:minmax(0,1fr)}}
+
+
+/* MEVO indicator library */
+.mevo-chart-library-controls{display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:8px;margin:10px 0}
+.mevo-chart-library-controls input,.mevo-chart-library-controls select{width:100%;min-width:0;height:34px;padding:0 10px;border:1px solid rgba(132,148,179,.22);border-radius:6px;background:#070d1c;color:#e5edfc;font-size:10px}
+.mevo-chart-library-summary{display:flex;justify-content:space-between;gap:10px;margin:0 0 8px;color:#8c9db9;font-size:9px}
+.mevo-chart-study-options label.is-unavailable{opacity:.48;cursor:not-allowed}
+.mevo-chart-study-options label em{color:#a88bea;font-size:8px;font-style:normal;text-transform:uppercase;letter-spacing:.06em}
+.mevo-chart-study-options label input:disabled{cursor:not-allowed}
+.mevo-chart-dynamic-study{stroke:#e5a7ff;stroke-dasharray:5 2}
+.mevo-chart-dynamic-line{fill:none;stroke:#55c8ff;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+.mevo-chart-dynamic-line.secondary{stroke:#f3bd72}
+@media(max-width:680px){.mevo-chart-library-controls{grid-template-columns:minmax(0,1fr)}.mevo-chart-library-summary{flex-direction:column;gap:4px}}

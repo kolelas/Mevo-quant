@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { calculateIndicator, INDICATOR_CATALOG, simpleMovingAverage, exponentialMovingAverage, type IndicatorBar } from './indicatorEngine';
+import { calculateIndicator, getIndicatorSeries, INDICATOR_CATALOG, simpleMovingAverage, exponentialMovingAverage, type IndicatorBar } from './indicatorEngine';
 
 const bars: IndicatorBar[] = Array.from({ length: 40 }, (_, i) => ({
   open: 100 + i,
@@ -46,4 +46,13 @@ test('RSI remains bounded between zero and one hundred', () => {
 test('unimplemented catalog entries are not falsely exposed as available', () => {
   const inDevelopment = INDICATOR_CATALOG.filter((item) => item.status === 'in-development');
   assert.deepEqual(inDevelopment.map((item) => item.id), ['parabolic-sar', 'ichimoku', 'awesome-oscillator', 'acceleration-oscillator', 'alligator', 'fractals']);
+});
+
+
+test('multi-line indicators expose every populated output line in stable order', () => {
+  const envelopes = getIndicatorSeries(calculateIndicator('envelopes', bars, { period: 5, percent: 1 }));
+  assert.deepEqual(envelopes.map(([key]) => key), ['middle', 'upper', 'lower']);
+  const bands = getIndicatorSeries(calculateIndicator('bollinger', bars, { period: 5, deviation: 2 }));
+  assert.deepEqual(bands.map(([key]) => key), ['middle', 'upper', 'lower']);
+  assert.ok(envelopes.every(([, values]) => values.length === bars.length));
 });

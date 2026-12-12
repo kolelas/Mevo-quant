@@ -260,3 +260,10 @@
 .mevo-chart-inspector-grid b{font-size:12px;color:#e6edf8;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .mevo-chart-inspector-note{margin-top:10px}
 @media(max-width:640px){.mevo-chart-inspector{padding:11px}.mevo-chart-inspector-controls{width:100%}.mevo-chart-inspector-controls button{flex:1}}
+
+/* Multi-series indicator band rendering */
+.mevo-chart-indicator-overlay{isolation:isolate}
+.mevo-chart-indicator-band{pointer-events:none;stroke:none}
+.mevo-chart-dynamic-study{vector-effect:non-scaling-stroke}
+.mevo-chart-dynamic-study.series-0{stroke-linecap:round}
+.mevo-chart-dynamic-study.series-1,.mevo-chart-dynamic-study.series-2{stroke-linecap:round}

@@ -70,3 +70,5 @@ Before calling this production-ready:
 - Session overlays and countdown use the same saved custom hours and time zone. Overnight windows are supported; weekly weekend closures remain in effect.
 - Calendar events can be entered manually or imported from CSV. The CSV format requires a header row followed by `time,title,impact`; impact must be `high`, `medium` or `low`. Date/time values should include an explicit time zone or UTC offset to avoid ambiguity.
 - CSV import is local browser import, not a live external news feed. It does not validate event accuracy or fetch announcements. Imported records are stored with the same local calendar events.
+
+- The session configuration and CSV-import implementation is tracked in the current `main` revision; full CI verification is required after the syntax correction commit.

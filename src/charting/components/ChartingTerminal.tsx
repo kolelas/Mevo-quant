@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Activity, CandlestickChart, ChevronDown, Layers3, RefreshCw, Save, Search, SlidersHorizontal, Trash2, X } from 'lucide-react';
+import { Activity, CandlestickChart, ChevronDown, Layers3, Minus, RefreshCw, Save, Search, SlidersHorizontal, Trash2, TrendingUp, X } from 'lucide-react';
 import './charting-terminal.css';
 
 type Bar = { time: number; open: number; high: number; low: number; close: number; volume?: number };
 type AssetClass = 'stocks' | 'forex' | 'crypto' | 'commodities';
 type SymbolInfo = { symbol: string; assetClass: AssetClass; label: string };
 type Study = 'ema' | 'sma' | 'bollinger' | 'vwap' | 'volume';
+type Drawing = { id: string; kind: 'level'; y: number } | { id: string; kind: 'trend'; x1: number; y1: number; x2: number; y2: number };
+type DrawingTool = 'select' | 'level' | 'trend';
 type SavedWorkspace = { id: string; name: string; symbols: string[]; timeframe: string; studies: Study[]; layout: '1' | '2' | '4'; savedAt: string };
 
 const SYMBOLS: SymbolInfo[] = [
@@ -60,6 +62,9 @@ function ChartPanel({ symbol, timeframe, studies, onSymbolChange, onTimeframeCha
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [crosshair, setCrosshair] = useState<{ x: number; y: number } | null>(null);
+  const [drawingTool, setDrawingTool] = useState<DrawingTool>('select');
+  const [drawings, setDrawings] = useState<Drawing[]>([]);
+  const [pendingTrendPoint, setPendingTrendPoint] = useState<{ x: number; y: number } | null>(null);
   const [symbolMenu, setSymbolMenu] = useState(false);
   const [query, setQuery] = useState('');
   const [chartStyle, setChartStyle] = useState<'candles' | 'line'>('candles');
@@ -132,6 +137,9 @@ function ChartPanel({ symbol, timeframe, studies, onSymbolChange, onTimeframeCha
         <div className="mevo-chart-panel-actions">
           <div className="mevo-chart-timeframes">{TIMEFRAMES.map((item) => <button type="button" key={item.value} className={timeframe === item.value ? 'active' : ''} onClick={() => onTimeframeChange(item.value)}>{item.label}</button>)}</div>
           <button type="button" className={'mevo-chart-icon-action ' + (chartStyle === 'line' ? 'active' : '')} title="Toggle line/candles" onClick={() => setChartStyle(chartStyle === 'candles' ? 'line' : 'candles')}><CandlestickChart size={14} /></button>
+          <button type="button" className={'mevo-chart-icon-action ' + (drawingTool === 'level' ? 'active' : '')} title="Draw horizontal price level" aria-pressed={drawingTool === 'level'} onClick={() => { setDrawingTool(drawingTool === 'level' ? 'select' : 'level'); setPendingTrendPoint(null); }}><Minus size={14} /></button>
+          <button type="button" className={'mevo-chart-icon-action ' + (drawingTool === 'trend' ? 'active' : '')} title="Draw trendline: select two points" aria-pressed={drawingTool === 'trend'} onClick={() => { setDrawingTool(drawingTool === 'trend' ? 'select' : 'trend'); setPendingTrendPoint(null); }}><TrendingUp size={14} /></button>
+          <button type="button" className="mevo-chart-icon-action" title="Clear drawings" onClick={() => { setDrawings([]); setPendingTrendPoint(null); setDrawingTool('select'); }}><Trash2 size={13} /></button>
         </div>
       </div>
       <div className="mevo-chart-price-strip">
@@ -139,7 +147,7 @@ function ChartPanel({ symbol, timeframe, studies, onSymbolChange, onTimeframeCha
       </div>
       <div className="mevo-chart-svg-wrap">
         {loading ? <div className="mevo-chart-state"><RefreshCw size={17} className="mevo-chart-spin" />Loading simulated series</div> : error || !plot ? <div className="mevo-chart-state is-error">{error || 'No chart data.'}</div> : (
-          <svg className="mevo-chart-svg" viewBox={'0 0 ' + plot.width + ' ' + plot.height} role="img" aria-label={symbol + ' simulated ' + timeframe + ' candlestick chart'} onMouseMove={(event) => { const rect = event.currentTarget.getBoundingClientRect(); setCrosshair({ x: (event.clientX - rect.left) / rect.width * plot.width, y: (event.clientY - rect.top) / rect.height * plot.height }); }} onMouseLeave={() => setCrosshair(null)}>
+          <svg className={'mevo-chart-svg ' + (drawingTool !== 'select' ? 'is-drawing' : '')} viewBox={'0 0 ' + plot.width + ' ' + plot.height} role="img" aria-label={symbol + ' simulated ' + timeframe + ' candlestick chart'} onMouseMove={(event) => { const rect = event.currentTarget.getBoundingClientRect(); setCrosshair({ x: (event.clientX - rect.left) / rect.width * plot.width, y: (event.clientY - rect.top) / rect.height * plot.height }); }} onMouseLeave={() => setCrosshair(null)} onClick={(event) => { if (drawingTool === 'select') return; const rect = event.currentTarget.getBoundingClientRect(); const point = { x: Math.max(plot.left, Math.min(plot.width - plot.right, (event.clientX - rect.left) / rect.width * plot.width)), y: Math.max(plot.top, Math.min(plot.height - plot.bottom, (event.clientY - rect.top) / rect.height * plot.height)) }; if (drawingTool === 'level') { setDrawings((current) => [...current, { id: Date.now().toString() + Math.random().toString(36).slice(2), kind: 'level', y: point.y }]); } else if (!pendingTrendPoint) { setPendingTrendPoint(point); } else { setDrawings((current) => [...current, { id: Date.now().toString() + Math.random().toString(36).slice(2), kind: 'trend', x1: pendingTrendPoint.x, y1: pendingTrendPoint.y, x2: point.x, y2: point.y }]); setPendingTrendPoint(null); setDrawingTool('select'); } }}>
             {Array.from({ length: 6 }, (_, i) => { const value = plot.high - (plot.high - plot.low) * i / 5; const y = plot.y(value); return <g key={i}><line x1={plot.left} x2={plot.width - plot.right + 4} y1={y} y2={y} className="mevo-chart-gridline" /><text x={plot.width - plot.right + 12} y={y + 4} className="mevo-chart-axis-label">{formatPrice(value, symbol)}</text></g>; })}
             {bars.map((bar, i) => { const x = plot.x(i); const bodyTop = plot.y(Math.max(bar.open, bar.close)); const bodyBottom = plot.y(Math.min(bar.open, bar.close)); const bullish = bar.close >= bar.open; const candleWidth = Math.max(1.4, plot.xStep * 0.62); return chartStyle === 'line' ? null : <g key={bar.time}><line x1={x} x2={x} y1={plot.y(bar.high)} y2={plot.y(bar.low)} className={bullish ? 'mevo-chart-wick up' : 'mevo-chart-wick down'} /><rect x={x - candleWidth / 2} y={bodyTop} width={candleWidth} height={Math.max(1.2, bodyBottom - bodyTop)} rx=".7" className={bullish ? 'mevo-chart-candle up' : 'mevo-chart-candle down'} /></g>; })}
             {chartStyle === 'line' && <polyline points={bars.map((bar, i) => plot.x(i) + ',' + plot.y(bar.close)).join(' ')} className="mevo-chart-close-line" />}
@@ -149,11 +157,13 @@ function ChartPanel({ symbol, timeframe, studies, onSymbolChange, onTimeframeCha
             {studies.includes('vwap') && <polyline points={plot.points(metrics.vwap)} className="mevo-chart-study vwap" />}
             {studies.includes('volume') && bars.map((bar, i) => { const maxVolume = Math.max(...bars.map((b) => b.volume ?? 0)) || 1; const h = (bar.volume ?? 0) / maxVolume * 36; return <rect key={'v' + bar.time} x={plot.x(i) - plot.xStep * .3} y={plot.height - 42 - h} width={plot.xStep * .6} height={h} className={bar.close >= bar.open ? 'mevo-chart-volume up' : 'mevo-chart-volume down'} />; })}
             {Array.from({ length: 5 }, (_, i) => { const index = Math.round(i * (bars.length - 1) / 4); const date = new Date(bars[index].time); return <text key={i} x={plot.x(index)} y={plot.height - 12} textAnchor="middle" className="mevo-chart-axis-label">{date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}</text>; })}
+            {drawings.map((drawing) => drawing.kind === 'level' ? <g key={drawing.id}><line x1={plot.left} x2={plot.width - plot.right} y1={drawing.y} y2={drawing.y} className="mevo-chart-drawing-level" /><text x={plot.width - plot.right - 6} y={drawing.y - 5} textAnchor="end" className="mevo-chart-drawing-label">LEVEL</text></g> : <line key={drawing.id} x1={drawing.x1} y1={drawing.y1} x2={drawing.x2} y2={drawing.y2} className="mevo-chart-drawing-trend" />)}
+            {pendingTrendPoint && <circle cx={pendingTrendPoint.x} cy={pendingTrendPoint.y} r="4" className="mevo-chart-drawing-point" />}
             {crosshair && <g><line x1={crosshair.x} x2={crosshair.x} y1={plot.top} y2={plot.height - plot.bottom} className="mevo-chart-crosshair" /><line x1={plot.left} x2={plot.width - plot.right} y1={crosshair.y} y2={crosshair.y} className="mevo-chart-crosshair" /></g>}
           </svg>
         )}
       </div>
-      <div className="mevo-chart-panel-footer"><span>{studies.length ? studies.map((id) => STUDIES.find((s) => s.id === id)?.label).join(' · ') : 'No studies enabled'}</span><span>Chart {index + 1} · Synthetic data only</span></div>
+      <div className="mevo-chart-panel-footer"><span>{drawingTool === 'level' ? 'Click chart to place a horizontal level' : drawingTool === 'trend' ? (pendingTrendPoint ? 'Click a second point to finish the trendline' : 'Click two points to draw a trendline') : (studies.length ? studies.map((id) => STUDIES.find((s) => s.id === id)?.label).join(' · ') : 'No studies enabled')}</span><span>{drawings.length} drawing{drawings.length === 1 ? '' : 's'} · Chart {index + 1} · Synthetic data</span></div>
     </article>
   );
 }

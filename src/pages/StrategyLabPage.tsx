@@ -1,44 +1,49 @@
 import { lazy, Suspense } from 'react';
 import { ErrorBoundary } from '../eaTestBench/components/ErrorBoundary';
-import { ModuleAccessGate } from '../components/auth/ModuleAccessGate';
+import { useAuth, type CentralUser } from '../context/AuthContext';
 import { StrategyLabMarketing } from '../components/strategyLab/StrategyLabMarketing';
 import { StrategyLabWorkspace } from '../components/strategyLab/StrategyLabWorkspace';
 
+const BUILD_PREVIEW_USER: CentralUser = {
+  id: 'strategy-lab-build-preview',
+  email: 'build-preview@mevo.local',
+  fullName: 'MEVO Strategy Lab Build Preview',
+  role: 'admin',
+  entitledModules: ['strategy-lab', 'quant-lab'],
+  createdAt: new Date(0).toISOString(),
+};
+
 export function StrategyLabPage() {
+  const { user, loading } = useAuth();
+  const buildPreviewEnabled = import.meta.env.VITE_STRATEGY_LAB_BUILD_PREVIEW === 'true';
+
+  if (buildPreviewEnabled) {
+    return (
+      <section aria-label="MEVO Strategy Lab Build Preview" className="w-full">
+        <ErrorBoundary>
+          <Suspense fallback={<div className="min-h-screen bg-[#07040F] text-slate-200 flex items-center justify-center">Loading Strategy Lab workspace...</div>}>
+            <StrategyLabWorkspace sessionUser={user ?? BUILD_PREVIEW_USER} />
+          </Suspense>
+        </ErrorBoundary>
+      </section>
+    );
+  }
+
+  if (loading) {
+    return <div className="min-h-screen bg-[#07040F] text-slate-200 flex items-center justify-center">Loading MEVO Strategy Lab...</div>;
+  }
+
+  if (!user) {
+    return <StrategyLabMarketing />;
+  }
+
   return (
     <section aria-label="MEVO Strategy Lab Workspace" className="w-full">
-      <ModuleAccessGate
-        moduleSlug="strategy-lab"
-        moduleName="Strategy Lab"
-        unauthenticatedFallback={<StrategyLabMarketing />}
-        unpaidFallback={({ user, message }) => (
-          <StrategyLabMarketing
-            signedInEmail={user.email}
-            entitlementNotice={message}
-          />
-        )}
-      >
-        {(user) => (
-          <ErrorBoundary>
-            <Suspense
-              fallback={
-                <div className="min-h-[calc(100vh-80px)] bg-[#0B0814] text-slate-200 flex items-center justify-center p-6">
-                  <div className="text-center space-y-2">
-                    <div className="text-sm font-bold tracking-wider text-[#55D8F2]">
-                      MEVO QUANT · STRATEGY LAB
-                    </div>
-                    <div className="text-xs font-mono text-slate-400">
-                      Loading Strategy Engineering workspace...
-                    </div>
-                  </div>
-                </div>
-              }
-            >
-              <StrategyLabWorkspace sessionUser={user} />
-            </Suspense>
-          </ErrorBoundary>
-        )}
-      </ModuleAccessGate>
+      <ErrorBoundary>
+        <Suspense fallback={<div className="min-h-screen bg-[#07040F] text-slate-200 flex items-center justify-center">Loading Strategy Lab workspace...</div>}>
+          <StrategyLabWorkspace sessionUser={user} />
+        </Suspense>
+      </ErrorBoundary>
     </section>
   );
 }

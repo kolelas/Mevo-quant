@@ -607,9 +607,11 @@ export const SYSTEM_AND_MODULE_PRODUCTS: ProductDefinition[] = [
       ecosystemRole:
         'Forms the visual analysis pillar of MEVO QUANT—planned to display custom MEVO indicators, Screener hits, and Quant Lab trade markers under one central login.',
     },
-    status: 'Coming Soon',
+    status: 'In Development',
     featured: true,
     isIndependentApp: true,
+    integrationEntryPath: '/charting',
+    integrationNote: 'The Charting Terminal is a standalone educational workspace using simulated or historical data. It remains separate from Strategy Lab and Quant Lab.',
     heroImage: '/src/assets/images/product_charting_preview_1796906009655.jpg',
     accentTone: 'cyan',
     features: [
@@ -679,7 +681,7 @@ export const SYSTEM_AND_MODULE_PRODUCTS: ProductDefinition[] = [
       { label: 'Product Classification', value: 'Independent Charting Application' },
       { label: 'Dedicated URL', value: '/products/charting' },
       { label: 'Relationship to Strategy Lab', value: 'Strictly Separate Products' },
-      { label: 'Current Stage', value: 'Roadmap — Coming Soon' },
+      { label: 'Current Stage', value: 'In Development — Educational Preview' },
     ],
     systemRequirements: [
       'Modern desktop web browser with hardware-accelerated canvas support',
@@ -688,14 +690,14 @@ export const SYSTEM_AND_MODULE_PRODUCTS: ProductDefinition[] = [
     pricingNote: 'Planned free/bundled chart tiers and premium overlay plans—Coming Soon.',
     faqs: [
       {
-        question: 'Is MEVO Charting live inside Strategy Lab today?',
+        question: 'Is MEVO Charting part of Strategy Lab?',
         answer:
-          'No. MEVO Charting is a separate future application currently marked Coming Soon, and Strategy Lab intentionally excludes price charting.',
+          'No. MEVO Charting is a separate application. This development preview uses simulated or historical educational data and is not connected to a brokerage or live order execution.',
       },
       {
         question: 'Does clicking Charting redirect to another application?',
         answer:
-          'No. This page serves as the official informative roadmap page for MEVO Charting until the dedicated application launches.',
+          'The product information page remains at /products/charting. The dedicated development workspace opens separately at /charting.',
       },
     ],
     documentationLinks: [
@@ -708,7 +710,7 @@ export const SYSTEM_AND_MODULE_PRODUCTS: ProductDefinition[] = [
       secondaryLabel: 'Explore Full Product Catalogue',
       secondaryPath: '/products',
       availabilitySummary:
-        'Coming Soon. Informational product specification only; no charting workspace is live yet.',
+        'Development preview available. Chart functionality is being added in phases using simulated or historical educational data.',
     },
   },
 ];

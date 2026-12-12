@@ -793,6 +793,19 @@ test('Visual Builder preserves native candlestick pattern and Donchian breakout 
   const graph: VisualGraphState = {
     nodes: [
       {
+        id: 'ind-rsi-14',
+        type: 'strategyNode',
+        position: { x: 60, y: 360 },
+        data: {
+          componentType: 'RSI',
+          category: 'Momentum Indicators',
+          label: 'RSI (14)',
+          timeframe: 'CURRENT',
+          linkedIndicatorId: 'ind-rsi-14',
+          params: { period: 14, appliedPrice: 'PRICE_CLOSE', timeframe: 'CURRENT' },
+        },
+      },
+      {
         id: 'candle-condition',
         type: 'strategyNode',
         position: { x: 250, y: 80 },

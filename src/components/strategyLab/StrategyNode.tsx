@@ -52,13 +52,13 @@ export const StrategyNode = memo(function StrategyNode({
   return (
     <div
       data-testid={'strategy-node-' + id}
-      className={\`relative w-[190px] max-w-[220px] overflow-visible rounded-lg border bg-white text-left shadow-sm transition-all \${
+      className={`relative w-[190px] max-w-[220px] overflow-visible rounded-lg border bg-white text-left shadow-sm transition-all ${
         selected
           ? 'border-[#7357C8] ring-2 ring-[#7357C8]/20 shadow-md'
           : 'border-[#D5DDE6] hover:border-[#A9B6C4] hover:shadow-md'
-      }\`}
+      }`}
     >
-      <div className={\`absolute inset-y-0 left-0 w-[3px] rounded-l-lg \${categoryAccent(data.category)}\`} />
+      <div className={`absolute inset-y-0 left-0 w-[3px] rounded-l-lg ${categoryAccent(data.category)}`} />
 
       <div className="flex items-center justify-between gap-2 border-b border-[#E8EDF2] px-3 py-2 pl-4">
         <span className="truncate text-[9px] font-semibold uppercase tracking-[0.08em] text-[#7357C8]">
@@ -105,8 +105,8 @@ export const StrategyNode = memo(function StrategyNode({
                   type="target"
                   position={Position.Left}
                   id={port.id}
-                  style={{ top: \`\${Math.round(((idx + 0.5) / Math.max(inputs.length, 1)) * 100)}%\` }}
-                  className={\`!-left-[18px] !h-2.5 !w-2.5 !border-2 \${portColorClass(port.dataType)}\`}
+                  style={{ top: `${Math.round(((idx + 0.5) / Math.max(inputs.length, 1)) * 100)}%` }}
+                  className={`!-left-[18px] !h-2.5 !w-2.5 !border-2 ${portColorClass(port.dataType)}`}
                 />
                 <span>{port.label}</span>
               </div>
@@ -121,8 +121,8 @@ export const StrategyNode = memo(function StrategyNode({
                   type="source"
                   position={Position.Right}
                   id={port.id}
-                  style={{ top: \`\${Math.round(((idx + 0.5) / Math.max(outputs.length, 1)) * 100)}%\` }}
-                  className={\`!-right-[18px] !h-2.5 !w-2.5 !border-2 \${portColorClass(port.dataType)}\`}
+                  style={{ top: `${Math.round(((idx + 0.5) / Math.max(outputs.length, 1)) * 100)}%` }}
+                  className={`!-right-[18px] !h-2.5 !w-2.5 !border-2 ${portColorClass(port.dataType)}`}
                 />
               </div>
             ))}

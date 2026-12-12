@@ -875,7 +875,8 @@ test('Visual Builder preserves native candlestick pattern and Donchian breakout 
   assert.equal(candle.conditionParams?.pattern, 'BEARISH_ENGULFING');
   assert.equal(breakout.conditionParams?.lookbackBars, 35);
   assert.equal(breakout.conditionParams?.direction, 'LOW_BREAK');
-  assert.equal(validateSpecAgainstSchema(spec).valid, true);
+  const schemaResult = validateSpecAgainstSchema(spec);
+  assert.equal(schemaResult.valid, true, JSON.stringify(schemaResult.errors, null, 2));
 
   const rebuilt = specToVisualGraph(spec);
   const rebuiltCandle = rebuilt.nodes.find((node) => node.id === 'candle-condition');

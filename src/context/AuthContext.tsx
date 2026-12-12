@@ -11,6 +11,7 @@ import {
   buildCentralAuthHeaders,
   setCentralSessionToken,
 } from '../utils/centralSession';
+import { BUILD_ADMIN_USER, MEVO_BUILD_MODE } from '../config/buildMode';
 
 export interface CentralUser {
   id: string;
@@ -52,11 +53,16 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<CentralUser | null>(null);
+  const [user, setUser] = useState<CentralUser | null>(MEVO_BUILD_MODE ? BUILD_ADMIN_USER : null);
   const [catalog, setCatalog] = useState<PaidModuleCatalogItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!MEVO_BUILD_MODE);
 
   const refreshSession = useCallback(async (): Promise<CentralUser | null> => {
+    if (MEVO_BUILD_MODE) {
+      setUser(BUILD_ADMIN_USER);
+      setLoading(false);
+      return BUILD_ADMIN_USER;
+    }
     try {
       const boundaryResp = await fetch('/api/v1/account/boundary', {
         credentials: 'include',
@@ -108,6 +114,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
+    if (MEVO_BUILD_MODE) {
+      setUser(BUILD_ADMIN_USER);
+      setLoading(false);
+      return;
+    }
     void refreshSession();
   }, [refreshSession]);
 
@@ -116,6 +127,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       email: string,
       password: string
     ): Promise<{ ok: boolean; error?: string; user?: CentralUser }> => {
+      if (MEVO_BUILD_MODE) {
+        setUser(BUILD_ADMIN_USER);
+        setLoading(false);
+        return { ok: true, user: BUILD_ADMIN_USER };
+      }
       try {
         const resp = await fetch('/api/v1/auth/login', {
           method: 'POST',
@@ -150,6 +166,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       email: string,
       password: string
     ): Promise<{ ok: boolean; error?: string; user?: CentralUser }> => {
+      if (MEVO_BUILD_MODE) {
+        setUser(BUILD_ADMIN_USER);
+        setLoading(false);
+        return { ok: true, user: BUILD_ADMIN_USER };
+      }
       try {
         const resp = await fetch('/api/v1/auth/register', {
           method: 'POST',
@@ -185,6 +206,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       password: string;
       passcode?: string;
     }): Promise<{ ok: boolean; error?: string; user?: CentralUser }> => {
+      if (MEVO_BUILD_MODE) {
+        setUser(BUILD_ADMIN_USER);
+        setLoading(false);
+        return { ok: true, user: BUILD_ADMIN_USER };
+      }
       try {
         const resp = await fetch('/api/v1/auth/claim-admin', {
           method: 'POST',
@@ -214,6 +240,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const logout = useCallback(async () => {
+    if (MEVO_BUILD_MODE) {
+      setUser(BUILD_ADMIN_USER);
+      setLoading(false);
+      return;
+    }
     try {
       await fetch('/api/v1/auth/logout', {
         method: 'POST',
@@ -228,6 +259,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const hasEntitlement = useCallback(
     (moduleSlug: string): boolean => {
+      if (MEVO_BUILD_MODE) return true;
       if (!user) return false;
       // Administrator role override: full access to all terminals and modules without paywalls
       if (user.role === 'admin') return true;

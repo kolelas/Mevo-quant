@@ -120,6 +120,28 @@ function operandExpr(
   return '0.0';
 }
 
+function compileCandlePattern(pattern: string): string {
+  const open1 = 'iOpen(_Symbol, _Period, 1)';
+  const close1 = 'iClose(_Symbol, _Period, 1)';
+  const high1 = 'iHigh(_Symbol, _Period, 1)';
+  const low1 = 'iLow(_Symbol, _Period, 1)';
+  const open2 = 'iOpen(_Symbol, _Period, 2)';
+  const close2 = 'iClose(_Symbol, _Period, 2)';
+
+  switch (pattern) {
+    case 'BULLISH_ENGULFING':
+      return `(${close1} > ${open1} && ${close2} < ${open2} && ${open1} <= ${close2} && ${close1} >= ${open2})`;
+    case 'BEARISH_ENGULFING':
+      return `(${close1} < ${open1} && ${close2} > ${open2} && ${open1} >= ${close2} && ${close1} <= ${open2})`;
+    case 'BULLISH_PIN':
+      return `(${close1} > ${open1} && (${high1} - ${low1}) > 0.0 && (MathMin(${open1}, ${close1}) - ${low1}) >= MathMax(MathAbs(${close1} - ${open1}) * 2.0, (${high1} - ${low1}) * 0.45) && (${high1} - MathMax(${open1}, ${close1})) <= (${high1} - ${low1}) * 0.20)`;
+    case 'BULLISH_BODY':
+      return `(${close1} > ${open1} && (${high1} - ${low1}) > 0.0 && (${close1} - ${open1}) / (${high1} - ${low1}) >= 0.65)`;
+    default:
+      return 'false';
+  }
+}
+
 function compileConditionExpr(
   node: LogicGroupNode | ConditionExpression,
   indicatorIdMap: Map<string, IndicatorDefinitionSpec>
@@ -132,6 +154,15 @@ function compileConditionExpr(
     }
     const joiner = node.operator === 'OR' ? ' || ' : ' && ';
     return compiled.join(joiner);
+  }
+
+  if (node.conditionKind === 'CANDLE_PATTERN') {
+    return compileCandlePattern(String(node.conditionParams?.pattern ?? ''));
+  }
+  if (node.conditionKind === 'DONCHIAN_BREAKOUT') {
+    const lookback = Math.max(2, Math.min(500, Math.trunc(Number(node.conditionParams?.lookbackBars ?? 20))));
+    const upper = node.conditionParams?.direction === 'HIGH_BREAK';
+    return `MevoDonchianBreakout(${upper ? 'true' : 'false'}, ${lookback})`;
   }
 
   const l1 = operandExpr(node.left, 1, indicatorIdMap);
@@ -453,6 +484,17 @@ export function generateEaOrStrategyMql5(spec: StrategySpecification): string {
     lines.push(`}`);
     lines.push(``);
   }
+
+  lines.push(`bool MevoDonchianBreakout(const bool upperBreak, const int lookbackBars)`);
+  lines.push(`{`);
+  lines.push(`   if(lookbackBars < 2 || Bars(_Symbol, _Period) < lookbackBars + 3) return false;`);
+  lines.push(`   const int extremeShift = upperBreak ? iHighest(_Symbol, _Period, MODE_HIGH, lookbackBars, 2) : iLowest(_Symbol, _Period, MODE_LOW, lookbackBars, 2);`);
+  lines.push(`   if(extremeShift < 2) return false;`);
+  lines.push(`   const double lastClosedPrice = iClose(_Symbol, _Period, 1);`);
+  lines.push(`   const double rangeBoundary = upperBreak ? iHigh(_Symbol, _Period, extremeShift) : iLow(_Symbol, _Period, extremeShift);`);
+  lines.push(`   return upperBreak ? (lastClosedPrice > rangeBoundary) : (lastClosedPrice < rangeBoundary);`);
+  lines.push(`}`);
+  lines.push(``);
 
   lines.push(`int OnInit()`);
   lines.push(`{`);

@@ -195,6 +195,8 @@ function ChartPanel({ symbol, timeframe, studies, indicatorSettings, indicatorPa
     return { width, height, left, right, top, bottom, low, high, xStep, x, y, points, start, end, count, last: visibleBars[visibleBars.length - 1] };
   }, [bars, visibleRange]);
 
+  const hoveredBar = crosshair && plot && bars.length ? bars[Math.max(0,Math.min(bars.length-1,Math.floor((crosshair.x-plot.left)/plot.xStep+plot.start)))] : null;
+  const hoveredBarTime = hoveredBar ? new Date(hoveredBar.time * 1000).toLocaleString() : '';
   const filteredSymbols = SYMBOLS.filter((item) => (item.symbol + ' ' + item.label).toLowerCase().includes(query.toLowerCase()));
   const last = bars[bars.length - 1];
   const change = bars.length > 1 && last ? ((last.close - bars[bars.length - 2].close) / bars[bars.length - 2].close) * 100 : 0;
@@ -296,6 +298,13 @@ function ChartPanel({ symbol, timeframe, studies, indicatorSettings, indicatorPa
             })}
             {pendingTrendPoint && <circle cx={pendingTrendPoint.x} cy={pendingTrendPoint.y} r="4" className="mevo-chart-drawing-point" />}
             {crosshair && <g><line x1={crosshair.x} x2={crosshair.x} y1={plot.top} y2={plot.height - plot.bottom} className="mevo-chart-crosshair" /><line x1={plot.left} x2={plot.width - plot.right} y1={crosshair.y} y2={crosshair.y} className="mevo-chart-crosshair" /></g>}
+            {hoveredBar && <g className="mevo-chart-data-window" pointerEvents="none">
+              <rect x={plot.left+8} y={plot.top+8} width="226" height="91" rx="7" className="mevo-chart-data-window-bg"/>
+              <text x={plot.left+18} y={plot.top+25} className="mevo-chart-data-window-title">{symbol} · {timeframe} · {hoveredBarTime}</text>
+              <text x={plot.left+18} y={plot.top+43} className="mevo-chart-data-window-row">O {formatPrice(hoveredBar.open,symbol)}   H {formatPrice(hoveredBar.high,symbol)}</text>
+              <text x={plot.left+18} y={plot.top+60} className="mevo-chart-data-window-row">L {formatPrice(hoveredBar.low,symbol)}   C {formatPrice(hoveredBar.close,symbol)}</text>
+              <text x={plot.left+18} y={plot.top+79} className="mevo-chart-data-window-row">Volume {Math.round(hoveredBar.volume ?? 0).toLocaleString()}</text>
+            </g>}
           </svg>
         )}
       </div>

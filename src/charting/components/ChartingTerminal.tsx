@@ -291,7 +291,7 @@ function ChartPanel({ symbol, timeframe, studies, indicatorSettings, indicatorPa
               const by=drawing.price2===undefined?drawing.y2:plot.y(drawing.price2);
               return <g key={'handles-'+drawing.id} className="mevo-chart-anchor-handles">
                 <circle cx={ax} cy={ay} r="7" className="mevo-chart-anchor-handle" role="button" aria-label="Adjust first drawing anchor" onPointerDown={(event)=>beginAnchorDrag(event,drawing,'start')}/>
-                {drawing.kind!=='text' && <circle cx={bx} cy={by} r="7" className="mevo-chart-anchor-handle" role="button" aria-label="Adjust second drawing anchor" onPointerDown={(event)=>beginAnchorDrag(event,drawing,'end')}/ >}
+                {drawing.kind!=='text' && <circle cx={bx} cy={by} r="7" className="mevo-chart-anchor-handle" role="button" aria-label="Adjust second drawing anchor" onPointerDown={(event)=>beginAnchorDrag(event,drawing,'end')}/>}
               </g>;
             })}
             {pendingTrendPoint && <circle cx={pendingTrendPoint.x} cy={pendingTrendPoint.y} r="4" className="mevo-chart-drawing-point" />}

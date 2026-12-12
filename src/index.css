@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./styles/mevo-design-system.css";
 
 @theme {
   --font-display: "Sora", ui-sans-serif, system-ui, sans-serif;
@@ -68,12 +69,11 @@
 
 .mevo-strategy-panel {
   background:
-    radial-gradient(circle at 16% 24%, rgba(56, 208, 245, 0.28), transparent 50%),
-    radial-gradient(circle at 66% 88%, rgba(59, 130, 246, 0.26), transparent 48%),
-    linear-gradient(145deg, #0F233D 0%, #121833 52%, #0A0E1B 100%);
+    radial-gradient(circle at 14% 18%, rgba(169, 133, 230, 0.22), transparent 48%),
+    linear-gradient(145deg, #49316E 0%, #271B38 54%, #17131D 100%);
   box-shadow:
-    0 24px 52px -18px rgba(14, 52, 92, 0.55),
-    0 0 0 1px rgba(85, 216, 242, 0.22);
+    0 22px 48px -24px rgba(73, 49, 110, 0.52),
+    0 0 0 1px rgba(169, 133, 230, 0.18);
 }
 
 .mevo-charting-banner {

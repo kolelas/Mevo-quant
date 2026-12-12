@@ -9,7 +9,7 @@ function portColorClass(dataType: PortDataType): string {
     case 'series':
       return '!bg-[#3F7FB8] !border-white';
     case 'boolean':
-      return '!bg-[#7357C8] !border-white';
+      return '!bg-[var(--mevo-primary)] !border-white';
     case 'signal':
       return '!bg-[#1F8968] !border-white';
     case 'risk':
@@ -28,9 +28,9 @@ function categoryAccent(category: string): string {
     case 'Indicators':
       return 'bg-[#3F7FB8]';
     case 'Machine Learning':
-      return 'bg-[#7357C8]';
+      return 'bg-[var(--mevo-primary)]';
     case 'Logical Components':
-      return 'bg-[#7357C8]';
+      return 'bg-[var(--mevo-primary)]';
     case 'Trading Conditions':
     case 'Execution & Risk':
       return 'bg-[#1F8968]';
@@ -54,14 +54,14 @@ export const StrategyNode = memo(function StrategyNode({
       data-testid={'strategy-node-' + id}
       className={`relative w-[190px] max-w-[220px] overflow-visible rounded-lg border bg-white text-left shadow-sm transition-all ${
         selected
-          ? 'border-[#7357C8] ring-2 ring-[#7357C8]/20 shadow-md'
+          ? 'border-[var(--mevo-primary)] ring-2 ring-[var(--mevo-focus-ring)] shadow-md'
           : 'border-[#D5DDE6] hover:border-[#A9B6C4] hover:shadow-md'
       }`}
     >
       <div className={`absolute inset-y-0 left-0 w-[3px] rounded-l-lg ${categoryAccent(data.category)}`} />
 
       <div className="flex items-center justify-between gap-2 border-b border-[#E8EDF2] px-3 py-2 pl-4">
-        <span className="truncate text-[9px] font-semibold uppercase tracking-[0.08em] text-[#7357C8]">
+        <span className="truncate text-[9px] font-semibold uppercase tracking-[0.08em] text-[var(--mevo-primary)]">
           {catalog?.shortTag ?? data.componentType}
         </span>
         {data.validationError ? (

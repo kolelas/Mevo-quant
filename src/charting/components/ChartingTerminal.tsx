@@ -8,6 +8,7 @@ type Bar = { time: number; open: number; high: number; low: number; close: numbe
 type AssetClass = 'stocks' | 'forex' | 'crypto' | 'commodities';
 type SymbolInfo = { symbol: string; assetClass: AssetClass; label: string };
 type Study = IndicatorId | 'vwap' | 'volume';
+type IndicatorInstance = { id: string; indicatorId: IndicatorId; params: Record<string, number>; color: string };
 type Drawing = ({ id: string; kind: 'level'; y: number; price?: number } | { id: string; kind: 'trend' | 'ray' | 'rectangle' | 'fib' | 'vertical' | 'text'; x1: number; y1: number; x2: number; y2: number; time1?: number; price1?: number; time2?: number; price2?: number }) & { hidden?: boolean; locked?: boolean; label?: string; color?: string };
 type DrawingTool = 'select' | 'level' | 'trend' | 'ray' | 'rectangle' | 'fib' | 'vertical' | 'text';
 type IndicatorSettings = { rsiPeriod: number; macdFast: number; macdSlow: number; macdSignal: number };
@@ -45,7 +46,7 @@ const sessionCountdown = (prefs: SessionPreferences, now: Date) => {
   const secs=Math.max(0,Math.floor((next.target-now.getTime())/1000)); const h=Math.floor(secs/3600),m=Math.floor(secs%3600/60),s=secs%60;
   return next.s.label+' '+(next.opening?'opens':'closes')+' in '+[h,m,s].map(v=>String(v).padStart(2,'0')).join(':');
 };
-type SavedWorkspace = { id: string; name: string; symbols: string[]; timeframe: string; studies: Study[]; layout: '1' | '2' | '4'; indicatorSettings?: IndicatorSettings; indicatorParameters?: Record<string, Record<string, number>>; drawingsByChart?: Record<string, Drawing[]>; savedAt: string };
+type SavedWorkspace = { id: string; name: string; symbols: string[]; timeframe: string; studies: Study[]; layout: '1' | '2' | '4'; indicatorSettings?: IndicatorSettings; indicatorParameters?: Record<string, Record<string, number>>; indicatorInstances?: IndicatorInstance[]; drawingsByChart?: Record<string, Drawing[]>; savedAt: string };
 type Watchlist = { id: string; name: string; symbols: string[] };
 const DEFAULT_INDICATOR_SETTINGS: IndicatorSettings = { rsiPeriod: 14, macdFast: 12, macdSlow: 26, macdSignal: 9 };
 const chartDrawingKey = (index: number, symbol: string, timeframe: string) => index + '|' + symbol + '|' + timeframe;
@@ -115,7 +116,7 @@ function formatPrice(value: number, symbol: string) {
   return value.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 }
 
-function ChartPanel({ symbol, timeframe, studies, indicatorSettings, indicatorParameters, drawings, onDrawingsChange, onSymbolChange, onTimeframeChange, index, sessionPreferences, newsEvents, clock }: { symbol: string; timeframe: string; studies: Study[]; indicatorSettings: IndicatorSettings; indicatorParameters: Record<string, Record<string, number>>; drawings: Drawing[]; onDrawingsChange: (drawings: Drawing[]) => void; onSymbolChange: (symbol: string) => void; onTimeframeChange: (timeframe: string) => void; index: number; sessionPreferences: SessionPreferences; newsEvents: NewsEvent[]; clock: Date }) {
+function ChartPanel({ symbol, timeframe, studies, indicatorSettings, indicatorParameters, indicatorInstances, drawings, onDrawingsChange, onSymbolChange, onTimeframeChange, index, sessionPreferences, newsEvents, clock }: { symbol: string; timeframe: string; studies: Study[]; indicatorSettings: IndicatorSettings; indicatorParameters: Record<string, Record<string, number>>; indicatorInstances: IndicatorInstance[]; drawings: Drawing[]; onDrawingsChange: (drawings: Drawing[]) => void; onSymbolChange: (symbol: string) => void; onTimeframeChange: (timeframe: string) => void; index: number; sessionPreferences: SessionPreferences; newsEvents: NewsEvent[]; clock: Date }) {
   const [bars, setBars] = useState<Bar[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -178,8 +179,9 @@ function ChartPanel({ symbol, timeframe, studies, indicatorSettings, indicatorPa
     const histogram = macd.map((value, i) => value === null || signal[i] === null ? null : value - (signal[i] as number));
     const macdScale = Math.max(0.000001, ...histogram.filter((value): value is number => value !== null).map(Math.abs), ...macd.filter((value): value is number => value !== null).map(Math.abs), ...signal.filter((value): value is number => value !== null).map(Math.abs));
     const indicatorOutputs = Object.fromEntries(INDICATOR_CATALOG.filter((item) => studies.includes(item.id as Study) && item.status === 'available').map((item) => [item.id, calculateIndicator(item.id, bars, { ...item.defaults, ...(indicatorParameters[item.id] ?? {}), ...(item.id === 'rsi' ? { period: indicatorSettings.rsiPeriod } : {}), ...(item.id === 'macd' ? { fast: indicatorSettings.macdFast, slow: indicatorSettings.macdSlow, signal: indicatorSettings.macdSignal } : {}) })]));
-    return { ema, sma, middle, deviation, vwap, rsi, macd, signal, histogram, macdScale, indicatorOutputs };
-  }, [bars, indicatorSettings, indicatorParameters, studies]);
+    const instanceOutputs = Object.fromEntries(indicatorInstances.map((instance) => [instance.id, calculateIndicator(instance.indicatorId, bars, { ...(INDICATOR_CATALOG.find((item) => item.id === instance.indicatorId)?.defaults ?? {}), ...instance.params })]));
+    return { ema, sma, middle, deviation, vwap, rsi, macd, signal, histogram, macdScale, indicatorOutputs, instanceOutputs };
+  }, [bars, indicatorSettings, indicatorParameters, studies, indicatorInstances]);
 
   const plot = useMemo(() => {
     if (!bars.length) return null;
@@ -196,6 +198,10 @@ function ChartPanel({ symbol, timeframe, studies, indicatorSettings, indicatorPa
       if (!definition?.overlay || definition.status !== 'available' || id === 'ema' || id === 'sma') return;
       getIndicatorSeries(metrics.indicatorOutputs[id] ?? {}).forEach(([, values]) => overlayArrays.push(values));
     });
+    indicatorInstances.forEach((instance) => {
+      const definition = INDICATOR_CATALOG.find((item) => item.id === instance.indicatorId);
+      if (definition?.overlay) getIndicatorSeries(metrics.instanceOutputs[instance.id] ?? {}).forEach(([, values]) => overlayArrays.push(values));
+    });
     const visibleOverlayValues = overlayArrays.flatMap((values) => values.slice(start, end).filter((value): value is number => typeof value === 'number' && Number.isFinite(value)));
     const min = Math.min(...visibleBars.map((bar) => bar.low), ...visibleOverlayValues);
     const max = Math.max(...visibleBars.map((bar) => bar.high), ...visibleOverlayValues);
@@ -206,7 +212,7 @@ function ChartPanel({ symbol, timeframe, studies, indicatorSettings, indicatorPa
     const y = (value: number) => top + (high - value) / (high - low) * (height - top - bottom);
     const points = (values: (number | null)[]) => values.map((value, i) => value === null || i < start || i >= end ? '' : x(i) + ',' + y(value)).filter(Boolean).join(' ');
     return { width, height, left, right, top, bottom, low, high, xStep, x, y, points, start, end, count, last: visibleBars[visibleBars.length - 1] };
-  }, [bars, visibleRange, metrics, studies]);
+  }, [bars, visibleRange, metrics, studies, indicatorInstances]);
 
   const hoveredBar = crosshair && plot && bars.length ? bars[Math.max(0,Math.min(bars.length-1,Math.floor((crosshair.x-plot.left)/plot.xStep+plot.start)))] : null;
   const hoveredBarTime = hoveredBar ? new Date(hoveredBar.time * 1000).toLocaleString() : '';
@@ -219,7 +225,8 @@ function ChartPanel({ symbol, timeframe, studies, indicatorSettings, indicatorPa
     ...(studies.includes('vwap') ? [{ name: 'VWAP', value: metrics.vwap[activeInspectorIndex] }] : []),
     ...(studies.includes('rsi') ? [{ name: 'RSI ' + indicatorSettings.rsiPeriod, value: metrics.rsi[activeInspectorIndex] }] : []),
     ...(studies.includes('macd') ? [{ name: 'MACD', value: metrics.macd[activeInspectorIndex] }, { name: 'Signal', value: metrics.signal[activeInspectorIndex] }, { name: 'Histogram', value: metrics.histogram[activeInspectorIndex] }] : []),
-    ...studies.filter((id) => { const def = INDICATOR_CATALOG.find((item) => item.id === id); return def?.status === 'available' && !['ema','sma','rsi','macd'].includes(id); }).flatMap((id) => getIndicatorSeries(metrics.indicatorOutputs[id] ?? {}).map(([key, values]) => ({ name: id.toUpperCase() + ' · ' + key, value: values[activeInspectorIndex] })))
+    ...studies.filter((id) => { const def = INDICATOR_CATALOG.find((item) => item.id === id); return def?.status === 'available' && !['ema','sma','rsi','macd'].includes(id); }).flatMap((id) => getIndicatorSeries(metrics.indicatorOutputs[id] ?? {}).map(([key, values]) => ({ name: id.toUpperCase() + ' · ' + key, value: values[activeInspectorIndex] }))),
+    ...indicatorInstances.flatMap((instance) => getIndicatorSeries(metrics.instanceOutputs[instance.id] ?? {}).map(([key, values]) => ({ name: (INDICATOR_CATALOG.find((item) => item.id === instance.indicatorId)?.name ?? instance.indicatorId) + ' #' + instance.id.slice(-3) + ' · ' + key, value: values[activeInspectorIndex] })))
   ];
   const filteredSymbols = SYMBOLS.filter((item) => (item.symbol + ' ' + item.label).toLowerCase().includes(query.toLowerCase()));
   const last = bars[bars.length - 1];
@@ -300,6 +307,15 @@ function ChartPanel({ symbol, timeframe, studies, indicatorSettings, indicatorPa
               return <g key={'overlay-' + id} className="mevo-chart-indicator-overlay">
                 {bandPaths.map((path, pathIndex) => <path key={'band-' + pathIndex} d={path} fill={color} fillOpacity=".12" stroke="none" className="mevo-chart-indicator-band" />)}
                 {series.map(([seriesKey, values], seriesIndex) => <polyline key={seriesKey} points={plot.points(values)} className={'mevo-chart-study mevo-chart-dynamic-study series-' + seriesIndex} style={{ stroke: color, strokeDasharray: seriesKey === 'upper' || seriesKey === 'lower' ? '4 3' : 'none', strokeWidth: seriesKey === 'middle' ? 1.35 : 1.65 }} />)}
+              </g>;
+            })}
+            {indicatorInstances.filter((instance) => INDICATOR_CATALOG.find((item) => item.id === instance.indicatorId)?.overlay).map((instance) => {
+              const output = metrics.instanceOutputs[instance.id] ?? {};
+              const series = getIndicatorSeries(output);
+              const bandPaths = output.upper && output.lower ? buildIndicatorBandPaths(output.upper, output.lower, plot.start, plot.end, plot.x, plot.y) : [];
+              return <g key={instance.id} className="mevo-chart-indicator-overlay">
+                {bandPaths.map((path, pathIndex) => <path key={'instance-band-' + pathIndex} d={path} fill={instance.color} fillOpacity=".10" stroke="none" className="mevo-chart-indicator-band" />)}
+                {series.map(([seriesKey, values], seriesIndex) => <polyline key={seriesKey} points={plot.points(values)} className={'mevo-chart-study mevo-chart-dynamic-study series-' + seriesIndex} style={{ stroke: instance.color, strokeDasharray: seriesKey === 'upper' || seriesKey === 'lower' ? '4 3' : 'none', strokeWidth: seriesKey === 'middle' ? 1.35 : 1.65 }} />)}
               </g>;
             })}
             {studies.includes('volume') && bars.slice(plot?.start ?? 0,plot?.end ?? 0).map((bar,offset) => { const i=plot.start+offset; const maxVolume = Math.max(...bars.map((b) => b.volume ?? 0)) || 1; const h = (bar.volume ?? 0) / maxVolume * 36; return <rect key={'v' + bar.time} x={plot.x(i) - plot.xStep * .3} y={plot.height - 42 - h} width={plot.xStep * .6} height={h} className={bar.close >= bar.open ? 'mevo-chart-volume up' : 'mevo-chart-volume down'} />; })}
@@ -398,6 +414,7 @@ export function ChartingTerminal() {
   const [studies, setStudies] = useState<Study[]>(['volume']);
   const [indicatorSettings, setIndicatorSettings] = useState<IndicatorSettings>(DEFAULT_INDICATOR_SETTINGS);
   const [indicatorParameters, setIndicatorParameters] = useState<Record<string, Record<string, number>>>({});
+  const [indicatorInstances, setIndicatorInstances] = useState<IndicatorInstance[]>([]);
   const [indicatorSearch, setIndicatorSearch] = useState('');
   const [indicatorCategory, setIndicatorCategory] = useState('all');
   const [drawingsByChart, setDrawingsByChart] = useState<Record<string, Drawing[]>>({});
@@ -445,13 +462,21 @@ export function ChartingTerminal() {
   const createWatchlist = () => { const name = newWatchlistName.trim(); if (!name) return; const item = { id: Date.now().toString(), name, symbols: [] }; persistWatchlists([...watchlists, item]); setActiveWatchlistId(item.id); setNewWatchlistName(''); };
   const visibleSymbols = symbols.slice(0, Number(layout));
   const toggleStudy = (study: Study) => setStudies((current) => current.includes(study) ? current.filter((item) => item !== study) : [...current, study]);
+  const addIndicatorInstance = (indicatorId: IndicatorId) => {
+    const definition = INDICATOR_CATALOG.find((item) => item.id === indicatorId);
+    if (!definition || definition.status !== 'available') return;
+    const palette = ['#b58cff', '#46c6ff', '#f3bd72', '#42d9b0', '#fb7185', '#facc15', '#60a5fa', '#e879f9'];
+    setIndicatorInstances((current) => [...current, { id: 'instance-' + Date.now().toString(36) + '-' + current.length, indicatorId, params: { ...definition.defaults }, color: palette[current.length % palette.length] }]);
+  };
+  const updateIndicatorInstance = (id: string, patch: Partial<Pick<IndicatorInstance, 'params' | 'color'>>) => setIndicatorInstances((current) => current.map((item) => item.id === id ? { ...item, ...patch, params: patch.params ? { ...item.params, ...patch.params } : item.params } : item));
+  const removeIndicatorInstance = (id: string) => setIndicatorInstances((current) => current.filter((item) => item.id !== id));
   const persist = (items: SavedWorkspace[]) => { setSaved(items); try { localStorage.setItem(STORAGE_KEY, JSON.stringify(items)); } catch { setStatus('Browser storage is unavailable; workspace was not saved.'); } };
   const saveWorkspace = () => {
     if (!saveName.trim()) return;
-    const item: SavedWorkspace = { id: Date.now().toString(), name: saveName.trim(), symbols, timeframe, studies, layout, indicatorSettings, indicatorParameters, drawingsByChart, savedAt: new Date().toISOString() };
+    const item: SavedWorkspace = { id: Date.now().toString(), name: saveName.trim(), symbols, timeframe, studies, layout, indicatorSettings, indicatorParameters, indicatorInstances, drawingsByChart, savedAt: new Date().toISOString() };
     persist([item, ...saved].slice(0, 20)); setSaveName(''); setStatus('Workspace saved in this browser.');
   };
-  const loadWorkspace = (item: SavedWorkspace) => { setSymbols(item.symbols); setTimeframe(item.timeframe); setStudies(item.studies); setLayout(item.layout); setIndicatorSettings({ ...DEFAULT_INDICATOR_SETTINGS, ...item.indicatorSettings }); setIndicatorParameters(item.indicatorParameters ?? {}); setDrawingsByChart(item.drawingsByChart ?? {}); setSavedOpen(false); setStatus('Workspace "' + item.name + '" loaded.'); };
+  const loadWorkspace = (item: SavedWorkspace) => { setSymbols(item.symbols); setTimeframe(item.timeframe); setStudies(item.studies); setLayout(item.layout); setIndicatorSettings({ ...DEFAULT_INDICATOR_SETTINGS, ...item.indicatorSettings }); setIndicatorParameters(item.indicatorParameters ?? {}); setIndicatorInstances(item.indicatorInstances ?? []); setDrawingsByChart(item.drawingsByChart ?? {}); setSavedOpen(false); setStatus('Workspace "' + item.name + '" loaded.'); };
 
   return (
     <section className="mevo-chart-terminal" aria-label="MEVO chart workspace">
@@ -489,12 +514,24 @@ export function ChartingTerminal() {
         <div className="mevo-chart-drawer-title"><div><strong>Indicator library</strong><span>Search and filter available studies. Development entries are visible but not selectable yet.</span></div><button type="button" onClick={() => setStudyOpen(false)} aria-label="Close indicator library"><X size={15} /></button></div>
         <div className="mevo-chart-library-controls"><input aria-label="Search indicators" value={indicatorSearch} onChange={(event) => setIndicatorSearch(event.target.value)} placeholder="Search indicators…" /><select aria-label="Filter indicator category" value={indicatorCategory} onChange={(event) => setIndicatorCategory(event.target.value)}><option value="all">All categories</option>{['trend','momentum','volatility','volume','bill-williams','cloud'].map((category) => <option key={category} value={category}>{category.replace('-', ' ')}</option>)}</select></div>
         <div className="mevo-chart-library-summary"><span>{studies.length} active tools</span><span>{STUDIES.filter((item) => item.status === 'available').length} available · {STUDIES.filter((item) => item.status !== 'available').length} in development</span></div>
-        <div className="mevo-chart-study-options">{STUDIES.filter((study) => (study.label + ' ' + study.description + ' ' + study.id).toLowerCase().includes(indicatorSearch.toLowerCase()) && (indicatorCategory === 'all' || study.category === indicatorCategory)).map((study) => <label key={study.id} className={study.status !== 'available' ? 'is-unavailable' : ''}><input type="checkbox" checked={studies.includes(study.id)} disabled={study.status !== 'available'} onChange={() => toggleStudy(study.id)} /><i style={{ background: study.color }} /><span><strong>{study.label}</strong><small>{study.description}</small><em>{study.status === 'available' ? (study.overlay ? 'Chart overlay' : 'Separate panel') : 'In development'}</em></span></label>)}</div>
+        <div className="mevo-chart-study-options">{STUDIES.filter((study) => (study.label + ' ' + study.description + ' ' + study.id).toLowerCase().includes(indicatorSearch.toLowerCase()) && (indicatorCategory === 'all' || study.category === indicatorCategory)).map((study) => <div className="mevo-chart-study-option-row" key={study.id}><label className={study.status !== 'available' ? 'is-unavailable' : ''}><input type="checkbox" checked={studies.includes(study.id)} disabled={study.status !== 'available'} onChange={() => toggleStudy(study.id)} /><i style={{ background: study.color }} /><span><strong>{study.label}</strong><small>{study.description}</small><em>{study.status === 'available' ? (study.overlay ? 'Chart overlay' : 'Separate panel') : 'In development'}</em></span></label>{study.status === 'available' && study.overlay && INDICATOR_CATALOG.some((item) => item.id === study.id && item.defaults.period) && <button type="button" onClick={() => addIndicatorInstance(study.id as IndicatorId)}>+ Instance</button>}</div>)}</div>
         <div className="mevo-chart-indicator-settings"><div className="mevo-chart-indicator-settings-title"><strong>Indicator parameters</strong><span>Adjust the period for active indicators. Settings are saved with each workspace.</span></div><div className="mevo-chart-indicator-settings-grid">{studies.filter((id) => INDICATOR_CATALOG.some((item) => item.id === id && item.status === 'available' && item.defaults.period)).map((id) => { const def = INDICATOR_CATALOG.find((item) => item.id === id)!; const value = id === 'rsi' ? indicatorSettings.rsiPeriod : (indicatorParameters[id]?.period ?? def.defaults.period ?? 14); return <label key={id}><span>{def.name} period</span><input type="number" min="2" max="200" step="1" value={value} onChange={(event) => { const next = Number(event.target.value); if (Number.isInteger(next) && next >= 2 && next <= 200) { if (id === 'rsi') setIndicatorSettings((current) => ({ ...current, rsiPeriod: next })); else setIndicatorParameters((current) => ({ ...current, [id]: { ...(current[id] ?? {}), period: next } })); } }} /></label>; })}</div></div>
+        <div className="mevo-chart-indicator-settings mevo-chart-instance-settings">
+          <div className="mevo-chart-indicator-settings-title"><strong>Independent indicator instances</strong><span>Add the same overlay more than once and configure each period, colour and visibility independently. Saved with this workspace.</span></div>
+          {indicatorInstances.length === 0 ? <p className="mevo-chart-empty">No extra instances yet. Use “+ Instance” beside a supported indicator above.</p> : <div className="mevo-chart-instance-list">{indicatorInstances.map((instance) => {
+            const def = INDICATOR_CATALOG.find((item) => item.id === instance.indicatorId);
+            return <div className="mevo-chart-instance-row" key={instance.id}>
+              <span className="mevo-chart-instance-name"><i style={{ background: instance.color }} />{def?.name ?? instance.indicatorId}</span>
+              <label><span>Period</span><input aria-label={def?.name + ' instance period'} type="number" min="2" max="200" value={instance.params.period ?? def?.defaults.period ?? 20} onChange={(event) => { const value = Number(event.target.value); if (Number.isInteger(value) && value >= 2 && value <= 200) updateIndicatorInstance(instance.id, { params: { period: value } }); }} /></label>
+              <label className="mevo-chart-instance-color"><span>Colour</span><input aria-label={def?.name + ' instance colour'} type="color" value={instance.color} onChange={(event) => updateIndicatorInstance(instance.id, { color: event.target.value })} /></label>
+              <button type="button" aria-label={'Remove ' + (def?.name ?? 'indicator') + ' instance'} onClick={() => removeIndicatorInstance(instance.id)}>Remove</button>
+            </div>;
+          })}</div>}
+        </div>
         <div className="mevo-chart-indicator-settings"><div className="mevo-chart-indicator-settings-title"><strong>MACD parameters</strong><span>Fast / slow / signal periods.</span></div><div className="mevo-chart-indicator-settings-grid"><label><span>Fast</span><input type="number" min="2" max="50" value={indicatorSettings.macdFast} onChange={(event) => { const value = Number(event.target.value); if (Number.isInteger(value) && value >= 2 && value < indicatorSettings.macdSlow) setIndicatorSettings((current) => ({ ...current, macdFast: value })); }} /></label><label><span>Slow</span><input type="number" min="3" max="100" value={indicatorSettings.macdSlow} onChange={(event) => { const value = Number(event.target.value); if (Number.isInteger(value) && value > indicatorSettings.macdFast && value <= 100) setIndicatorSettings((current) => ({ ...current, macdSlow: value })); }} /></label><label><span>Signal</span><input type="number" min="2" max="50" value={indicatorSettings.macdSignal} onChange={(event) => { const value = Number(event.target.value); if (Number.isInteger(value) && value >= 2 && value <= 50) setIndicatorSettings((current) => ({ ...current, macdSignal: value })); }} /></label></div></div>
       </div>}
       {savedOpen && <div className="mevo-chart-study-drawer"><div className="mevo-chart-drawer-title"><div><strong>Saved workspaces</strong><span>Stored locally in this browser · up to 20 workspaces.</span></div><button type="button" onClick={() => setSavedOpen(false)} aria-label="Close workspaces"><X size={15} /></button></div><form className="mevo-chart-save-form" onSubmit={(event) => { event.preventDefault(); saveWorkspace(); }}><input value={saveName} onChange={(event) => setSaveName(event.target.value)} placeholder="Workspace name" maxLength={40} /><button type="submit" disabled={!saveName.trim()}><Save size={13} /> Save current</button></form>{saved.length === 0 ? <p className="mevo-chart-empty">No saved workspaces yet.</p> : <div className="mevo-chart-saved-list">{saved.map((item) => <div key={item.id}><span><strong>{item.name}</strong><small>{item.layout} chart · {item.timeframe} · {new Date(item.savedAt).toLocaleDateString()}</small></span><button type="button" onClick={() => loadWorkspace(item)}>Load</button><button type="button" aria-label={'Delete ' + item.name} onClick={() => persist(saved.filter((entry) => entry.id !== item.id))}><Trash2 size={13} /></button></div>)}</div>}</div>}
-      <div className={'mevo-chart-panels layout-' + layout}>{visibleSymbols.map((symbol, index) => <ChartPanel key={index} symbol={symbol} timeframe={timeframe} studies={studies} indicatorSettings={indicatorSettings} indicatorParameters={indicatorParameters} sessionPreferences={sessionPreferences} newsEvents={newsEvents} clock={clock} drawings={drawingsByChart[chartDrawingKey(index, symbol, timeframe)] ?? []} onDrawingsChange={(next) => setDrawingsByChart((current) => ({ ...current, [chartDrawingKey(index, symbol, timeframe)]: next }))} index={index} onSymbolChange={(next) => setSymbols((current) => current.map((value, i) => i === index ? next : value))} onTimeframeChange={setTimeframe} />)}</div>
+      <div className={'mevo-chart-panels layout-' + layout}>{visibleSymbols.map((symbol, index) => <ChartPanel key={index} symbol={symbol} timeframe={timeframe} studies={studies} indicatorSettings={indicatorSettings} indicatorParameters={indicatorParameters} indicatorInstances={indicatorInstances} sessionPreferences={sessionPreferences} newsEvents={newsEvents} clock={clock} drawings={drawingsByChart[chartDrawingKey(index, symbol, timeframe)] ?? []} onDrawingsChange={(next) => setDrawingsByChart((current) => ({ ...current, [chartDrawingKey(index, symbol, timeframe)]: next }))} index={index} onSymbolChange={(next) => setSymbols((current) => current.map((value, i) => i === index ? next : value))} onTimeframeChange={setTimeframe} />)}</div>
       <div className="mevo-chart-terminal-foot"><span>{status}</span><span>OHLCV values are generated demonstration fixtures, not live or historical market prices.</span></div>
     </section>
   );

@@ -77,6 +77,7 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
   const [exportPackage, setExportPackage] = useState<QuantLabExportPackage | null>(null);
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
+  const [aiPromptPreset, setAiPromptPreset] = useState<{ key: string; prompt: string } | null>(null);
   const [showNewProjectModal, setShowNewProjectModal] = useState(false);
   const [newProjectName, setNewProjectName] = useState('');
   const [newProjectType, setNewProjectType] = useState<ProjectKind>('expert-advisor');
@@ -91,6 +92,12 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
       setToastMessage((prev) => (prev === msg ? null : prev));
     }, 4000);
   }, []);
+
+  const handleSelectAiTemplate = useCallback((templateId: string, prompt: string) => {
+    setAiPromptPreset({ key: `${templateId}-${Date.now()}`, prompt });
+    setActiveTab('ai');
+    showToast('Template loaded into AI Engineering Studio. Review the prompt before generating.');
+  }, [showToast]);
 
   // Compute live validation report whenever currentProject changes
   const validationReport = useMemo<ValidationReport>(() => {
@@ -912,6 +919,7 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
                 graph={currentProject.visualGraph}
                 issues={allIssues}
                 onGraphChange={handleGraphChange}
+                onSelectAiTemplate={handleSelectAiTemplate}
               />
             </div>
           )}
@@ -953,6 +961,8 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
                 onSubmitPrompt={handleSubmitAiPrompt}
                 onAcceptProposal={handleAcceptAiProposal}
                 onRejectProposal={handleRejectAiProposal}
+                initialPrompt={aiPromptPreset?.prompt}
+                initialPromptKey={aiPromptPreset?.key}
               />
             </div>
           )}

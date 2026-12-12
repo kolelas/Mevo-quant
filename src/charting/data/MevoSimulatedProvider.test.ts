@@ -12,7 +12,7 @@ test('lists supported symbols across all four educational asset classes', async 
   assert.ok(symbols.some((symbol) => symbol.ticker === 'XAUUSD' && symbol.type === 'commodities'));
 });
 
-test('exposes Vela provider capabilities without a live stream', () => {
+test('exposes MEVO simulated provider capabilities without a live stream', () => {
   const provider = new MevoSimulatedProvider();
   assert.deepEqual(provider.info().capabilities, {
     enumerate: true,
@@ -22,7 +22,7 @@ test('exposes Vela provider capabilities without a live stream', () => {
   assert.deepEqual(provider.info().supportedTimeframes, ['1', '5', '15', '60', '240', 'D', 'W']);
 });
 
-test('maps Vela timeframe and range into the simulated API and returns Vela OHLCV bars', async () => {
+test('maps timeframe and range into the MEVO simulated API and returns OHLCV bars', async () => {
   const originalFetch = globalThis.fetch;
   let requestedUrl = '';
   globalThis.fetch = async (input: RequestInfo | URL) => {

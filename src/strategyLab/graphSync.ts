@@ -2,6 +2,7 @@ import { getComponentCatalogItem } from './componentCatalog';
 import { computeSpecHash } from './schema';
 import {
   ComparisonOperatorKind,
+  ComponentTypeId,
   ConditionExpression,
   IndicatorDefinitionSpec,
   IndicatorKind,
@@ -196,7 +197,7 @@ function buildRuleSubtree(
     };
   }
 
-  if (node.data.componentType === 'CandleCondition' || node.data.componentType === 'BreakoutCondition') {
+  if (node.data.componentType === 'CandleCondition') {
     return {
       id: node.id,
       nodeType: 'comparison',
@@ -204,6 +205,21 @@ function buildRuleSubtree(
       label: node.data.label,
       left: { kind: 'price', priceField: 'CLOSE', shift: 1 },
       right: { kind: 'price', priceField: 'OPEN', shift: 1 },
+      conditionKind: 'CANDLE_PATTERN',
+      conditionParams: { ...node.data.params },
+    };
+  }
+
+  if (node.data.componentType === 'BreakoutCondition') {
+    return {
+      id: node.id,
+      nodeType: 'comparison',
+      operator: 'GT',
+      label: node.data.label,
+      left: { kind: 'price', priceField: 'CLOSE', shift: 1 },
+      right: { kind: 'price', priceField: 'OPEN', shift: 1 },
+      conditionKind: 'DONCHIAN_BREAKOUT',
+      conditionParams: { ...node.data.params },
     };
   }
 
@@ -430,12 +446,20 @@ export function specToVisualGraph(spec: StrategySpecification): VisualGraphState
 
     const compId = node.id || `comp-${compRow}`;
     if (!nodes.some((n) => n.id === compId)) {
-      const cat = getComponentCatalogItem(node.operator);
-      const params: Record<string, number | string | boolean> = {};
-      if (node.right?.kind === 'constant') {
+      const componentType =
+        node.conditionKind === 'CANDLE_PATTERN'
+          ? 'CandleCondition'
+          : node.conditionKind === 'DONCHIAN_BREAKOUT'
+            ? 'BreakoutCondition'
+            : node.operator;
+      const cat = getComponentCatalogItem(componentType as ComponentTypeId);
+      const params: Record<string, number | string | boolean> = {
+        ...(node.conditionParams ?? {}),
+      };
+      if (!node.conditionKind && node.right?.kind === 'constant') {
         params.threshold = node.right.constantValue ?? 0;
       }
-      if (node.operator === 'BETWEEN') {
+      if (!node.conditionKind && node.operator === 'BETWEEN') {
         params.lower = node.right?.constantValue ?? 30;
         params.upper = node.upperBound?.constantValue ?? 70;
       }
@@ -444,7 +468,7 @@ export function specToVisualGraph(spec: StrategySpecification): VisualGraphState
         type: 'strategyNode',
         position: { x: 350, y: 80 + compRow * 150 },
         data: {
-          componentType: node.operator,
+          componentType,
           category: cat.category,
           label: node.label,
           params,

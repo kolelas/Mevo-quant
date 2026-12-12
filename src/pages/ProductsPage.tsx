@@ -201,25 +201,23 @@ export function ProductsPage() {
             </div>
           )}
 
-          {/* Future Bundles & Editions Notice */}
           <div className="mt-16 rounded-2xl mevo-dark-panel border border-[#352252] p-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div className="max-w-2xl">
               <p className="text-xs font-mono text-[#55D8F2] mb-2">
-                Ecosystem Editions & Bundles
+                MEVO Build Mode
               </p>
               <h2 className="font-display text-2xl font-bold text-white">
-                Looking for multi-product bundles or Trade Copier editions?
+                Every application is open during development
               </h2>
               <p className="text-sm text-[#F5F3F8]/80 mt-2">
-                Inspect individual product specifications for Starter, Pro, and Institutional
-                breakdowns, or review planned commercial bundle structures on our Pricing page.
+                Browse product specifications and open the owner workspace. Login, licensing, subscriptions, and checkout are disabled until the full ecosystem build is complete.
               </p>
             </div>
             <Link
-              to="/pricing"
+              to="/admin"
               className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-white bg-[#8755E8] hover:bg-[#AD78FF] rounded-lg transition-colors whitespace-nowrap shrink-0"
             >
-              <span>View Pricing Structure</span>
+              <span>Open Admin Workspace</span>
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </Link>
           </div>

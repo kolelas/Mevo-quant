@@ -231,10 +231,14 @@ export function DashboardArchitecturePage() {
                         </span>
                       </p>
                       <p className="text-xs text-slate-600 mt-0.5">
-                        {MEVO_BUILD_MODE ? 'Build Mode: all applications unlocked' : <>Role: <span className="font-mono font-semibold">{user.role}</span> · Active paid modules:{' '}
-                        <span className="font-mono font-semibold text-[#8755E8]">
-                          {unlockedProducts.length} / {PRODUCTS.length}
-                        </span>
+                        {MEVO_BUILD_MODE ? 'Build Mode: all applications unlocked' : (
+                          <>
+                            Role: <span className="font-mono font-semibold">{user.role}</span> · Active paid modules:{' '}
+                            <span className="font-mono font-semibold text-[#8755E8]">
+                              {unlockedProducts.length} / {PRODUCTS.length}
+                            </span>
+                          </>
+                        )}
                       </p>
                     </div>
                   </div>
@@ -314,7 +318,6 @@ export function DashboardArchitecturePage() {
                 </div>
 
                 {!MEVO_BUILD_MODE && (
-                {/* Locked / Unpurchased Modules */}
                 <div>
                   <h3 className="font-display text-lg font-semibold text-[#100D18] flex items-center gap-2 mb-3">
                     <Lock className="w-4 h-4 text-slate-500" aria-hidden="true" />

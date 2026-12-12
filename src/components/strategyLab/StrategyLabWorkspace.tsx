@@ -678,52 +678,52 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
   }
 
   return (
-    <div className="flex h-screen min-h-[620px] w-full flex-col overflow-hidden bg-[#F6F8FA] text-[#1B2634]">
+    <div className="mevo-design-system flex h-screen min-h-[620px] w-full flex-col overflow-hidden bg-[var(--mevo-canvas)] text-[var(--mevo-text)]">
       {/* Toast Notification */}
       {toastMessage && (
-        <div className="fixed bottom-5 right-5 z-50 flex items-center gap-2.5 rounded-lg border border-[#DDE3EA] bg-white px-4 py-2.5 text-xs text-[#344253] shadow-xl animate-fade-in">
-          <Sparkles className="w-4 h-4 text-[#7357C8]" />
+        <div className="fixed bottom-5 right-5 z-50 flex items-center gap-2.5 rounded-lg border border-[var(--mevo-border)] bg-white px-4 py-2.5 text-xs text-[var(--mevo-text-secondary)] shadow-xl animate-fade-in">
+          <Sparkles className="w-4 h-4 text-[var(--mevo-primary)]" />
           <span>{toastMessage}</span>
         </div>
       )}
 
       {/* Product header */}
-      <header className="flex h-16 shrink-0 items-center justify-between gap-4 border-b border-[#DDE3EA] bg-white px-5">
+      <header className="flex h-16 shrink-0 items-center justify-between gap-4 border-b border-[var(--mevo-border)] bg-white px-5">
         <div className="flex min-w-0 items-center gap-3">
           <button
             type="button"
             onClick={() => navigate('/')}
             aria-label="Back to the main MEVO website"
             title="Back to the main MEVO website"
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-[#DDE3EA] bg-white px-2.5 py-2 text-[11px] font-semibold text-[#344253] transition-colors hover:border-[#B9C4D0] hover:bg-[#F6F8FA]"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-[var(--mevo-border)] bg-white px-2.5 py-2 text-[11px] font-semibold text-[var(--mevo-text-secondary)] transition-colors hover:border-[#B9C4D0] hover:bg-[var(--mevo-canvas)]"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
             <span className="hidden sm:inline">Website</span>
           </button>
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#7357C8] text-sm font-bold text-white">M</div>
+          <div className="mevo-brand-mark flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-sm font-bold text-white">M</div>
           <div className="min-w-0 leading-tight">
-            <div className="font-display text-[13px] font-bold tracking-[0.03em] text-[#1B2634]">MEVO QUANT</div>
-            <div className="mt-0.5 text-[9px] font-semibold tracking-[0.12em] text-[#697789]">STRATEGY LAB</div>
+            <div className="font-display text-[13px] font-bold tracking-[0.03em] text-[var(--mevo-text)]">MEVO QUANT</div>
+            <div className="mt-0.5 text-[9px] font-semibold tracking-[0.12em] text-[var(--mevo-text-muted)]">STRATEGY LAB</div>
           </div>
-          <div className="mx-2 hidden h-8 w-px shrink-0 bg-[#DDE3EA] md:block" />
+          <div className="mx-2 hidden h-8 w-px shrink-0 bg-[var(--mevo-border)] md:block" />
           <div className="hidden min-w-0 md:block">
-            <div className="text-[9px] font-semibold uppercase tracking-[0.08em] text-[#8793A1]">Workspace / Strategy Lab</div>
-            <div className="mt-0.5 truncate font-display text-[13px] font-semibold text-[#1B2634]">{currentProject.name}</div>
+            <div className="text-[9px] font-semibold uppercase tracking-[0.08em] text-[var(--mevo-text-subtle)]">Workspace / Strategy Lab</div>
+            <div className="mt-0.5 truncate font-display text-[13px] font-semibold text-[var(--mevo-text)]">{currentProject.name}</div>
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-3">
-          <div className="hidden items-center gap-2 text-[10px] text-[#697789] sm:flex">
+          <div className="hidden items-center gap-2 text-[10px] text-[var(--mevo-text-muted)] sm:flex">
             <span className={saveState === 'error' ? 'h-2 w-2 rounded-full bg-[#B65B63]' : saveState === 'saved' ? 'h-2 w-2 rounded-full bg-[#1F8968]' : 'h-2 w-2 rounded-full bg-[#A9782D]'} />
             <span role="status" aria-live="polite" title={saveError ?? 'Project persistence status'} className="whitespace-nowrap">
               {saveState === 'saving' ? 'Saving changes' : saveState === 'unsaved' ? 'Unsaved changes' : saveState === 'error' ? 'Save failed' : saving ? 'Working' : 'All changes saved'}
             </span>
             {saveState === 'error' && (
-              <button type="button" onClick={() => void handleRetrySave()} className="font-semibold text-[#7357C8] underline underline-offset-2" title={saveError ?? 'Retry project save'}>Retry</button>
+              <button type="button" onClick={() => void handleRetrySave()} className="font-semibold text-[var(--mevo-primary)] underline underline-offset-2" title={saveError ?? 'Retry project save'}>Retry</button>
             )}
           </div>
-          <span className="hidden rounded-md border border-[#DDE3EA] bg-[#F6F8FA] px-2.5 py-1.5 text-[9px] font-semibold tracking-wide text-[#344253] lg:inline-flex">MT5 / MQL5</span>
+          <span className="hidden rounded-md border border-[var(--mevo-border)] bg-[var(--mevo-canvas)] px-2.5 py-1.5 text-[9px] font-semibold tracking-wide text-[var(--mevo-text-secondary)] lg:inline-flex">MT5 / MQL5</span>
           {sessionUser.role === 'admin' && <span className="hidden rounded-md border border-[#C9E4D8] bg-[#EAF5F0] px-2 py-1.5 text-[9px] font-semibold text-[#1F8968] xl:inline-flex">ADMIN</span>}
-          <button type="button" onClick={() => setDrawerOpen(true)} className="inline-flex items-center gap-2 rounded-md bg-[#7357C8] px-3.5 py-2.5 text-[11px] font-semibold text-white transition-colors hover:bg-[#5F46AC]">
+          <button type="button" onClick={() => setDrawerOpen(true)} className="mevo-primary-action inline-flex items-center gap-2 rounded-md px-3.5 py-2.5 text-[11px] font-semibold">
             <PanelRight className="h-3.5 w-3.5" aria-hidden="true" />
             Build &amp; Export
           </button>
@@ -732,8 +732,8 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
 
       <div className="flex min-h-0 flex-1 overflow-hidden">
         {/* Application navigation rail */}
-        <nav aria-label="Strategy Lab navigation" className="flex w-[60px] shrink-0 flex-col items-center gap-3 bg-[#172230] py-4">
-          <button type="button" onClick={() => navigate('/strategy-lab')} title="Strategy Lab projects" aria-label="Strategy Lab projects" className="mb-2 flex h-10 w-10 items-center justify-center rounded-lg text-[#BAC4CF] transition-colors hover:bg-[#253344] hover:text-white">
+        <nav aria-label="Strategy Lab navigation" className="mevo-nav-rail flex w-[60px] shrink-0 flex-col items-center gap-3 py-4">
+          <button type="button" onClick={() => navigate('/strategy-lab')} title="Strategy Lab projects" aria-label="Strategy Lab projects" className="mb-2 flex h-10 w-10 items-center justify-center rounded-lg text-[#BAC4CF] transition-colors hover:bg-[var(--mevo-dark-raised)] hover:text-white">
             <FolderGit2 className="h-4 w-4" aria-hidden="true" />
           </button>
           <div className="mb-1 h-px w-8 bg-white/10" />
@@ -748,8 +748,8 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
             const active = activeTab === item.id;
             return (
               <button key={item.id} type="button" onClick={() => setActiveTab(item.id)} title={item.label} aria-label={item.label} aria-current={active ? 'page' : undefined}
-                className={active ? 'relative flex h-10 w-10 items-center justify-center rounded-lg bg-[#293849] text-white' : 'relative flex h-10 w-10 items-center justify-center rounded-lg text-[#98A6B5] transition-colors hover:bg-[#253344] hover:text-white'}>
-                {active && <span className="absolute -left-[10px] top-2 h-6 w-[3px] rounded-r bg-[#9B83E3]" />}
+                className={active ? 'relative flex h-10 w-10 items-center justify-center rounded-lg bg-[var(--mevo-dark-raised)] text-white' : 'relative flex h-10 w-10 items-center justify-center rounded-lg text-[#98A6B5] transition-colors hover:bg-[var(--mevo-dark-raised)] hover:text-white'}>
+                {active && <span className="absolute -left-[10px] top-2 h-6 w-[3px] rounded-r bg-[var(--mevo-gradient-light)]" />}
                 <Icon className="h-4 w-4" aria-hidden="true" />
               </button>
             );
@@ -759,27 +759,27 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
 
         <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
           {/* Project command bar */}
-          <div className="flex min-h-[52px] shrink-0 flex-wrap items-center justify-between gap-3 border-b border-[#DDE3EA] bg-white px-5 py-2">
+          <div className="flex min-h-[52px] shrink-0 flex-wrap items-center justify-between gap-3 border-b border-[var(--mevo-border)] bg-white px-5 py-2">
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <h1 className="truncate font-display text-[13px] font-semibold text-[#1B2634]">{currentProject.name}</h1>
-                <span className="hidden rounded border border-[#DDE3EA] bg-[#F6F8FA] px-1.5 py-0.5 text-[8px] font-semibold uppercase tracking-wide text-[#697789] sm:inline-flex">{currentProject.projectType.replace('-', ' ')}</span>
+                <h1 className="truncate font-display text-[13px] font-semibold text-[var(--mevo-text)]">{currentProject.name}</h1>
+                <span className="hidden rounded border border-[var(--mevo-border)] bg-[var(--mevo-canvas)] px-1.5 py-0.5 text-[8px] font-semibold uppercase tracking-wide text-[var(--mevo-text-muted)] sm:inline-flex">{currentProject.projectType.replace('-', ' ')}</span>
               </div>
-              <p className="mt-0.5 truncate text-[10px] text-[#8793A1]">{currentProject.description || 'Build and validate your strategy specification.'}</p>
+              <p className="mt-0.5 truncate text-[10px] text-[var(--mevo-text-subtle)]">{currentProject.description || 'Build and validate your strategy specification.'}</p>
             </div>
             <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
-              <select value={currentProject.id} onChange={(e) => handleSelectProject(e.target.value)} aria-label="Select Strategy Lab project" className="max-w-[220px] rounded-md border border-[#DDE3EA] bg-white px-2.5 py-2 text-[10px] font-medium text-[#344253] focus:border-[#7357C8] focus:outline-none">
+              <select value={currentProject.id} onChange={(e) => handleSelectProject(e.target.value)} aria-label="Select Strategy Lab project" className="max-w-[220px] rounded-md border border-[var(--mevo-border)] bg-white px-2.5 py-2 text-[10px] font-medium text-[var(--mevo-text-secondary)] focus:border-[var(--mevo-primary)] focus:outline-none">
                 {projects.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.projectType.toUpperCase()} · v{p.currentVersionNumber})</option>)}
               </select>
-              <button type="button" onClick={() => setShowNewProjectModal(true)} title="Create New Project" aria-label="Create New Project" className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[#DDE3EA] bg-white text-[#697789] transition-colors hover:bg-[#F1F4F7] hover:text-[#1B2634]"><Plus className="h-4 w-4" aria-hidden="true" /></button>
-              <button type="button" onClick={handleDuplicateProject} title="Duplicate Project" aria-label="Duplicate Project" className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[#DDE3EA] bg-white text-[#697789] transition-colors hover:bg-[#F1F4F7] hover:text-[#1B2634]"><Copy className="h-3.5 w-3.5" aria-hidden="true" /></button>
-              <button type="button" onClick={handleDeleteProject} title="Delete Project" aria-label="Delete Project" className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[#DDE3EA] bg-white text-[#B65B63] transition-colors hover:bg-[#FBF0F1]"><Trash2 className="h-3.5 w-3.5" aria-hidden="true" /></button>
-              <div className="mx-1 hidden h-6 w-px bg-[#DDE3EA] xl:block" />
+              <button type="button" onClick={() => setShowNewProjectModal(true)} title="Create New Project" aria-label="Create New Project" className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[var(--mevo-border)] bg-white text-[var(--mevo-text-muted)] transition-colors hover:bg-[#F1F4F7] hover:text-[var(--mevo-text)]"><Plus className="h-4 w-4" aria-hidden="true" /></button>
+              <button type="button" onClick={handleDuplicateProject} title="Duplicate Project" aria-label="Duplicate Project" className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[var(--mevo-border)] bg-white text-[var(--mevo-text-muted)] transition-colors hover:bg-[#F1F4F7] hover:text-[var(--mevo-text)]"><Copy className="h-3.5 w-3.5" aria-hidden="true" /></button>
+              <button type="button" onClick={handleDeleteProject} title="Delete Project" aria-label="Delete Project" className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[var(--mevo-border)] bg-white text-[#B65B63] transition-colors hover:bg-[#FBF0F1]"><Trash2 className="h-3.5 w-3.5" aria-hidden="true" /></button>
+              <div className="mx-1 hidden h-6 w-px bg-[var(--mevo-border)] xl:block" />
               <button type="button" onClick={() => setDrawerOpen(true)} className={isSpecValid ? 'inline-flex items-center gap-1.5 rounded-md border border-[#C9E4D8] bg-[#EAF5F0] px-2.5 py-2 text-[10px] font-semibold text-[#1F8968] transition-colors hover:bg-[#DFF0E8]' : 'inline-flex items-center gap-1.5 rounded-md border border-[#E8C9CC] bg-[#FBF0F1] px-2.5 py-2 text-[10px] font-semibold text-[#A94752] transition-colors hover:bg-[#F7E6E8]'}>
                 {isSpecValid ? <CheckCircle2 className="h-3.5 w-3.5" /> : <Activity className="h-3.5 w-3.5" />}
                 <span>{isSpecValid ? 'Valid Specification' : errorCount + ' Error' + (errorCount === 1 ? '' : 's')}</span>
               </button>
-              <button type="button" onClick={handlePrepareQuantLabExport} className="inline-flex items-center gap-1.5 rounded-md border border-[#D9D0EF] bg-[#F1EDFA] px-2.5 py-2 text-[10px] font-semibold text-[#5F46AC] transition-colors hover:bg-[#E8E1F6]">
+              <button type="button" onClick={handlePrepareQuantLabExport} className="inline-flex items-center gap-1.5 rounded-md border border-[var(--mevo-border-strong)] bg-[var(--mevo-primary-soft)] px-2.5 py-2 text-[10px] font-semibold text-[var(--mevo-primary-hover)] transition-colors hover:bg-[var(--mevo-primary-soft)]">
                 <Download className="h-3.5 w-3.5" aria-hidden="true" />
                 <span className="hidden sm:inline">Export to Quant Lab</span>
                 <span className="sm:hidden">Export</span>
@@ -788,7 +788,7 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
           </div>
 
           {/* Workspace tabs */}
-          <div className="flex h-10 shrink-0 items-center justify-between gap-3 border-b border-[#DDE3EA] bg-white px-4">
+          <div className="flex h-10 shrink-0 items-center justify-between gap-3 border-b border-[var(--mevo-border)] bg-white px-4">
             <div className="flex h-full min-w-0 items-center gap-1 overflow-x-auto">
               {([
                 { id: 'visual' as const, label: 'Visual Strategy Builder', icon: LayoutGrid },
@@ -800,21 +800,21 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
                 const Icon = tab.icon;
                 const active = activeTab === tab.id;
                 return (
-                  <button key={tab.id} type="button" onClick={() => setActiveTab(tab.id)} className={active ? 'inline-flex h-full shrink-0 items-center gap-2 border-b-2 border-[#7357C8] px-3 text-[10px] font-semibold text-[#5F46AC]' : 'inline-flex h-full shrink-0 items-center gap-2 border-b-2 border-transparent px-3 text-[10px] font-semibold text-[#697789] transition-colors hover:bg-[#F8FAFC] hover:text-[#344253]'}>
+                  <button key={tab.id} type="button" onClick={() => setActiveTab(tab.id)} className={active ? 'inline-flex h-full shrink-0 items-center gap-2 border-b-2 border-[var(--mevo-primary)] px-3 text-[10px] font-semibold text-[var(--mevo-primary-hover)]' : 'inline-flex h-full shrink-0 items-center gap-2 border-b-2 border-transparent px-3 text-[10px] font-semibold text-[var(--mevo-text-muted)] transition-colors hover:bg-[#F8FAFC] hover:text-[var(--mevo-text-secondary)]'}>
                     <Icon className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>{tab.label}</span>
-                    {tab.id === 'ai' && currentProject.aiProposals.filter((p) => p.status === 'pending').length > 0 && <span className="h-1.5 w-1.5 rounded-full bg-[#7357C8]" />}
+                    {tab.id === 'ai' && currentProject.aiProposals.filter((p) => p.status === 'pending').length > 0 && <span className="h-1.5 w-1.5 rounded-full bg-[var(--mevo-primary)]" />}
                   </button>
                 );
               })}
             </div>
-            <div className="hidden shrink-0 items-center gap-2 text-[9px] font-mono text-[#8793A1] xl:flex">
+            <div className="hidden shrink-0 items-center gap-2 text-[9px] font-mono text-[var(--mevo-text-subtle)] xl:flex">
               <span>TARGET: METATRADER 5</span><span>/</span><span>MQL5</span>
             </div>
           </div>
       {/* Main Content Workspace Body */}
-      <div className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden bg-[#F6F8FA]">
-        <main className="relative h-full min-w-0 flex-1 overflow-hidden bg-[#F6F8FA]">
+      <div className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden bg-[var(--mevo-canvas)]">
+        <main className="relative h-full min-w-0 flex-1 overflow-hidden bg-[var(--mevo-canvas)]">
           {activeTab === 'visual' && (
             <div className="h-full min-h-0 w-full">
               <VisualBuilderCanvas
@@ -827,13 +827,13 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
           )}
 
           {activeTab === 'ea' && (
-            <div className="h-full w-full overflow-y-auto bg-[#F6F8FA] p-6">
+            <div className="h-full w-full overflow-y-auto bg-[var(--mevo-canvas)] p-6">
               <EaBuilderPanel spec={currentProject.spec} onSpecChange={handleSpecChange} />
             </div>
           )}
 
           {activeTab === 'indicator' && (
-            <div className="h-full w-full overflow-y-auto bg-[#F6F8FA] p-6">
+            <div className="h-full w-full overflow-y-auto bg-[var(--mevo-canvas)] p-6">
               <IndicatorBuilderPanel
                 spec={currentProject.spec}
                 onSpecChange={handleSpecChange}
@@ -855,7 +855,7 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
           )}
 
           {activeTab === 'ai' && (
-            <div className="h-full w-full overflow-y-auto bg-[#F6F8FA] p-6">
+            <div className="h-full w-full overflow-y-auto bg-[var(--mevo-canvas)] p-6">
               <AiStudioPanel
                 proposals={currentProject.aiProposals}
                 loading={aiLoading}
@@ -872,16 +872,16 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
 
         {/* Validation and Export Drawer */}
         {drawerOpen && (
-          <aside className="absolute right-0 top-0 z-30 flex h-full w-[min(430px,calc(100vw-1rem))] shrink-0 flex-col border-l border-[#DDE3EA] bg-white shadow-xl lg:relative lg:z-20">
-            <div className="flex items-center justify-between border-b border-[#DDE3EA] bg-white px-4 py-3">
+          <aside className="absolute right-0 top-0 z-30 flex h-full w-[min(430px,calc(100vw-1rem))] shrink-0 flex-col border-l border-[var(--mevo-border)] bg-white shadow-xl lg:relative lg:z-20">
+            <div className="flex items-center justify-between border-b border-[var(--mevo-border)] bg-white px-4 py-3">
               <div className="min-w-0">
-                <div className="font-display text-sm font-semibold text-[#1B2634]">Build &amp; Export</div>
-                <div className="mt-0.5 text-[10px] text-[#8793A1]">Validation · Versions · Quant Lab</div>
+                <div className="font-display text-sm font-semibold text-[var(--mevo-text)]">Build &amp; Export</div>
+                <div className="mt-0.5 text-[10px] text-[var(--mevo-text-subtle)]">Validation · Versions · Quant Lab</div>
               </div>
               <button
                 type="button"
                 onClick={() => setDrawerOpen(false)}
-                className="inline-flex items-center gap-1.5 rounded-md border border-[#DDE3EA] bg-white px-2.5 py-1.5 text-[11px] font-medium text-[#697789] transition-colors hover:border-[#7357C8] hover:text-[#1B2634]"
+                className="inline-flex items-center gap-1.5 rounded-md border border-[var(--mevo-border)] bg-white px-2.5 py-1.5 text-[11px] font-medium text-[var(--mevo-text-muted)] transition-colors hover:border-[var(--mevo-primary)] hover:text-[var(--mevo-text)]"
               >
                 ✕ Close
               </button>
@@ -906,35 +906,35 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
       {/* New Project Modal */}
       {showNewProjectModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#172230]/45 p-4 backdrop-blur-[2px]">
-          <div className="w-full max-w-md rounded-xl border border-[#DDE3EA] bg-white p-6 text-[#1B2634] shadow-2xl">
+          <div className="w-full max-w-md rounded-xl border border-[var(--mevo-border)] bg-white p-6 text-[var(--mevo-text)] shadow-2xl">
             <h3 className="font-display text-lg font-bold">Create New Strategy Lab Project</h3>
-            <p className="mt-1 text-xs text-[#697789]">
+            <p className="mt-1 text-xs text-[var(--mevo-text-muted)]">
               Select project architecture. MQL5 files and visual nodes will be configured automatically.
             </p>
 
             <form onSubmit={handleCreateProject} className="mt-5 space-y-4">
               <div>
-                <label className="mb-1 block text-xs font-semibold text-[#344253]">Project Name</label>
+                <label className="mb-1 block text-xs font-semibold text-[var(--mevo-text-secondary)]">Project Name</label>
                 <input
                   type="text"
                   required
                   value={newProjectName}
                   onChange={(e) => setNewProjectName(e.target.value)}
                   placeholder="e.g. Gold Scalper Pro"
-                  className="w-full rounded-md border border-[#DDE3EA] bg-white px-3 py-2 text-xs text-[#1B2634] focus:border-[#7357C8] focus:outline-none"
+                  className="w-full rounded-md border border-[var(--mevo-border)] bg-white px-3 py-2 text-xs text-[var(--mevo-text)] focus:border-[var(--mevo-primary)] focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-semibold text-[#344253]">Project Type</label>
+                <label className="mb-1 block text-xs font-semibold text-[var(--mevo-text-secondary)]">Project Type</label>
                 <div className="grid grid-cols-3 gap-2">
                   <button
                     type="button"
                     onClick={() => setNewProjectType('expert-advisor')}
                     className={`p-2.5 rounded-lg border text-xs text-center transition-colors ${
                       newProjectType === 'expert-advisor'
-                        ? 'bg-[#F1EDFA] border-[#7357C8] text-[#5F46AC] font-semibold'
-                        : 'bg-white border-[#DDE3EA] text-[#697789] hover:text-[#1B2634]'
+                        ? 'bg-[var(--mevo-primary-soft)] border-[var(--mevo-primary)] text-[var(--mevo-primary-hover)] font-semibold'
+                        : 'bg-white border-[var(--mevo-border)] text-[var(--mevo-text-muted)] hover:text-[var(--mevo-text)]'
                     }`}
                   >
                     Expert Advisor
@@ -944,8 +944,8 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
                     onClick={() => setNewProjectType('strategy')}
                     className={`p-2.5 rounded-lg border text-xs text-center transition-colors ${
                       newProjectType === 'strategy'
-                        ? 'bg-[#F1EDFA] border-[#7357C8] text-[#5F46AC] font-semibold'
-                        : 'bg-white border-[#DDE3EA] text-[#697789] hover:text-[#1B2634]'
+                        ? 'bg-[var(--mevo-primary-soft)] border-[var(--mevo-primary)] text-[var(--mevo-primary-hover)] font-semibold'
+                        : 'bg-white border-[var(--mevo-border)] text-[var(--mevo-text-muted)] hover:text-[var(--mevo-text)]'
                     }`}
                   >
                     Strategy Spec
@@ -955,8 +955,8 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
                     onClick={() => setNewProjectType('indicator')}
                     className={`p-2.5 rounded-lg border text-xs text-center transition-colors ${
                       newProjectType === 'indicator'
-                        ? 'bg-[#F1EDFA] border-[#7357C8] text-[#5F46AC] font-semibold'
-                        : 'bg-white border-[#DDE3EA] text-[#697789] hover:text-[#1B2634]'
+                        ? 'bg-[var(--mevo-primary-soft)] border-[var(--mevo-primary)] text-[var(--mevo-primary-hover)] font-semibold'
+                        : 'bg-white border-[var(--mevo-border)] text-[var(--mevo-text-muted)] hover:text-[var(--mevo-text)]'
                     }`}
                   >
                     Indicator
@@ -965,13 +965,13 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-semibold text-[#344253]">Description (Optional)</label>
+                <label className="mb-1 block text-xs font-semibold text-[var(--mevo-text-secondary)]">Description (Optional)</label>
                 <textarea
                   value={newProjectDesc}
                   onChange={(e) => setNewProjectDesc(e.target.value)}
                   placeholder="Trading logic, target symbols, and risk parameters..."
                   rows={3}
-                  className="w-full rounded-md border border-[#DDE3EA] bg-white px-3 py-2 text-xs text-[#1B2634] focus:border-[#7357C8] focus:outline-none"
+                  className="w-full rounded-md border border-[var(--mevo-border)] bg-white px-3 py-2 text-xs text-[var(--mevo-text)] focus:border-[var(--mevo-primary)] focus:outline-none"
                 />
               </div>
 
@@ -979,14 +979,14 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
                 <button
                   type="button"
                   onClick={() => setShowNewProjectModal(false)}
-                  className="rounded-md border border-[#DDE3EA] bg-white px-4 py-2 text-xs text-[#697789] hover:text-[#1B2634]"
+                  className="rounded-md border border-[var(--mevo-border)] bg-white px-4 py-2 text-xs text-[var(--mevo-text-muted)] hover:text-[var(--mevo-text)]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={!newProjectName.trim() || saving}
-                  className="rounded-md bg-[#7357C8] px-4 py-2 text-xs font-semibold text-white hover:bg-[#5F46AC] disabled:opacity-50"
+                  className="rounded-md bg-[var(--mevo-primary)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--mevo-primary-hover)] disabled:opacity-50"
                 >
                   Create Project
                 </button>

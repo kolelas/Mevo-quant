@@ -167,7 +167,7 @@ export function MetaEditorCompilerPanel({ project }: { project: StrategyLabProje
             type="button"
             disabled={!compileReady || !sourceFile || isCompiling}
             onClick={() => void compile()}
-            className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#7357C8]/40 bg-[#7357C8] px-3 py-2.5 text-xs font-semibold text-[#1B2634] hover:bg-[#5F46AC] disabled:cursor-not-allowed disabled:opacity-40"
+            className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#7357C8]/40 bg-[#7357C8] px-3 py-2.5 text-xs font-semibold text-white hover:bg-[#5F46AC] disabled:cursor-not-allowed disabled:opacity-40"
           >
             <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
             {isCompiling ? 'Compiling…' : 'Compile MQL5'}

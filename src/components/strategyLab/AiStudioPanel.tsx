@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Bot, Check, Send, Sparkles, X } from 'lucide-react';
 import { AiProposal } from '../../strategyLab/types';
 
@@ -9,6 +9,8 @@ interface AiStudioPanelProps {
   onSubmitPrompt: (mode: 'build-with-ai' | 'build-together', prompt: string) => Promise<void>;
   onAcceptProposal: (proposalId: string) => Promise<void>;
   onRejectProposal: (proposalId: string) => Promise<void>;
+  initialPrompt?: string;
+  initialPromptKey?: string;
 }
 
 export function AiStudioPanel({
@@ -18,9 +20,18 @@ export function AiStudioPanel({
   onSubmitPrompt,
   onAcceptProposal,
   onRejectProposal,
+  initialPrompt,
+  initialPromptKey,
 }: AiStudioPanelProps) {
   const [mode, setMode] = useState<'build-with-ai' | 'build-together' | 'manual'>('build-together');
   const [prompt, setPrompt] = useState('');
+
+  useEffect(() => {
+    if (initialPromptKey && initialPrompt) {
+      setMode('build-with-ai');
+      setPrompt(initialPrompt);
+    }
+  }, [initialPrompt, initialPromptKey]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

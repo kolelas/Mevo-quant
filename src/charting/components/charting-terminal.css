@@ -122,3 +122,16 @@
 .mevo-chart-indicator-settings-grid input{width:100%;min-height:31px;padding:0 8px;border:1px solid rgba(132,153,190,.22);border-radius:5px;background:rgba(13,22,42,.8);color:#e7efff;font:inherit;font-size:11px;font-variant-numeric:tabular-nums;outline:none}
 .mevo-chart-indicator-settings-grid input:focus{border-color:rgba(181,140,255,.72);box-shadow:0 0 0 2px rgba(181,140,255,.12)}
 @media(max-width:680px){.mevo-chart-indicator-settings-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.mevo-chart-watchlist-controls,.mevo-chart-watchlist-add,.mevo-chart-watchlist-create{display:flex;gap:8px;margin:0 0 9px;flex-wrap:wrap}
+.mevo-chart-watchlist-controls select,.mevo-chart-watchlist-add select{flex:1;min-width:160px;height:32px;padding:0 9px;border:1px solid rgba(132,148,179,.22);border-radius:5px;background:#080f20;color:#dce8fc;font-size:9px}
+.mevo-chart-watchlist-create input{flex:1;min-width:160px;height:32px;padding:0 9px;border:1px solid rgba(132,148,179,.22);border-radius:5px;background:#050916;color:#e8efff;font-size:10px}
+.mevo-chart-watchlist-create button,.mevo-chart-watchlist-add button{min-height:32px;padding:0 11px;border:1px solid rgba(54,185,255,.3);border-radius:5px;background:rgba(54,185,255,.09);color:#c4eaff;font-size:9px;cursor:pointer}
+.mevo-chart-watchlist-create button:disabled,.mevo-chart-watchlist-add button:disabled{opacity:.4;cursor:not-allowed}
+.mevo-chart-watchlist-items{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.mevo-chart-watchlist-items>div{display:flex;align-items:center;gap:5px;min-width:0;padding:5px;border:1px solid rgba(132,148,179,.15);border-radius:6px;background:rgba(5,9,22,.4)}
+.mevo-chart-watchlist-symbol{display:flex;flex:1;flex-direction:column;gap:3px;min-width:0;padding:4px;border:0;background:transparent;color:#e5edfc;text-align:left;cursor:pointer}
+.mevo-chart-watchlist-symbol strong{font-size:10px}
+.mevo-chart-watchlist-symbol span{overflow:hidden;color:#8294b3;font-size:8px;text-overflow:ellipsis;white-space:nowrap}
+.mevo-chart-watchlist-remove{display:grid;place-items:center;width:27px;height:27px;flex:0 0 27px;border:1px solid rgba(229,107,145,.2);border-radius:5px;background:rgba(229,107,145,.06);color:#d99aaf;cursor:pointer}
+@media(max-width:520px){.mevo-chart-watchlist-items{grid-template-columns:minmax(0,1fr)}}

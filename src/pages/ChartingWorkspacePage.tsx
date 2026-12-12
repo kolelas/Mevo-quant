@@ -105,7 +105,7 @@ export function ChartingWorkspacePage() {
             <div className="mevo-charting-bottom-grid">
               <section className="mevo-charting-card mevo-charting-mini-card">
                 <div className="mevo-charting-card-title">Chart engine</div>
-                <p>Vela open-source core selected for the prototype evaluation. Integration and compatibility checks are next.</p>
+                <p>Vela open-source renderer connected to the MEVO simulated data gateway. Candles are generated locally for educational interface testing.</p>
               </section>
               <section className="mevo-charting-card mevo-charting-mini-card">
                 <div className="mevo-charting-card-title">Visual identity</div>

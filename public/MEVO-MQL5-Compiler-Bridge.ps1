@@ -262,7 +262,7 @@ function Invoke-Mql5Compile {
   $sourcePath = Join-Path $jobDirectory ($baseName + ".mq5")
   $logPath = Join-Path $jobDirectory ($baseName + ".log")
   $compiledPath = Join-Path $jobDirectory ($baseName + ".ex5")
-  [System.IO.File]::WriteAllText($sourcePath, $source, (New-Object System.Text.UTF8Encoding($false)))
+  [System.IO.File]::WriteAllText($sourcePath, $source, ([System.Text.UTF8Encoding]::new($false)))
 
   $startInfo = New-Object System.Diagnostics.ProcessStartInfo
   $startInfo.FileName = $script:MetaEditorPath

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   Activity,
+  ArrowLeft,
   Bot,
   CheckCircle2,
   Code2,
@@ -688,8 +689,20 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
 
       {/* Top Workspace Header Bar */}
       <header className="h-16 px-4 border-b border-[#2D1F4B] bg-[#0E091B] flex items-center justify-between gap-4 shrink-0">
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2">
+        <div className="flex min-w-0 items-center gap-3">
+          <button
+            type="button"
+            onClick={() => navigate('/')}
+            aria-label="Back to the main MEVO website"
+            title="Back to the main MEVO website"
+            className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-[#49356B] bg-[#1A1428] px-3 py-2 text-xs font-semibold text-white/85 transition-colors hover:border-[#8755E8] hover:bg-[#241A38] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#AD78FF]"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            <span className="hidden sm:inline">Back to Website</span>
+            <span className="sm:hidden">Website</span>
+          </button>
+          <div className="h-8 w-px shrink-0 bg-[#2D1F4B]" aria-hidden="true" />
+          <div className="flex min-w-0 items-center gap-2">
             <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-[#8755E8] to-[#55D8F2] flex items-center justify-center text-white font-bold text-sm shadow-md">
               SL
             </div>

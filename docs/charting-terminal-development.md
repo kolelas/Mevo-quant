@@ -80,3 +80,11 @@ Before calling this production-ready:
 - Existing chart drawings can be selected from the Drawing Manager and by clicking their visible chart geometry. Selected price levels, trendlines, rays, rectangles and Fibonacci groups receive a distinct highlight; selecting an object in the manager keeps it identifiable on the chart.
 - Undo and redo now update the drawing history state separately from the parent drawing update, avoiding parent-state updates from inside a React state updater.
 - Editing existing drawing anchor values, direct pointer dragging/resizing, duplicate, and keyboard deletion are not yet implemented. Locked drawings remain protected from manager deletion and clear-all operations.
+
+
+## Per-drawing colours and names
+
+- Each newly created drawing receives a distinct colour from a rotating palette and a default editable name.
+- Selecting a drawing on the chart opens the Drawing Manager and selects that object. Its name and line colour can be changed in the manager; locked drawings cannot be edited.
+- Colour and name are stored on the drawing object and persist with saved chart workspaces.
+- Existing drawings without a saved colour retain the default violet appearance until changed.

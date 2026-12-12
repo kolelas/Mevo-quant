@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { PRODUCT_FAMILIES, PRODUCTS } from '../data/products';
 import { PRICING_TIERS } from '../data/pricing';
+import { MEVO_BUILD_MODE } from '../config/buildMode';
 import { RESOURCES } from '../data/resources';
 import { ProductCard } from '../components/products/ProductCard';
 import { HeroArtwork } from '../components/home/HeroArtwork';
@@ -121,10 +122,10 @@ export function HomePage() {
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
                 </Link>
                 <Link
-                  to="/register"
+                  to="/admin"
                   className="inline-flex items-center gap-2 px-6 py-3 text-sm font-medium text-white bg-[#100D18] hover:bg-[#241638] border border-[#352252] rounded-full shadow-md transition-colors whitespace-nowrap shrink-0"
                 >
-                  <span>Get Started</span>
+                  <span>Open Admin Workspace</span>
                 </Link>
               </div>
             </div>
@@ -491,6 +492,8 @@ export function HomePage() {
         </div>
       </section>
 
+      {!MEVO_BUILD_MODE && (
+      <>
       {/* Section 6 — Concise Pricing Overview */}
       <section className="bg-[#F5F3F8]/60 py-16 border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -565,6 +568,8 @@ export function HomePage() {
           </div>
         </div>
       </section>
+      </>
+      )}
 
       {/* Section 7 — Resources Preview & Ecosystem Gateway */}
       <section className="bg-white py-16">

@@ -472,7 +472,7 @@ function VisualBuilderCanvasInner({
               <Sparkles className="w-3.5 h-3.5 text-[#AD78FF]" aria-hidden="true" />
               AI Prompts &amp; Templates
             </span>
-            <ChevronDown className={\`w-3.5 h-3.5 text-white/55 transition-transform \${templatesExpanded ? '' : '-rotate-90'}\`} aria-hidden="true" />
+            <ChevronDown className={`w-3.5 h-3.5 text-white/55 transition-transform ${templatesExpanded ? '' : '-rotate-90'}`} aria-hidden="true" />
           </button>
           {templatesExpanded && (
             <div className="max-h-[190px] overflow-y-auto px-2.5 py-2 space-y-0.5">
@@ -507,7 +507,7 @@ function VisualBuilderCanvasInner({
             </span>
             <span className="flex items-center gap-2">
               <span className="text-[10px] font-mono text-[#55D8F2]">{filteredComponents.length}</span>
-              <ChevronDown className={\`w-3.5 h-3.5 text-white/55 transition-transform \${buildingBlocksExpanded ? '' : '-rotate-90'}\`} aria-hidden="true" />
+              <ChevronDown className={`w-3.5 h-3.5 text-white/55 transition-transform ${buildingBlocksExpanded ? '' : '-rotate-90'}`} aria-hidden="true" />
             </span>
           </button>
 
@@ -546,7 +546,7 @@ function VisualBuilderCanvasInner({
                         }
                         className="w-full flex items-center gap-2 px-2.5 py-2 text-left hover:bg-[#1B2A40] transition-colors"
                       >
-                        <ChevronDown className={\`w-3 h-3 text-white/45 transition-transform \${isOpen ? '' : '-rotate-90'}\`} aria-hidden="true" />
+                        <ChevronDown className={`w-3 h-3 text-white/45 transition-transform ${isOpen ? '' : '-rotate-90'}`} aria-hidden="true" />
                         <GroupIcon className="w-3.5 h-3.5 text-[#A8C1D7]" aria-hidden="true" />
                         <span className="flex-1 text-[11px] font-semibold text-white/85">{group.title}</span>
                         <span className="text-[9px] font-mono text-white/35">{items.length}</span>
@@ -575,7 +575,7 @@ function VisualBuilderCanvasInner({
                                 </div>
                                 <button
                                   type="button"
-                                  aria-label={\`Add \${item.name} to canvas\`}
+                                  aria-label={`Add ${item.name} to canvas`}
                                   onClick={() => addComponentNode(item.type)}
                                   className="shrink-0 inline-flex items-center justify-center w-6 h-6 rounded bg-[#8755E8]/25 hover:bg-[#8755E8] text-white transition-colors"
                                 >

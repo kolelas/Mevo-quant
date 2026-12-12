@@ -1,4 +1,4 @@
-import type { DataProvider, OHLCV, ProviderInfo, SymbolDescriptor } from '@luxalgo/vela';
+import type { BarRange, DataProvider, OHLCV, ProviderInfo, SymbolDescriptor } from '@luxalgo/vela';
 
 type AssetClass = 'stocks' | 'forex' | 'crypto' | 'commodities';
 
@@ -52,7 +52,7 @@ export class MevoSimulatedProvider implements DataProvider {
     return {
       name: 'mevo',
       displayName: 'MEVO Simulated Data',
-      supportedTimeframes: Object.keys(TIMEFRAME_TO_API),
+      supportedTimeframes: ['1', '5', '15', '60', '240', 'D', 'W'],
       capabilities: {
         enumerate: true,
         stream: false,
@@ -71,7 +71,7 @@ export class MevoSimulatedProvider implements DataProvider {
     );
   }
 
-  async getBars(ticker: string, timeframe: string, range: { from?: number; to?: number; limit?: number }): Promise<OHLCV[]> {
+  async getBars(ticker: string, timeframe: string, range: BarRange): Promise<OHLCV[]> {
     const symbol = ticker.trim().toUpperCase();
     const assetClass = SYMBOL_CLASS.get(symbol);
     const apiTimeframe = TIMEFRAME_TO_API[timeframe];

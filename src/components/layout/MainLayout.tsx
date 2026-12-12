@@ -14,6 +14,19 @@ export function MainLayout({ children }: MainLayoutProps) {
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, [pathname]);
 
+  const isStrategyLabApplication =
+    pathname === '/strategy-lab' ||
+    pathname.startsWith('/strategy-lab/') ||
+    pathname === '/integration/strategy-lab';
+
+  if (isStrategyLabApplication) {
+    return (
+      <div className="min-h-screen w-full bg-[#07040F] text-slate-100">
+        <main className="min-h-screen w-full">{children}</main>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen flex flex-col bg-white text-[#100D18]">
       <Navbar />

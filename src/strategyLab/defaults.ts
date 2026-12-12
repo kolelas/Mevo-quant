@@ -174,6 +174,7 @@ export function buildDefaultExampleStrategySpec(id = 'proj-ema-rsi-example', nam
       positionManagement: {
         stopLossMode: 'FIXED_PIPS',
         stopLossValue: 35,
+        swingLookbackBars: 5,
         takeProfitMode: 'FIXED_PIPS',
         takeProfitValue: 70,
         trailingStopEnabled: false,

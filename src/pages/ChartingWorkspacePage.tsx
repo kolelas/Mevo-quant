@@ -70,9 +70,9 @@ export function ChartingWorkspacePage() {
                 <div className="mevo-charting-card-head">
                   <div>
                     <div className="mevo-charting-card-title" id="chart-engine-heading">Chart workspace</div>
-                    <div className="mevo-charting-card-kicker">Interactive chart engine · simulated data</div>
+                    <div className="mevo-charting-card-kicker">Vela multi-chart workspace · simulated data</div>
                   </div>
-                  <span className="mevo-charting-eyebrow">Vela renderer connected</span>
+                  <span className="mevo-charting-eyebrow">Vela workspace connected</span>
                 </div>
                 <ChartingTerminal />
               </section>

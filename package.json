@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test": "tsx --test src/strategyLab/strategyLab.test.ts server/strategyLabServer.test.ts server/centralAuthStore.test.ts src/utils/catalog.test.ts server/chartingDataGateway.test.ts server/chartingSimulatedProvider.test.ts"
+    "test": "tsx --test src/strategyLab/strategyLab.test.ts server/strategyLabServer.test.ts server/centralAuthStore.test.ts src/utils/catalog.test.ts server/chartingDataGateway.test.ts server/chartingSimulatedProvider.test.ts server/chartingRoutes.test.ts"
   },
   "dependencies": {
     "@google/genai": "^3.9.0",

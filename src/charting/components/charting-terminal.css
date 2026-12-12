@@ -293,3 +293,16 @@
 .mevo-chart-instance-row>label input[type=number]{width:76px;min-height:28px;font-variant-numeric:tabular-nums}
 .mevo-chart-instance-row>label input[type=color]{width:30px;height:28px}
 @media(max-width:600px){.mevo-chart-instance-row>label:not(.mevo-chart-instance-visible){flex:1 1 82px}.mevo-chart-instance-row>label input[type=number]{width:100%}}
+
+/* Indicator appearance controls */
+.mevo-chart-indicator-style-list{display:grid;gap:9px}
+.mevo-chart-indicator-style-card,.mevo-chart-instance-style{padding:10px;border:1px solid rgba(132,148,179,.13);border-radius:8px;background:rgba(255,255,255,.018)}
+.mevo-chart-indicator-style-card>strong,.mevo-chart-instance-style>strong{display:block;margin-bottom:9px;color:#d5e2f6;font-size:9px;letter-spacing:.035em}
+.mevo-chart-style-controls{display:grid;grid-template-columns:repeat(5,minmax(90px,1fr));gap:9px}
+.mevo-chart-style-controls>label{display:grid;align-content:start;gap:6px;min-width:0;color:#91a3c1;font-size:9px}
+.mevo-chart-style-controls input[type=color]{width:34px;height:28px;padding:2px;border:1px solid rgba(132,153,190,.24);border-radius:5px;background:#101a2b;cursor:pointer}
+.mevo-chart-style-controls input[type=range]{width:100%;min-width:0;accent-color:#8b79e8}
+.mevo-chart-style-controls select{width:100%;min-height:29px;padding:0 7px;border:1px solid rgba(132,153,190,.22);border-radius:5px;background:#101a2b;color:#dce7f6;font-size:10px}
+.mevo-chart-instance-style{flex:1 1 100%;margin-top:2px}
+.mevo-chart-instance-style .mevo-chart-style-controls{grid-template-columns:repeat(5,minmax(75px,1fr))}
+@media(max-width:760px){.mevo-chart-style-controls{grid-template-columns:repeat(2,minmax(100px,1fr))}.mevo-chart-instance-style .mevo-chart-style-controls{grid-template-columns:repeat(2,minmax(100px,1fr))}}

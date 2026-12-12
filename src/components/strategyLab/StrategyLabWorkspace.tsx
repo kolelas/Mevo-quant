@@ -10,7 +10,6 @@ import {
   Download,
   FolderGit2,
   GitBranch,
-  Home,
   Layers,
   LayoutGrid,
   Maximize2,
@@ -734,8 +733,8 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
       <div className="flex min-h-0 flex-1 overflow-hidden">
         {/* Application navigation rail */}
         <nav aria-label="Strategy Lab navigation" className="flex w-[60px] shrink-0 flex-col items-center gap-3 bg-[#172230] py-4">
-          <button type="button" onClick={() => navigate('/')} title="Back to MEVO website" aria-label="Back to MEVO website" className="mb-2 flex h-10 w-10 items-center justify-center rounded-lg text-[#BAC4CF] transition-colors hover:bg-[#253344] hover:text-white">
-            <Home className="h-4 w-4" aria-hidden="true" />
+          <button type="button" onClick={() => navigate('/strategy-lab')} title="Strategy Lab projects" aria-label="Strategy Lab projects" className="mb-2 flex h-10 w-10 items-center justify-center rounded-lg text-[#BAC4CF] transition-colors hover:bg-[#253344] hover:text-white">
+            <FolderGit2 className="h-4 w-4" aria-hidden="true" />
           </button>
           <div className="mb-1 h-px w-8 bg-white/10" />
           {([

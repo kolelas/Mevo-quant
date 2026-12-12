@@ -320,26 +320,29 @@ function ChartPanel({ symbol, timeframe, studies, indicatorSettings, indicatorPa
 
             {bars.slice(plot?.start ?? 0,plot?.end ?? 0).map((bar,offset) => { const i=plot.start+offset; const x = plot.x(i); const bodyTop = plot.y(Math.max(bar.open, bar.close)); const bodyBottom = plot.y(Math.min(bar.open, bar.close)); const bullish = bar.close >= bar.open; const candleWidth = Math.max(1.4, plot.xStep * 0.62); return chartStyle === 'line' ? null : <g key={bar.time}><line x1={x} x2={x} y1={plot.y(bar.high)} y2={plot.y(bar.low)} className={bullish ? 'mevo-chart-wick up' : 'mevo-chart-wick down'} /><rect x={x - candleWidth / 2} y={bodyTop} width={candleWidth} height={Math.max(1.2, bodyBottom - bodyTop)} rx=".7" className={bullish ? 'mevo-chart-candle up' : 'mevo-chart-candle down'} /></g>; })}
             {chartStyle === 'line' && <polyline points={bars.slice(plot?.start ?? 0,plot?.end ?? 0).map((bar,offset) => plot.x(plot.start+offset) + ',' + plot.y(bar.close)).join(' ')} className="mevo-chart-close-line" />}
-            {studies.includes('ema') && <polyline points={plot.points(metrics.ema)} className="mevo-chart-study ema" />}
-            {studies.includes('sma') && <polyline points={plot.points(metrics.sma)} className="mevo-chart-study sma" />}
-            {studies.includes('vwap') && <polyline points={plot.points(metrics.vwap)} className="mevo-chart-study vwap" />}
+            {studies.includes('ema') && (() => { const style = { ...DEFAULT_INDICATOR_STYLE, color: '#46c6ff', ...(indicatorStyles.ema ?? {}) }; return <polyline points={plot.points(metrics.ema)} className="mevo-chart-study ema" style={{ stroke: style.color, strokeWidth: style.lineWidth, strokeDasharray: style.lineStyle === 'dashed' ? '7 4' : style.lineStyle === 'dotted' ? '2 4' : 'none', opacity: style.opacity }} />; })()}
+            {studies.includes('sma') && (() => { const style = { ...DEFAULT_INDICATOR_STYLE, color: '#f3bd72', ...(indicatorStyles.sma ?? {}) }; return <polyline points={plot.points(metrics.sma)} className="mevo-chart-study sma" style={{ stroke: style.color, strokeWidth: style.lineWidth, strokeDasharray: style.lineStyle === 'dashed' ? '7 4' : style.lineStyle === 'dotted' ? '2 4' : 'none', opacity: style.opacity }} />; })()}
+            {studies.includes('vwap') && (() => { const style = { ...DEFAULT_INDICATOR_STYLE, color: '#42d9b0', ...(indicatorStyles.vwap ?? {}) }; return <polyline points={plot.points(metrics.vwap)} className="mevo-chart-study vwap" style={{ stroke: style.color, strokeWidth: style.lineWidth, strokeDasharray: style.lineStyle === 'dashed' ? '7 4' : style.lineStyle === 'dotted' ? '2 4' : 'none', opacity: style.opacity }} />; })()}
             {studies.filter((id) => { const def = INDICATOR_CATALOG.find((item) => item.id === id); return def?.overlay && def.status === 'available' && id !== 'ema' && id !== 'sma'; }).map((id) => {
               const output = metrics.indicatorOutputs[id] ?? {};
               const series = getIndicatorSeries(output);
-              const color = STUDIES.find((item) => item.id === id)?.color ?? '#c49aff';
+              const style = { ...DEFAULT_INDICATOR_STYLE, color: STUDIES.find((item) => item.id === id)?.color ?? '#c49aff', ...(indicatorStyles[id] ?? {}) };
+              const dash = style.lineStyle === 'dashed' ? '7 4' : style.lineStyle === 'dotted' ? '2 4' : 'none';
               const bandPaths = output.upper && output.lower ? buildIndicatorBandPaths(output.upper, output.lower, plot.start, plot.end, plot.x, plot.y) : [];
               return <g key={'overlay-' + id} className="mevo-chart-indicator-overlay">
-                {bandPaths.map((path, pathIndex) => <path key={'band-' + pathIndex} d={path} fill={color} fillOpacity=".12" stroke="none" className="mevo-chart-indicator-band" />)}
-                {series.map(([seriesKey, values], seriesIndex) => <polyline key={seriesKey} points={plot.points(values)} className={'mevo-chart-study mevo-chart-dynamic-study series-' + seriesIndex} style={{ stroke: color, strokeDasharray: seriesKey === 'upper' || seriesKey === 'lower' ? '4 3' : 'none', strokeWidth: seriesKey === 'middle' ? 1.35 : 1.65 }} />)}
+                {bandPaths.map((path, pathIndex) => <path key={'band-' + pathIndex} d={path} fill={style.color} fillOpacity={style.fillOpacity} stroke="none" className="mevo-chart-indicator-band" />)}
+                {series.map(([seriesKey, values], seriesIndex) => <polyline key={seriesKey} points={plot.points(values)} className={'mevo-chart-study mevo-chart-dynamic-study series-' + seriesIndex} style={{ stroke: style.seriesColors?.[seriesKey] ?? style.color, strokeDasharray: style.lineStyle === 'solid' && (seriesKey === 'upper' || seriesKey === 'lower') ? '4 3' : dash, strokeWidth: style.lineWidth, opacity: style.opacity }} />)}
               </g>;
             })}
             {indicatorInstances.filter((instance) => instance.visible && INDICATOR_CATALOG.find((item) => item.id === instance.indicatorId)?.overlay).map((instance) => {
               const output = metrics.instanceOutputs[instance.id] ?? {};
               const series = getIndicatorSeries(output);
+              const style = { ...DEFAULT_INDICATOR_STYLE, color: instance.color, ...(instance.style ?? {}) };
+              const dash = style.lineStyle === 'dashed' ? '7 4' : style.lineStyle === 'dotted' ? '2 4' : 'none';
               const bandPaths = output.upper && output.lower ? buildIndicatorBandPaths(output.upper, output.lower, plot.start, plot.end, plot.x, plot.y) : [];
               return <g key={instance.id} className="mevo-chart-indicator-overlay">
-                {bandPaths.map((path, pathIndex) => <path key={'instance-band-' + pathIndex} d={path} fill={instance.color} fillOpacity=".10" stroke="none" className="mevo-chart-indicator-band" />)}
-                {series.map(([seriesKey, values], seriesIndex) => <polyline key={seriesKey} points={plot.points(values)} className={'mevo-chart-study mevo-chart-dynamic-study series-' + seriesIndex} style={{ stroke: instance.color, strokeDasharray: seriesKey === 'upper' || seriesKey === 'lower' ? '4 3' : 'none', strokeWidth: seriesKey === 'middle' ? 1.35 : 1.65 }} />)}
+                {bandPaths.map((path, pathIndex) => <path key={'instance-band-' + pathIndex} d={path} fill={style.color} fillOpacity={style.fillOpacity} stroke="none" className="mevo-chart-indicator-band" />)}
+                {series.map(([seriesKey, values], seriesIndex) => <polyline key={seriesKey} points={plot.points(values)} className={'mevo-chart-study mevo-chart-dynamic-study series-' + seriesIndex} style={{ stroke: style.seriesColors?.[seriesKey] ?? style.color, strokeDasharray: style.lineStyle === 'solid' && (seriesKey === 'upper' || seriesKey === 'lower') ? '4 3' : dash, strokeWidth: style.lineWidth, opacity: style.opacity }} />)}
               </g>;
             })}
             {studies.includes('volume') && bars.slice(plot?.start ?? 0,plot?.end ?? 0).map((bar,offset) => { const i=plot.start+offset; const maxVolume = Math.max(...bars.map((b) => b.volume ?? 0)) || 1; const h = (bar.volume ?? 0) / maxVolume * 36; return <rect key={'v' + bar.time} x={plot.x(i) - plot.xStep * .3} y={plot.height - 42 - h} width={plot.xStep * .6} height={h} className={bar.close >= bar.open ? 'mevo-chart-volume up' : 'mevo-chart-volume down'} />; })}

@@ -34,7 +34,8 @@
     "react": "^19.0.1",
     "react-dom": "^19.0.1",
     "react-router-dom": "^7.18.7",
-    "vite": "^8.3.0"
+    "vite": "^8.3.0",
+    "@luxalgo/vela": "0.11.2"
   },
   "devDependencies": {
     "@types/node": "^22.14.0",

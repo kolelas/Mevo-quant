@@ -681,8 +681,8 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
     <div className="flex h-screen min-h-[620px] w-full flex-col overflow-hidden bg-[#F6F8FA] text-[#1B2634]">
       {/* Toast Notification */}
       {toastMessage && (
-        <div className="fixed bottom-5 right-5 z-50 flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-[#1C1433] border border-[#8755E8] text-white text-xs shadow-2xl animate-fade-in">
-          <Sparkles className="w-4 h-4 text-[#55D8F2]" />
+        <div className="fixed bottom-5 right-5 z-50 flex items-center gap-2.5 rounded-lg border border-[#DDE3EA] bg-white px-4 py-2.5 text-xs text-[#344253] shadow-xl animate-fade-in">
+          <Sparkles className="w-4 h-4 text-[#7357C8]" />
           <span>{toastMessage}</span>
         </div>
       )}
@@ -872,16 +872,16 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
 
         {/* Validation and Export Drawer */}
         {drawerOpen && (
-          <aside className="absolute right-0 top-0 z-30 flex h-full w-[min(430px,calc(100vw-1rem))] shrink-0 flex-col border-l border-[#2D1F4B] bg-[#0E091B] shadow-2xl lg:relative lg:z-20">
-            <div className="flex items-center justify-between border-b border-[#2D1F4B] bg-[#100B1D] px-4 py-3">
+          <aside className="absolute right-0 top-0 z-30 flex h-full w-[min(430px,calc(100vw-1rem))] shrink-0 flex-col border-l border-[#DDE3EA] bg-white shadow-xl lg:relative lg:z-20">
+            <div className="flex items-center justify-between border-b border-[#DDE3EA] bg-white px-4 py-3">
               <div className="min-w-0">
-                <div className="font-display text-sm font-semibold text-white">Build &amp; Export</div>
-                <div className="mt-0.5 text-[10px] text-white/40">Validation · Versions · Quant Lab</div>
+                <div className="font-display text-sm font-semibold text-[#1B2634]">Build &amp; Export</div>
+                <div className="mt-0.5 text-[10px] text-[#8793A1]">Validation · Versions · Quant Lab</div>
               </div>
               <button
                 type="button"
                 onClick={() => setDrawerOpen(false)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#352252] bg-[#1B1330] px-2.5 py-1.5 text-[11px] font-medium text-white/65 transition-colors hover:border-[#8755E8] hover:text-white"
+                className="inline-flex items-center gap-1.5 rounded-md border border-[#DDE3EA] bg-white px-2.5 py-1.5 text-[11px] font-medium text-[#697789] transition-colors hover:border-[#7357C8] hover:text-[#1B2634]"
               >
                 ✕ Close
               </button>
@@ -905,36 +905,36 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
 
       {/* New Project Modal */}
       {showNewProjectModal && (
-        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
-          <div className="max-w-md w-full rounded-2xl bg-[#130E22] border border-[#2D1F4B] p-6 shadow-2xl text-white">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#172230]/45 p-4 backdrop-blur-[2px]">
+          <div className="w-full max-w-md rounded-xl border border-[#DDE3EA] bg-white p-6 text-[#1B2634] shadow-2xl">
             <h3 className="font-display text-lg font-bold">Create New Strategy Lab Project</h3>
-            <p className="mt-1 text-xs text-white/60">
+            <p className="mt-1 text-xs text-[#697789]">
               Select project architecture. MQL5 files and visual nodes will be configured automatically.
             </p>
 
             <form onSubmit={handleCreateProject} className="mt-5 space-y-4">
               <div>
-                <label className="block text-xs font-medium text-white/80 mb-1">Project Name</label>
+                <label className="mb-1 block text-xs font-semibold text-[#344253]">Project Name</label>
                 <input
                   type="text"
                   required
                   value={newProjectName}
                   onChange={(e) => setNewProjectName(e.target.value)}
                   placeholder="e.g. Gold Scalper Pro"
-                  className="w-full px-3 py-2 text-xs rounded-lg bg-[#0B0814] border border-[#352252] text-white focus:outline-none focus:border-[#8755E8]"
+                  className="w-full rounded-md border border-[#DDE3EA] bg-white px-3 py-2 text-xs text-[#1B2634] focus:border-[#7357C8] focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-white/80 mb-1">Project Type</label>
+                <label className="mb-1 block text-xs font-semibold text-[#344253]">Project Type</label>
                 <div className="grid grid-cols-3 gap-2">
                   <button
                     type="button"
                     onClick={() => setNewProjectType('expert-advisor')}
                     className={`p-2.5 rounded-lg border text-xs text-center transition-colors ${
                       newProjectType === 'expert-advisor'
-                        ? 'bg-[#8755E8] border-[#AD78FF] text-white font-semibold'
-                        : 'bg-[#0B0814] border-[#352252] text-white/70 hover:text-white'
+                        ? 'bg-[#F1EDFA] border-[#7357C8] text-[#5F46AC] font-semibold'
+                        : 'bg-white border-[#DDE3EA] text-[#697789] hover:text-[#1B2634]'
                     }`}
                   >
                     Expert Advisor
@@ -944,8 +944,8 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
                     onClick={() => setNewProjectType('strategy')}
                     className={`p-2.5 rounded-lg border text-xs text-center transition-colors ${
                       newProjectType === 'strategy'
-                        ? 'bg-[#8755E8] border-[#AD78FF] text-white font-semibold'
-                        : 'bg-[#0B0814] border-[#352252] text-white/70 hover:text-white'
+                        ? 'bg-[#F1EDFA] border-[#7357C8] text-[#5F46AC] font-semibold'
+                        : 'bg-white border-[#DDE3EA] text-[#697789] hover:text-[#1B2634]'
                     }`}
                   >
                     Strategy Spec
@@ -955,8 +955,8 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
                     onClick={() => setNewProjectType('indicator')}
                     className={`p-2.5 rounded-lg border text-xs text-center transition-colors ${
                       newProjectType === 'indicator'
-                        ? 'bg-[#8755E8] border-[#AD78FF] text-white font-semibold'
-                        : 'bg-[#0B0814] border-[#352252] text-white/70 hover:text-white'
+                        ? 'bg-[#F1EDFA] border-[#7357C8] text-[#5F46AC] font-semibold'
+                        : 'bg-white border-[#DDE3EA] text-[#697789] hover:text-[#1B2634]'
                     }`}
                   >
                     Indicator
@@ -965,13 +965,13 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-white/80 mb-1">Description (Optional)</label>
+                <label className="mb-1 block text-xs font-semibold text-[#344253]">Description (Optional)</label>
                 <textarea
                   value={newProjectDesc}
                   onChange={(e) => setNewProjectDesc(e.target.value)}
                   placeholder="Trading logic, target symbols, and risk parameters..."
                   rows={3}
-                  className="w-full px-3 py-2 text-xs rounded-lg bg-[#0B0814] border border-[#352252] text-white focus:outline-none focus:border-[#8755E8]"
+                  className="w-full rounded-md border border-[#DDE3EA] bg-white px-3 py-2 text-xs text-[#1B2634] focus:border-[#7357C8] focus:outline-none"
                 />
               </div>
 
@@ -979,14 +979,14 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
                 <button
                   type="button"
                   onClick={() => setShowNewProjectModal(false)}
-                  className="px-4 py-2 text-xs rounded-lg bg-[#0B0814] border border-[#352252] text-white/70 hover:text-white"
+                  className="rounded-md border border-[#DDE3EA] bg-white px-4 py-2 text-xs text-[#697789] hover:text-[#1B2634]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={!newProjectName.trim() || saving}
-                  className="px-4 py-2 text-xs rounded-lg bg-gradient-to-r from-[#8755E8] to-[#55D8F2] text-white font-medium hover:opacity-95 disabled:opacity-50"
+                  className="rounded-md bg-[#7357C8] px-4 py-2 text-xs font-semibold text-white hover:bg-[#5F46AC] disabled:opacity-50"
                 >
                   Create Project
                 </button>

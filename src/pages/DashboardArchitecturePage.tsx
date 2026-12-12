@@ -153,16 +153,18 @@ export function DashboardArchitecturePage() {
                       Admin Entitlements Console
                     </Link>
                   )}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      void logout();
-                    }}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-[#100D18] hover:bg-[#241638] rounded-lg whitespace-nowrap"
-                  >
-                    <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>Sign Out</span>
-                  </button>
+                  {!MEVO_BUILD_MODE && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void logout();
+                      }}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-[#100D18] hover:bg-[#241638] rounded-lg whitespace-nowrap"
+                    >
+                      <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Sign Out</span>
+                    </button>
+                  )}
                 </div>
               ) : (
                 <div className="flex items-center gap-2.5">

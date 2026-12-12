@@ -16,18 +16,24 @@ import {
   addEdge,
 } from '@xyflow/react';
 import {
+  Activity,
+  BrainCircuit,
+  ChevronDown,
   Copy,
+  Database,
+  GitBranch,
   Layers,
   LayoutGrid,
   Plus,
   Redo2,
   Search,
+  ShieldCheck,
+  Sparkles,
   Trash2,
   Undo2,
 } from 'lucide-react';
 import {
   COMPONENT_CATALOG_MAP,
-  LIBRARY_CATEGORIES,
   searchComponentCatalog,
 } from '../../strategyLab/componentCatalog';
 import {
@@ -50,7 +56,61 @@ interface VisualBuilderCanvasProps {
   graph: VisualGraphState;
   issues: ValidationIssue[];
   onGraphChange: (nextGraph: VisualGraphState) => void;
+  onSelectAiTemplate?: (templateId: string, prompt: string) => void;
 }
+
+const AI_PROMPT_TEMPLATES = [
+  {
+    id: 'lstm-trend-follower',
+    name: 'LSTM Trend Follower',
+    prompt: 'Design an LSTM trend-following strategy for MetaTrader 5. Specify the market features, sequence lookback, prediction score, confidence threshold, trend confirmation, entry/exit rules and risk controls. Separate the model-training pipeline from live inference. The current Strategy Lab does not have an LSTM training or inference runtime connected: do not fake one or replace it silently with EMA logic. Use supported native blocks for any executable parts and clearly list the model adapter as a required integration.',
+  },
+  {
+    id: 'sentiment-news-catalyst',
+    name: 'Sentiment & News Catalyst',
+    prompt: 'Design a sentiment and news-catalyst trading strategy. Define the news source contract, sentiment score scale, event-impact classification, symbol mapping, stale-data handling, event blackout rules and confirmation logic. The sentiment API, news feed and LLM news parser are design-stage integrations in this project. Do not claim they are live or use fabricated sentiment values. Separate executable native rules from the integrations still required.',
+  },
+  {
+    id: 'reinforcement-learning-scalper',
+    name: 'Reinforcement Learning Scalper',
+    prompt: 'Design a reinforcement-learning scalping architecture using a PPO policy. Define observations, allowed actions, reward function, risk constraints, training/validation separation, inference latency requirements and a safe fallback when policy output is unavailable. PPO training and live inference are not connected in this Strategy Lab. Do not generate a pretend policy or claim a working RL execution engine; mark those pieces as required integrations and implement only supported native MQL5 controls.',
+  },
+  {
+    id: 'mean-reversion-machine',
+    name: 'Mean Reversion Machine',
+    prompt: 'Build a native MQL5 mean-reversion strategy using RSI and Bollinger Bands. Define range/regime filters, entry thresholds, confirmation, exits, stop-loss, take-profit, position sizing and invalidation conditions. Prefer supported native indicators and logical blocks. Do not introduce external model or data dependencies unless you identify them as optional integrations.',
+  },
+  {
+    id: 'multi-timeframe-breakout-ai',
+    name: 'Multi-Timeframe Breakout AI',
+    prompt: 'Design a multi-timeframe breakout strategy. Define the higher-timeframe directional bias, lower-timeframe breakout trigger, ATR volatility filter, spread/session gates, retest rules and protective exits. XGBoost or neural prediction may be proposed as an optional integration, but must not be treated as connected in the current project. Generate native executable rules only for features the Strategy Lab currently supports.',
+  },
+  {
+    id: 'statistical-arbitrage',
+    name: 'Statistical Arbitrage',
+    prompt: 'Design a statistical-arbitrage strategy for a configurable pair of instruments. Specify synchronised multi-symbol data, spread construction, hedge ratio estimation, stationarity/cointegration checks, z-score entry/exit thresholds, hedge sizing, execution synchronisation and exposure limits. The current visual compiler does not yet implement a full multi-symbol statistical-arbitrage engine. Do not substitute unrelated indicators or claim pair execution works; identify each missing data, modelling and execution integration separately.',
+  },
+];
+
+const PALETTE_GROUPS: Array<{
+  id: string;
+  title: string;
+  categories: LibraryCategory[];
+  icon: typeof Database;
+  defaultOpen: boolean;
+}> = [
+  { id: 'data', title: 'Input & Data', categories: ['Input & Data'], icon: Database, defaultOpen: true },
+  { id: 'ml', title: 'Machine Learning', categories: ['Machine Learning'], icon: BrainCircuit, defaultOpen: true },
+  {
+    id: 'indicators',
+    title: 'Indicators',
+    categories: ['Indicators', 'Trend Indicators', 'Momentum Indicators', 'Volatility Indicators', 'Volume Analysis'],
+    icon: Activity,
+    defaultOpen: true,
+  },
+  { id: 'risk', title: 'Execution & Risk', categories: ['Execution & Risk', 'Trading Conditions'], icon: ShieldCheck, defaultOpen: true },
+  { id: 'logic', title: 'Price Action & Logic', categories: ['Price Analysis', 'Logical Components'], icon: GitBranch, defaultOpen: false },
+];
 
 const NODE_TYPES = {
   strategyNode: StrategyNode,
@@ -60,9 +120,14 @@ function VisualBuilderCanvasInner({
   graph,
   issues,
   onGraphChange,
+  onSelectAiTemplate,
 }: VisualBuilderCanvasProps) {
   const [searchQuery, setSearchQuery] = useState('');
-  const [activeCategory, setActiveCategory] = useState<LibraryCategory | 'ALL'>('ALL');
+  const [templatesExpanded, setTemplatesExpanded] = useState(true);
+  const [buildingBlocksExpanded, setBuildingBlocksExpanded] = useState(true);
+  const [expandedPaletteGroups, setExpandedPaletteGroups] = useState<Record<string, boolean>>(
+    Object.fromEntries(PALETTE_GROUPS.map((group) => [group.id, group.defaultOpen]))
+  );
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [clipboardNodeIds, setClipboardNodeIds] = useState<string[]>([]);
   const [connectionWarning, setConnectionWarning] = useState<string | null>(null);
@@ -384,8 +449,8 @@ function VisualBuilderCanvasInner({
   }, [handleUndo, handleRedo, selectedNodeId, clipboardNodeIds, graph, commitGraph, handleDeleteNode]);
 
   const filteredComponents = useMemo(
-    () => searchComponentCatalog(searchQuery, activeCategory),
-    [searchQuery, activeCategory]
+    () => searchComponentCatalog(searchQuery),
+    [searchQuery]
   );
 
   const selectedCatalog = selectedNode
@@ -394,75 +459,143 @@ function VisualBuilderCanvasInner({
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 h-[700px]">
-      {/* Left: Searchable Component Library */}
-      <aside className="lg:col-span-3 rounded-xl bg-[#130E22] border border-[#2D1F4B] flex flex-col overflow-hidden">
-        <div className="p-3 border-b border-[#2D1F4B] space-y-2.5">
-          <div className="flex items-center justify-between">
-            <h2 className="font-display text-xs font-semibold uppercase tracking-wider text-white">
-              Component Library
-            </h2>
-            <span className="text-[10px] font-mono text-[#55D8F2]">
-              {filteredComponents.length} blocks
+      {/* Left: AI Templates and Building Blocks */}
+      <aside className="lg:col-span-3 rounded-xl bg-[#130E22] border border-[#2D1F4B] flex flex-col overflow-hidden min-h-0">
+        <section className="shrink-0 border-b border-[#2D1F4B]">
+          <button
+            type="button"
+            aria-expanded={templatesExpanded}
+            onClick={() => setTemplatesExpanded((open) => !open)}
+            className="w-full flex items-center justify-between gap-2 px-3 py-2.5 bg-[#182438] text-left"
+          >
+            <span className="flex items-center gap-2 text-xs font-semibold text-white">
+              <Sparkles className="w-3.5 h-3.5 text-[#AD78FF]" aria-hidden="true" />
+              AI Prompts &amp; Templates
             </span>
-          </div>
-
-          <div className="relative">
-            <Search className="w-3.5 h-3.5 text-white/40 absolute left-2.5 top-2.5" aria-hidden="true" />
-            <input
-              type="search"
-              aria-label="Search strategy components"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search EMA, RSI, ATR, AND..."
-              className="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg bg-[#0B0814] border border-[#352252] text-white placeholder:text-white/35 focus:border-[#8755E8] focus:outline-none"
-            />
-          </div>
-
-          <label className="block">
-            <span className="sr-only">Filter component category</span>
-            <select
-              value={activeCategory}
-              onChange={(e) => setActiveCategory(e.target.value as LibraryCategory | 'ALL')}
-              className="w-full px-2.5 py-1.5 text-xs rounded-lg bg-[#0B0814] border border-[#352252] text-white/90 focus:border-[#8755E8] focus:outline-none"
-            >
-              <option value="ALL">All 7 Categories</option>
-              {LIBRARY_CATEGORIES.map((cat) => (
-                <option key={cat} value={cat}>
-                  {cat}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-
-        <div className="flex-1 overflow-y-auto p-2.5 space-y-1.5">
-          {filteredComponents.map((item) => (
-            <div
-              key={item.type}
-              draggable
-              onDragStart={(e) => {
-                e.dataTransfer.setData('application/mevo-component', item.type);
-                e.dataTransfer.effectAllowed = 'move';
-              }}
-              className="group rounded-lg p-2.5 bg-[#1B1330]/75 hover:bg-[#241842] border border-[#2D1F4B] hover:border-[#8755E8]/60 transition-colors cursor-grab"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <div className="text-[10px] font-mono text-[#55D8F2]">{item.category}</div>
-                  <div className="text-xs font-medium text-white mt-0.5">{item.name}</div>
-                </div>
-                <button
-                  type="button"
-                  aria-label={`Add ${item.name} to canvas`}
-                  onClick={() => addComponentNode(item.type)}
-                  className="shrink-0 inline-flex items-center justify-center w-6 h-6 rounded bg-[#8755E8]/25 hover:bg-[#8755E8] text-white transition-colors"
-                >
-                  <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-                </button>
+            <ChevronDown className={\`w-3.5 h-3.5 text-white/55 transition-transform \${templatesExpanded ? '' : '-rotate-90'}\`} aria-hidden="true" />
+          </button>
+          {templatesExpanded && (
+            <div className="max-h-[190px] overflow-y-auto px-2.5 py-2 space-y-0.5">
+              <div className="px-1 pb-1 text-[10px] font-semibold uppercase tracking-wide text-white/40">
+                Pre-configured Templates
               </div>
-              <p className="text-[11px] text-white/55 mt-1 leading-snug">{item.description}</p>
+              {AI_PROMPT_TEMPLATES.map((template) => (
+                <button
+                  key={template.id}
+                  type="button"
+                  onClick={() => onSelectAiTemplate?.(template.id, template.prompt)}
+                  className="w-full rounded-md px-2 py-1.5 text-left text-[11px] leading-snug text-white/80 hover:bg-[#241842] hover:text-white transition-colors flex items-center justify-between gap-2"
+                >
+                  <span>{template.name}</span>
+                  <span className="shrink-0 text-[9px] font-mono text-[#55D8F2]">AI</span>
+                </button>
+              ))}
             </div>
-          ))}
+          )}
+        </section>
+
+        <div className="flex min-h-0 flex-1 flex-col">
+          <button
+            type="button"
+            aria-expanded={buildingBlocksExpanded}
+            onClick={() => setBuildingBlocksExpanded((open) => !open)}
+            className="w-full shrink-0 flex items-center justify-between gap-2 px-3 py-2.5 border-b border-[#2D1F4B] bg-[#142033] text-left"
+          >
+            <span className="flex items-center gap-2 text-xs font-semibold text-white">
+              <Layers className="w-3.5 h-3.5 text-[#55D8F2]" aria-hidden="true" />
+              Building Blocks &amp; Nodes
+            </span>
+            <span className="flex items-center gap-2">
+              <span className="text-[10px] font-mono text-[#55D8F2]">{filteredComponents.length}</span>
+              <ChevronDown className={\`w-3.5 h-3.5 text-white/55 transition-transform \${buildingBlocksExpanded ? '' : '-rotate-90'}\`} aria-hidden="true" />
+            </span>
+          </button>
+
+          {buildingBlocksExpanded && (
+            <>
+              <div className="shrink-0 px-2.5 py-2 border-b border-[#2D1F4B]">
+                <div className="relative">
+                  <Search className="w-3.5 h-3.5 text-white/40 absolute left-2.5 top-2.5" aria-hidden="true" />
+                  <input
+                    type="search"
+                    aria-label="Search strategy components"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Search nodes and modules..."
+                    className="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg bg-[#0B0814] border border-[#352252] text-white placeholder:text-white/35 focus:border-[#8755E8] focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="min-h-0 flex-1 overflow-y-auto p-2.5 space-y-1.5">
+                {PALETTE_GROUPS.map((group) => {
+                  const items = filteredComponents.filter((item) => group.categories.includes(item.category));
+                  if (items.length === 0) return null;
+                  const isOpen = expandedPaletteGroups[group.id] ?? group.defaultOpen;
+                  const GroupIcon = group.icon;
+                  return (
+                    <section key={group.id} className="overflow-hidden rounded-lg border border-[#26364A] bg-[#101C2D]/70">
+                      <button
+                        type="button"
+                        aria-expanded={isOpen}
+                        onClick={() =>
+                          setExpandedPaletteGroups((previous) => ({
+                            ...previous,
+                            [group.id]: !isOpen,
+                          }))
+                        }
+                        className="w-full flex items-center gap-2 px-2.5 py-2 text-left hover:bg-[#1B2A40] transition-colors"
+                      >
+                        <ChevronDown className={\`w-3 h-3 text-white/45 transition-transform \${isOpen ? '' : '-rotate-90'}\`} aria-hidden="true" />
+                        <GroupIcon className="w-3.5 h-3.5 text-[#A8C1D7]" aria-hidden="true" />
+                        <span className="flex-1 text-[11px] font-semibold text-white/85">{group.title}</span>
+                        <span className="text-[9px] font-mono text-white/35">{items.length}</span>
+                      </button>
+                      {isOpen && (
+                        <div className="px-2 pb-2 space-y-1">
+                          {items.map((item) => (
+                            <div
+                              key={item.type}
+                              draggable
+                              onDragStart={(e) => {
+                                e.dataTransfer.setData('application/mevo-component', item.type);
+                                e.dataTransfer.effectAllowed = 'move';
+                              }}
+                              className="group rounded-md px-2 py-1.5 bg-[#17253A]/80 hover:bg-[#20334C] border border-[#26364A] hover:border-[#55D8F2]/35 transition-colors cursor-grab"
+                            >
+                              <div className="flex items-center justify-between gap-2">
+                                <div className="min-w-0 flex-1">
+                                  <div className="text-[11px] font-medium leading-snug text-white/90">{item.name}</div>
+                                  {item.implementationStatus === 'requires_integration' && (
+                                    <div className="mt-0.5 text-[9px] text-amber-300/85">Integration required</div>
+                                  )}
+                                  {item.implementationStatus === 'native' && (
+                                    <div className="mt-0.5 text-[9px] text-emerald-300/80">Native MQL5 settings</div>
+                                  )}
+                                </div>
+                                <button
+                                  type="button"
+                                  aria-label={\`Add \${item.name} to canvas\`}
+                                  onClick={() => addComponentNode(item.type)}
+                                  className="shrink-0 inline-flex items-center justify-center w-6 h-6 rounded bg-[#8755E8]/25 hover:bg-[#8755E8] text-white transition-colors"
+                                >
+                                  <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                                </button>
+                              </div>
+                              <p className="text-[10px] text-white/45 mt-1 leading-snug">{item.description}</p>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </section>
+                  );
+                })}
+                {filteredComponents.length === 0 && (
+                  <div className="py-6 text-center text-[11px] text-white/40">No matching blocks found.</div>
+                )}
+              </div>
+            </>
+          )}
         </div>
       </aside>
 

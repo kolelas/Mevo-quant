@@ -232,3 +232,9 @@
 .mevo-chart-anchor-handles{pointer-events:none}
 .mevo-chart-anchor-handle{fill:#f4eaff;stroke:#9c65ff;stroke-width:2.5;cursor:grab;pointer-events:all;filter:drop-shadow(0 0 4px rgba(156,101,255,.75))}
 .mevo-chart-anchor-handle:active{cursor:grabbing;fill:#b58cff}
+
+/* Chart annotation tools */
+.mevo-chart-drawing-vertical{stroke-width:1.6;stroke-dasharray:5 4;opacity:.95}
+.mevo-chart-drawing-vertical.is-selected{stroke-width:2.8;filter:drop-shadow(0 0 4px rgba(85,200,255,.8))}
+.mevo-chart-drawing-annotation{font-size:13px;font-weight:750;letter-spacing:.01em;paint-order:stroke;stroke:#091222;stroke-width:4px;stroke-linejoin:round}
+.mevo-chart-drawing-annotation.is-selected{filter:drop-shadow(0 0 4px rgba(243,189,114,.65))}

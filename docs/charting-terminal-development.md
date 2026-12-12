@@ -16,6 +16,12 @@ The Charting workspace is mounted at `/charting` and remains isolated from Strat
 - The provider enumerates the supported symbols so the native symbol picker can resolve them.
 - Four named chart cells are seeded; the initial layout is one chart and the built-in picker can reveal two- and four-chart arrangements.
 - Workspace state is saved locally under the dedicated key `mevo-charting-workspace-v1`.
+- Named workspace snapshots are managed separately under `mevo-charting-saved-layouts-v1`, capped at 20 entries per browser.
+- Named snapshots use Vela's documented `getState()` / `applyState()` state document, preserving the layout and chart content rather than storing only the visible symbols.
+
+## Saved layout manager
+
+The MEVO preset manager supports save, load, rename and delete. It stores complete workspace snapshots in browser local storage and clearly indicates that presets are browser-local, not account-synced. Storage failures are caught and reported in the workspace status line. This is a local-first development feature; account sync and server-side persistence are not implemented.
 
 ## Data provenance and boundaries
 
@@ -31,8 +37,7 @@ Vela attribution remains visible in the chart workspace in accordance with its A
 
 ## Next development stages
 
-1. Verify the workspace in a real browser at desktop and mobile sizes.
-2. Add saved layout presets managed by MEVO on top of Vela's state document.
-3. Add a curated native-indicator panel only after each control is wired to the engine.
-4. Validate drawing tools and saved drawing state through browser interaction tests.
-5. Build the News Calendar as an independent module with its own data provenance and timezone handling.
+1. Verify the workspace and saved-layout flows in a real browser at desktop and mobile sizes.
+2. Add a curated native-indicator panel only after each control is wired to the engine.
+3. Validate drawing tools and saved drawing state through browser interaction tests.
+4. Build the News Calendar as an independent module with its own data provenance and timezone handling.

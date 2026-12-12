@@ -3,12 +3,14 @@ import {
   AlertTriangle,
   CheckCircle2,
   Download,
+  FileCode2,
   History,
   Info,
   PackageCheck,
   RotateCcw,
   Save,
   ShieldAlert,
+  X,
 } from 'lucide-react';
 import {
   QuantLabExportPackage,
@@ -24,6 +26,104 @@ interface ValidationAndExportDrawerProps {
   onSaveVersion: (label: string) => Promise<void>;
   onRestoreVersion: (versionId: string) => Promise<void>;
   onPrepareQuantLabExport: () => Promise<void>;
+}
+
+function HelpTip({ label, children }: { label: string; children: string }) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <span className="relative inline-flex shrink-0">
+      <button
+        type="button"
+        aria-label={label}
+        aria-expanded={open}
+        title={label}
+        onClick={() => setOpen((value) => !value)}
+        className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-[#49356B] bg-[#1B1330] text-white/55 transition-colors hover:border-[#8755E8] hover:text-[#55D8F2] focus:outline-none focus:ring-2 focus:ring-[#8755E8]/60"
+      >
+        <Info className="h-3.5 w-3.5" aria-hidden="true" />
+      </button>
+      {open && (
+        <div
+          role="tooltip"
+          className="absolute right-0 top-full z-50 mt-2 w-60 rounded-lg border border-[#49356B] bg-[#211638] p-3 text-[11px] leading-relaxed text-white/80 shadow-2xl"
+        >
+          <div className="mb-1 flex items-center justify-between gap-2 text-[10px] font-semibold uppercase tracking-wide text-[#55D8F2]">
+            <span>{label}</span>
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              aria-label="Close help"
+              className="rounded p-0.5 text-white/45 hover:text-white"
+            >
+              <X className="h-3 w-3" aria-hidden="true" />
+            </button>
+          </div>
+          {children}
+        </div>
+      )}
+    </span>
+  );
+}
+
+function StatusRow({
+  title,
+  status,
+  tone,
+  help,
+}: {
+  title: string;
+  status: string;
+  tone: 'success' | 'warning' | 'error' | 'neutral';
+  help: string;
+}) {
+  const toneClass = {
+    success: 'border-emerald-500/25 bg-emerald-500/10 text-[#35D6A0]',
+    warning: 'border-amber-500/25 bg-amber-500/10 text-amber-300',
+    error: 'border-rose-500/25 bg-rose-500/10 text-rose-300',
+    neutral: 'border-[#49356B] bg-[#1B1330] text-white/65',
+  }[tone];
+
+  const Icon =
+    tone === 'success'
+      ? CheckCircle2
+      : tone === 'warning'
+        ? AlertTriangle
+        : tone === 'error'
+          ? ShieldAlert
+          : Info;
+
+  return (
+    <div className="flex items-center gap-2.5 rounded-lg border border-[#2D1F4B] bg-[#0B0814] px-3 py-2.5">
+      <Icon
+        className={`h-4 w-4 shrink-0 ${
+          tone === 'success'
+            ? 'text-[#35D6A0]'
+            : tone === 'warning'
+              ? 'text-amber-300'
+              : tone === 'error'
+                ? 'text-rose-300'
+                : 'text-[#55D8F2]'
+        }`}
+        aria-hidden="true"
+      />
+      <span className="min-w-0 flex-1 text-xs font-medium text-white/85">{title}</span>
+      <span className={`rounded-md border px-2 py-1 text-[10px] font-medium ${toneClass}`}>
+        {status}
+      </span>
+      <HelpTip label={`About ${title}`}>{help}</HelpTip>
+    </div>
+  );
+}
+
+function downloadTextFile(filename: string, content: string, type: string) {
+  const blob = new Blob([content], { type });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = filename;
+  anchor.click();
+  URL.revokeObjectURL(url);
 }
 
 export function ValidationAndExportDrawer({
@@ -43,264 +143,264 @@ export function ValidationAndExportDrawer({
     setVersionLabel('');
   };
 
+  const activePkg = exportPackage ?? project.lastExportedPackage ?? null;
+  const mql5File =
+    project.files.find((file) => file.language === 'mql5') ??
+    project.files.find((file) => file.path.toLowerCase().endsWith('.mq5'));
+
+  const issueGroups = [
+    { title: 'Specification', issues: report.specification.issues },
+    { title: 'Logical graph', issues: report.logical.issues },
+    { title: 'Static MQL5', issues: report.staticCode.issues },
+  ];
+  const issueCount = issueGroups.reduce((count, group) => count + group.issues.length, 0);
+  const validationReady =
+    report.specification.valid && report.logical.valid && report.staticCode.valid;
+
   const handleDownloadPackage = () => {
-    const pkg = exportPackage ?? project.lastExportedPackage;
-    if (!pkg) return;
-    const blob = new Blob([JSON.stringify(pkg, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${project.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-quant-lab-export.json`;
-    a.click();
-    URL.revokeObjectURL(url);
+    if (!activePkg) return;
+    const filename = `${project.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-quant-lab-export.json`;
+    downloadTextFile(filename, JSON.stringify(activePkg, null, 2), 'application/json');
   };
 
-  const activePkg = exportPackage ?? project.lastExportedPackage ?? null;
+  const handleDownloadMql5 = () => {
+    if (!mql5File) return;
+    const filename = mql5File.path.split('/').pop() || `${project.name}.mq5`;
+    downloadTextFile(filename, mql5File.content, 'text/plain;charset=utf-8');
+  };
 
   return (
-    <div className="space-y-6">
-      {/* 5-Layer Validation Report */}
-      <section className="rounded-xl bg-[#130E22] border border-[#2D1F4B] p-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#241638]">
-          <div>
-            <h2 className="font-display text-base font-semibold text-white">
-              5-Layer Validation &amp; Verification Status
-            </h2>
-            <p className="text-xs text-white/60">
-              Separates specification, graph logic, static MQL5 syntax, compiler connectivity, and Quant Lab execution.
-            </p>
+    <div className="space-y-4">
+      {/* Validation summary */}
+      <section className="rounded-xl border border-[#2D1F4B] bg-[#130E22] p-3.5">
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <ShieldAlert className="h-4 w-4 text-[#55D8F2]" aria-hidden="true" />
+            <h2 className="text-sm font-semibold text-white">Validation</h2>
           </div>
-          <span className="text-xs font-mono text-[#55D8F2]">Hash: {report.specHash}</span>
+          <span
+            className={`rounded-md border px-2 py-1 text-[10px] font-semibold ${
+              validationReady
+                ? 'border-emerald-500/30 bg-emerald-500/10 text-[#35D6A0]'
+                : 'border-rose-500/30 bg-rose-500/10 text-rose-300'
+            }`}
+          >
+            {validationReady ? 'Ready' : `${issueCount} issue${issueCount === 1 ? '' : 's'}`}
+          </span>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {/* Layer 1: Specification */}
-          <div className="rounded-xl bg-[#0B0814] border border-[#2D1F4B] p-4 space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-mono text-white/60">Layer 1 · Specification</span>
-              {report.specification.valid ? (
-                <span className="inline-flex items-center gap-1 text-xs font-medium text-[#35D6A0]">
-                  <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" /> Valid
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1 text-xs font-medium text-rose-400">
-                  <ShieldAlert className="w-3.5 h-3.5" aria-hidden="true" /> Invalid
-                </span>
-              )}
-            </div>
-            <p className="text-xs text-white/75">
-              JSON Schema 2020-12 structural verification.
-            </p>
-            {report.specification.issues.map((i) => (
-              <p key={i.id} className="text-[11px] text-rose-300 font-mono">
-                {i.message}
-              </p>
-            ))}
-          </div>
+        <div className="space-y-2">
+          <StatusRow
+            title="Specification"
+            status={report.specification.valid ? 'Valid' : 'Issues'}
+            tone={report.specification.valid ? 'success' : 'error'}
+            help="Checks the Strategy Specification against the project's structural schema and required fields."
+          />
+          <StatusRow
+            title="Logical graph"
+            status={report.logical.valid ? 'Consistent' : 'Issues'}
+            tone={report.logical.valid ? 'success' : 'error'}
+            help="Checks graph connections, entry and exit logic, missing references, and logical consistency."
+          />
+          <StatusRow
+            title="Static MQL5"
+            status={report.staticCode.valid ? 'Clean' : 'Issues'}
+            tone={report.staticCode.valid ? 'success' : 'error'}
+            help={`Checks generated source and specification synchronisation. Source state: ${report.staticCode.specSourceInSync ? 'in sync' : 'drift detected'}.`}
+          />
+          <StatusRow
+            title="MetaEditor compiler"
+            status={report.compiler.connected ? 'Connected' : 'Not connected'}
+            tone={report.compiler.connected ? 'success' : 'warning'}
+            help="A real MetaEditor compile has not been run unless a compiler connection reports it. Static checks are not a substitute for native compilation."
+          />
+          <StatusRow
+            title="Runtime simulation"
+            status="Quant Lab"
+            tone="neutral"
+            help="Runtime and historical simulation are performed by MEVO Quant Lab after the project is exported. This status does not claim a backtest has run."
+          />
+        </div>
 
-          {/* Layer 2: Logical Consistency */}
-          <div className="rounded-xl bg-[#0B0814] border border-[#2D1F4B] p-4 space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-mono text-white/60">Layer 2 · Logical Graph</span>
-              {report.logical.valid ? (
-                <span className="inline-flex items-center gap-1 text-xs font-medium text-[#35D6A0]">
-                  <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" /> Consistent
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1 text-xs font-medium text-rose-400">
-                  <ShieldAlert className="w-3.5 h-3.5" aria-hidden="true" /> Errors
-                </span>
-              )}
-            </div>
-            {report.logical.issues.length === 0 ? (
-              <p className="text-xs text-white/75">No missing entries, cycles, or broken node refs.</p>
-            ) : (
-              <ul className="space-y-1 max-h-28 overflow-y-auto">
-                {report.logical.issues.map((i) => (
-                  <li
-                    key={i.id}
-                    className={`text-[11px] ${
-                      i.severity === 'error' ? 'text-rose-300' : 'text-amber-300'
-                    }`}
-                  >
-                    [{i.code}] {i.message}
-                  </li>
+        {issueCount > 0 && (
+          <details className="mt-3 rounded-lg border border-rose-500/25 bg-rose-950/20">
+            <summary className="cursor-pointer list-none px-3 py-2 text-xs font-medium text-rose-200">
+              View {issueCount} validation issue{issueCount === 1 ? '' : 's'}
+            </summary>
+            <div className="space-y-3 border-t border-rose-500/20 px-3 py-3">
+              {issueGroups
+                .filter((group) => group.issues.length > 0)
+                .map((group) => (
+                  <div key={group.title} className="space-y-1.5">
+                    <h3 className="text-[10px] font-semibold uppercase tracking-wide text-white/55">
+                      {group.title}
+                    </h3>
+                    {group.issues.map((issue) => (
+                      <p
+                        key={issue.id}
+                        className={`text-[11px] leading-relaxed ${
+                          issue.severity === 'error' ? 'text-rose-300' : 'text-amber-300'
+                        }`}
+                      >
+                        {issue.message}
+                      </p>
+                    ))}
+                  </div>
                 ))}
-              </ul>
-            )}
-          </div>
-
-          {/* Layer 3: Static Code */}
-          <div className="rounded-xl bg-[#0B0814] border border-[#2D1F4B] p-4 space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-mono text-white/60">Layer 3 · Static MQL5</span>
-              {report.staticCode.valid ? (
-                <span className="inline-flex items-center gap-1 text-xs font-medium text-[#35D6A0]">
-                  <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" /> Syntax OK
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1 text-xs font-medium text-rose-400">
-                  <ShieldAlert className="w-3.5 h-3.5" aria-hidden="true" /> Issues
-                </span>
-              )}
             </div>
-            <div className="text-[11px] font-mono text-[#55D8F2]">
-              Spec-Source Sync: {report.staticCode.specSourceInSync ? 'In Sync' : 'Drift Detected'}
-            </div>
-            {report.staticCode.issues.map((i) => (
-              <p
-                key={i.id}
-                className={`text-[11px] ${
-                  i.severity === 'error' ? 'text-rose-300' : 'text-amber-300'
-                }`}
-              >
-                {i.message}
-              </p>
-            ))}
-          </div>
-
-          {/* Layer 4: MetaEditor Compiler */}
-          <div className="rounded-xl bg-[#0B0814] border border-amber-500/35 p-4 space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-mono text-white/60">Layer 4 · MetaEditor Compiler</span>
-              <span className="inline-flex items-center gap-1 text-xs font-mono text-amber-300">
-                <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" /> Not Connected
-              </span>
-            </div>
-            <p className="text-xs text-amber-200/85 leading-relaxed">{report.compiler.message}</p>
-          </div>
-
-          {/* Layer 5: Runtime Simulation */}
-          <div className="rounded-xl bg-[#0B0814] border border-[#55D8F2]/35 p-4 space-y-2 md:col-span-2">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-mono text-white/60">Layer 5 · Runtime Simulation</span>
-              <span className="inline-flex items-center gap-1 text-xs font-mono text-[#55D8F2]">
-                <Info className="w-3.5 h-3.5" aria-hidden="true" /> Deferred to Quant Lab
-              </span>
-            </div>
-            <p className="text-xs text-white/75 leading-relaxed">
-              {report.runtimeSimulation.message}
-            </p>
-          </div>
+          </details>
+        )}
+        <div className="mt-3 flex items-center justify-between text-[10px] font-mono text-white/35">
+          <span>Checked {new Date(report.checkedAt).toLocaleTimeString()}</span>
+          <span title={report.specHash}>Spec {report.specHash.slice(0, 10) || '—'}</span>
         </div>
       </section>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Version History */}
-        <section className="rounded-xl bg-[#130E22] border border-[#2D1F4B] p-5 space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-[#241638]">
-            <div className="flex items-center gap-2">
-              <History className="w-4 h-4 text-[#AD78FF]" aria-hidden="true" />
-              <h2 className="font-display text-sm font-semibold text-white">
-                Project Versions (Current v{project.currentVersionNumber})
-              </h2>
-            </div>
+      {/* Version history */}
+      <section className="rounded-xl border border-[#2D1F4B] bg-[#130E22] p-3.5">
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <History className="h-4 w-4 text-[#AD78FF]" aria-hidden="true" />
+            <h2 className="text-sm font-semibold text-white">Versions</h2>
+            <span className="text-[10px] font-mono text-white/40">v{project.currentVersionNumber}</span>
           </div>
+          <HelpTip label="About project versions">
+            Save a named snapshot before making a major change. Restore loads that saved project version into the workspace.
+          </HelpTip>
+        </div>
 
-          <form onSubmit={handleSave} className="flex items-center gap-2">
-            <label className="flex-1">
-              <span className="sr-only">Version snapshot label</span>
-              <input
-                type="text"
-                value={versionLabel}
-                onChange={(e) => setVersionLabel(e.target.value)}
-                placeholder="Snapshot label (e.g. Added RSI confirmation)"
-                className="w-full px-3 py-2 text-xs rounded-lg bg-[#0B0814] border border-[#352252] text-white"
-              />
-            </label>
-            <button
-              type="submit"
-              disabled={busy}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium text-white bg-[#8755E8] hover:bg-[#AD78FF] disabled:opacity-45"
-            >
-              <Save className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Save Version</span>
-            </button>
-          </form>
+        <form onSubmit={handleSave} className="flex items-center gap-2">
+          <label className="min-w-0 flex-1">
+            <span className="sr-only">Version snapshot label</span>
+            <input
+              type="text"
+              value={versionLabel}
+              onChange={(e) => setVersionLabel(e.target.value)}
+              placeholder="Version label (optional)"
+              className="w-full rounded-lg border border-[#352252] bg-[#0B0814] px-3 py-2.5 text-xs text-white placeholder:text-white/30 focus:border-[#8755E8] focus:outline-none"
+            />
+          </label>
+          <button
+            type="submit"
+            disabled={busy}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[#8755E8]/50 bg-[#8755E8] px-3 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#9A6AF0] disabled:cursor-not-allowed disabled:opacity-45"
+          >
+            <Save className="h-3.5 w-3.5" aria-hidden="true" />
+            Save
+          </button>
+        </form>
 
-          <div className="space-y-2 max-h-64 overflow-y-auto">
-            {project.versions.map((ver) => (
+        <div className="mt-3 max-h-48 space-y-2 overflow-y-auto pr-1">
+          {project.versions.length === 0 ? (
+            <p className="rounded-lg border border-dashed border-[#352252] px-3 py-4 text-center text-[11px] text-white/40">
+              No saved versions
+            </p>
+          ) : (
+            project.versions.map((version) => (
               <div
-                key={ver.versionId}
-                className="rounded-lg bg-[#0B0814] border border-[#2D1F4B] p-3 flex items-center justify-between gap-3"
+                key={version.versionId}
+                className="flex items-center gap-2 rounded-lg border border-[#2D1F4B] bg-[#0B0814] px-3 py-2"
               >
-                <div>
-                  <div className="text-xs font-medium text-white">
-                    <span className="font-mono text-[#55D8F2] mr-2">v{ver.versionNumber}</span>
-                    {ver.label}
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-xs font-medium text-white">
+                    <span className="mr-1.5 font-mono text-[#55D8F2]">v{version.versionNumber}</span>
+                    {version.label}
                   </div>
-                  <div className="text-[11px] font-mono text-white/45 mt-0.5">
-                    {new Date(ver.createdAt).toLocaleString()}
+                  <div className="mt-0.5 text-[10px] text-white/40">
+                    {new Date(version.createdAt).toLocaleString()}
                   </div>
                 </div>
                 <button
                   type="button"
                   disabled={busy}
-                  onClick={() => onRestoreVersion(ver.versionId)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs text-white/85 bg-[#1B1330] hover:bg-[#241842] border border-[#352252]"
+                  onClick={() => void onRestoreVersion(version.versionId)}
+                  title={`Restore version ${version.versionNumber}`}
+                  aria-label={`Restore version ${version.versionNumber}`}
+                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#49356B] bg-[#1B1330] text-white/65 transition-colors hover:border-[#8755E8] hover:text-white disabled:opacity-40"
                 >
-                  <RotateCcw className="w-3 h-3" aria-hidden="true" />
-                  <span>Restore</span>
+                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
               </div>
-            ))}
-          </div>
-        </section>
-
-        {/* Quant Lab Integration Contract Export */}
-        <section className="rounded-xl bg-[#130E22] border border-[#2D1F4B] p-5 space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-[#241638]">
-            <div className="flex items-center gap-2">
-              <PackageCheck className="w-4 h-4 text-[#35D6A0]" aria-hidden="true" />
-              <h2 className="font-display text-sm font-semibold text-white">
-                Quant Lab Integration Contract
-              </h2>
-            </div>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                disabled={busy}
-                onClick={onPrepareQuantLabExport}
-                className="px-3 py-1.5 rounded-lg text-xs font-medium text-white bg-[#8755E8] hover:bg-[#AD78FF] disabled:opacity-45"
-              >
-                Generate Export Package
-              </button>
-              {activePkg && (
-                <button
-                  type="button"
-                  onClick={handleDownloadPackage}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium text-[#55D8F2] bg-[#1B1330] border border-[#55D8F2]/40 hover:bg-[#241842]"
-                >
-                  <Download className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>JSON</span>
-                </button>
-              )}
-            </div>
-          </div>
-
-          {!activePkg ? (
-            <p className="text-xs text-white/65 leading-relaxed">
-              Generate a structured <code>QuantLabExportPackage</code> containing the validated Strategy Specification, indicators, entry/exit logic, parameter ranges, and MQL5 reference for handoff to MEVO Quant Lab.
-            </p>
-          ) : (
-            <div className="space-y-3">
-              <div className="grid grid-cols-2 gap-2 text-xs font-mono bg-[#0B0814] border border-[#2D1F4B] p-3 rounded-lg">
-                <span className="text-white/50">Target Application</span>
-                <span className="text-[#55D8F2]">{activePkg.targetApplication}</span>
-                <span className="text-white/50">Transport State</span>
-                <span className="text-[#35D6A0]">{activePkg.transportState}</span>
-                <span className="text-white/50">Spec Hash</span>
-                <span className="text-white">{activePkg.sourceCodeReference.specHash}</span>
-                <span className="text-white/50">MQL5 Size</span>
-                <span className="text-white">{activePkg.sourceCodeReference.mql5ByteLength} bytes</span>
-              </div>
-              <pre className="text-[11px] font-mono text-white/75 bg-[#0B0814] border border-[#2D1F4B] rounded-lg p-3 max-h-40 overflow-auto">
-                {JSON.stringify(activePkg, null, 2)}
-              </pre>
-            </div>
+            ))
           )}
-        </section>
-      </div>
+        </div>
+      </section>
+
+      {/* Quant Lab export */}
+      <section className="rounded-xl border border-[#2D1F4B] bg-[#130E22] p-3.5">
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <PackageCheck className="h-4 w-4 text-[#35D6A0]" aria-hidden="true" />
+            <h2 className="text-sm font-semibold text-white">Export to Quant Lab</h2>
+          </div>
+          <HelpTip label="About Quant Lab export">
+            Creates a structured handoff package with the validated specification, strategy rules, indicator definitions, parameters, and MQL5 source reference for MEVO Quant Lab.
+          </HelpTip>
+        </div>
+
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => void onPrepareQuantLabExport()}
+          className="flex w-full items-center justify-center gap-2 rounded-lg border border-[#8755E8]/50 bg-gradient-to-r from-[#8755E8] to-[#6D4BC3] px-3 py-2.5 text-xs font-semibold text-white shadow-md shadow-[#8755E8]/15 transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-45"
+        >
+          <PackageCheck className="h-4 w-4" aria-hidden="true" />
+          Generate Export Package
+        </button>
+
+        <div className="mt-2 grid grid-cols-2 gap-2">
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              disabled={!activePkg}
+              onClick={handleDownloadPackage}
+              className="inline-flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg border border-[#55D8F2]/35 bg-[#10202B] px-2 py-2.5 text-[11px] font-semibold text-[#55D8F2] transition-colors hover:bg-[#153040] disabled:cursor-not-allowed disabled:opacity-35"
+            >
+              <Download className="h-3.5 w-3.5" aria-hidden="true" />
+              JSON
+            </button>
+            <HelpTip label="Download JSON">
+              Downloads the generated Quant Lab handoff package as a JSON file.
+            </HelpTip>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              disabled={!mql5File}
+              onClick={handleDownloadMql5}
+              className="inline-flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg border border-[#49356B] bg-[#1B1330] px-2 py-2.5 text-[11px] font-semibold text-white/80 transition-colors hover:border-[#8755E8] hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
+            >
+              <FileCode2 className="h-3.5 w-3.5" aria-hidden="true" />
+              MQL5
+            </button>
+            <HelpTip label="Download MQL5 source">
+              Downloads the project's current MQL5 source file from the code workspace.
+            </HelpTip>
+          </div>
+        </div>
+
+        {activePkg && (
+          <div className="mt-3 rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-3">
+            <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-[#35D6A0]">
+              <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+              Export package ready
+            </div>
+            <div className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-[10px]">
+              <span className="text-white/40">Target</span>
+              <span className="truncate text-white/80">{activePkg.targetApplication}</span>
+              <span className="text-white/40">Transport</span>
+              <span className="truncate text-white/80">{activePkg.transportState}</span>
+              <span className="text-white/40">Source size</span>
+              <span className="text-white/80">
+                {activePkg.sourceCodeReference.mql5ByteLength.toLocaleString()} bytes
+              </span>
+            </div>
+            <div className="mt-2 truncate border-t border-emerald-500/15 pt-2 font-mono text-[9px] text-white/35" title={activePkg.sourceCodeReference.specHash}>
+              Hash: {activePkg.sourceCodeReference.specHash}
+            </div>
+          </div>
+        )}
+      </section>
     </div>
   );
 }

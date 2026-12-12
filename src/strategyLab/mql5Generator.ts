@@ -429,6 +429,13 @@ export function generateEaOrStrategyMql5(spec: StrategySpecification): string {
     `input int    InpSessionStartUtc     = ${flt.sessionStartHourUtc};`,
     `input int    InpSessionEndUtc       = ${flt.sessionEndHourUtc};`,
     `input int    InpMaxSpreadPoints     = ${flt.maxSpreadPoints};`,
+    `input bool   InpAllowMultipleEntries = ${ea.allowMultipleEntries || (ea.strategyMode === 'grid' && ea.gridConfig.enabled) ? 'true' : 'false'};`,
+    `input bool   InpCheckStopsLevel      = ${spec.executionConstraints.checkStopsLevel ? 'true' : 'false'};`,
+    `input double InpGridStepPoints       = ${ea.gridConfig.gridStepPoints};`,
+    `input int    InpGridMaxLevels        = ${ea.gridConfig.maxGridLevels};`,
+    `input double InpGridLotMultiplier    = ${ea.gridConfig.lotMultiplier};`,
+    `input double InpGridCircuitBreakerPct = ${ea.gridConfig.equityCircuitBreakerPercent};`,
+    `input int    InpSwingLookbackBars     = 5;`,
   ];
 
   for (const param of spec.inputParameters) {
@@ -470,8 +477,10 @@ export function generateEaOrStrategyMql5(spec: StrategySpecification): string {
   }
   lines.push(`datetime ExtLastBarTime = 0;`);
   lines.push(`double   ExtPeakEquity  = 0.0;`);
+  lines.push(`double   ExtInitialEquity = 0.0;`);
   lines.push(`double   ExtDayStartBalance = 0.0;`);
   lines.push(`int      ExtCurrentDayOfYear = -1;`);
+  lines.push(`bool     ExtGridCircuitBreakerTripped = false;`);
   lines.push(``);
 
   for (const ind of helperIndicators) {
@@ -510,6 +519,7 @@ export function generateEaOrStrategyMql5(spec: StrategySpecification): string {
   lines.push(`   trade.SetExpertMagicNumber(InpMagicNumber);`);
   lines.push(`   trade.SetDeviationInPoints(InpSlippagePoints);`);
   lines.push(`   ExtPeakEquity = AccountInfoDouble(ACCOUNT_EQUITY);`);
+  lines.push(`   ExtInitialEquity = ExtPeakEquity;`);
   lines.push(`   ExtDayStartBalance = AccountInfoDouble(ACCOUNT_BALANCE);`);
   for (const ind of handleIndicators) {
     const varName = sanitizeIdentifier(ind.id);
@@ -573,7 +583,7 @@ export function generateEaOrStrategyMql5(spec: StrategySpecification): string {
     lines.push(`   double riskMoney = equity * (InpRiskPercent / 100.0);`);
     lines.push(`   double tickVal = SymbolInfoDouble(_Symbol, SYMBOL_TRADE_TICK_VALUE);`);
     lines.push(`   double tickSize = SymbolInfoDouble(_Symbol, SYMBOL_TRADE_TICK_SIZE);`);
-    lines.push(`   if(slDistancePoints <= 0.0 || tickVal <= 0.0 || tickSize <= 0.0) return NormalizeVolume(InpFixedLots);`);
+    lines.push(`   if(slDistancePoints <= 0.0 || tickVal <= 0.0 || tickSize <= 0.0) return 0.0; // Risk sizing requires a valid stop distance`);
     lines.push(`   double pointCostPerLot = (tickVal / tickSize) * _Point;`);
     lines.push(`   double raw = riskMoney / (slDistancePoints * pointCostPerLot);`);
     lines.push(`   return NormalizeVolume(raw);`);
@@ -583,12 +593,15 @@ export function generateEaOrStrategyMql5(spec: StrategySpecification): string {
 
   lines.push(`bool CheckStopsLevel(const double entryPrice, double &slPrice, double &tpPrice, const bool isBuy)`);
   lines.push(`{`);
-  lines.push(`   long stopsLevel = SymbolInfoInteger(_Symbol, SYMBOL_TRADE_STOPS_LEVEL);`);
-  lines.push(`   double minDist = (double)stopsLevel * _Point;`);
-  lines.push(`   if(slPrice > 0.0 && MathAbs(entryPrice - slPrice) < minDist)`);
-  lines.push(`      slPrice = isBuy ? (entryPrice - minDist) : (entryPrice + minDist);`);
-  lines.push(`   if(tpPrice > 0.0 && MathAbs(tpPrice - entryPrice) < minDist)`);
-  lines.push(`      tpPrice = isBuy ? (entryPrice + minDist) : (entryPrice - minDist);`);
+  lines.push(`   if(InpCheckStopsLevel)`);
+  lines.push(`   {`);
+  lines.push(`      long stopsLevel = SymbolInfoInteger(_Symbol, SYMBOL_TRADE_STOPS_LEVEL);`);
+  lines.push(`      double minDist = (double)stopsLevel * _Point;`);
+  lines.push(`      if(slPrice > 0.0 && MathAbs(entryPrice - slPrice) < minDist)`);
+  lines.push(`         slPrice = isBuy ? (entryPrice - minDist) : (entryPrice + minDist);`);
+  lines.push(`      if(tpPrice > 0.0 && MathAbs(tpPrice - entryPrice) < minDist)`);
+  lines.push(`         tpPrice = isBuy ? (entryPrice + minDist) : (entryPrice - minDist);`);
+  lines.push(`   }`);
   lines.push(`   slPrice = (slPrice > 0.0) ? NormalizeDouble(slPrice, _Digits) : 0.0;`);
   lines.push(`   tpPrice = (tpPrice > 0.0) ? NormalizeDouble(tpPrice, _Digits) : 0.0;`);
   lines.push(`   return true;`);
@@ -623,6 +636,51 @@ export function generateEaOrStrategyMql5(spec: StrategySpecification): string {
   lines.push(`}`);
   lines.push(``);
 
+  lines.push(`bool GridSpacingSatisfied(const bool isBuy, const double currentPrice)`);
+  lines.push(`{`);
+  lines.push(`   if(!${ea.strategyMode === 'grid' && ea.gridConfig.enabled ? 'true' : 'false'}) return true;`);
+  lines.push(`   double referencePrice = isBuy ? DBL_MAX : -DBL_MAX;`);
+  lines.push(`   bool foundPosition = false;`);
+  lines.push(`   for(int i = PositionsTotal() - 1; i >= 0; i--)`);
+  lines.push(`   {`);
+  lines.push(`      ulong ticket = PositionGetTicket(i);`);
+  lines.push(`      if(!PositionSelectByTicket(ticket)) continue;`);
+  lines.push(`      if(PositionGetString(POSITION_SYMBOL) != _Symbol || PositionGetInteger(POSITION_MAGIC) != (long)InpMagicNumber) continue;`);
+  lines.push(`      long type = PositionGetInteger(POSITION_TYPE);`);
+  lines.push(`      if(isBuy && type == POSITION_TYPE_BUY)`);
+  lines.push(`      {`);
+  lines.push(`         referencePrice = MathMin(referencePrice, PositionGetDouble(POSITION_PRICE_OPEN));`);
+  lines.push(`         foundPosition = true;`);
+  lines.push(`      }`);
+  lines.push(`      if(!isBuy && type == POSITION_TYPE_SELL)`);
+  lines.push(`      {`);
+  lines.push(`         referencePrice = MathMax(referencePrice, PositionGetDouble(POSITION_PRICE_OPEN));`);
+  lines.push(`         foundPosition = true;`);
+  lines.push(`      }`);
+  lines.push(`   }`);
+  lines.push(`   if(!foundPosition) return true;`);
+  lines.push(`   double requiredDistance = InpGridStepPoints * _Point;`);
+  lines.push(`   return isBuy ? (currentPrice <= referencePrice - requiredDistance) : (currentPrice >= referencePrice + requiredDistance);`);
+  lines.push(`}`);
+  lines.push(``);
+  lines.push(`double CalculateStopLossPrice(const bool isBuy, const double entryPrice, const double pipPoint)`);
+  lines.push(`{`);
+  if (pm.stopLossMode === 'NONE') {
+    lines.push(`   return 0.0;`);
+  } else if (pm.stopLossMode === 'ATR_MULTIPLE') {
+    lines.push(`   double distance = ExecAtr_Buf0[1] * InpStopLossValue;`);
+    lines.push(`   return NormalizeDouble(isBuy ? entryPrice - distance : entryPrice + distance, _Digits);`);
+  } else if (pm.stopLossMode === 'SWING') {
+    lines.push(`   int swingShift = isBuy ? iLowest(_Symbol, _Period, MODE_LOW, InpSwingLookbackBars, 1) : iHighest(_Symbol, _Period, MODE_HIGH, InpSwingLookbackBars, 1);`);
+    lines.push(`   if(swingShift < 1) return 0.0;`);
+    lines.push(`   double swingPrice = isBuy ? iLow(_Symbol, _Period, swingShift) : iHigh(_Symbol, _Period, swingShift);`);
+    lines.push(`   return NormalizeDouble(swingPrice, _Digits);`);
+  } else {
+    lines.push(`   double distance = InpStopLossValue * pipPoint;`);
+    lines.push(`   return NormalizeDouble(isBuy ? entryPrice - distance : entryPrice + distance, _Digits);`);
+  }
+  lines.push(`}`);
+  lines.push(``);
   lines.push(`void ManageOpenPositions()`);
   lines.push(`{`);
   lines.push(`   double pipPoint = (_Digits == 3 || _Digits == 5) ? (_Point * 10.0) : _Point;`);
@@ -658,10 +716,14 @@ export function generateEaOrStrategyMql5(spec: StrategySpecification): string {
     lines.push(`      // Partial Profit Take (${pm.partialClosePercent}% at ${pm.partialCloseTriggerPips} pips)`);
     lines.push(`      double pcTrigger = ${pm.partialCloseTriggerPips}.0 * pipPoint;`);
     lines.push(`      double curVol = PositionGetDouble(POSITION_VOLUME);`);
-    lines.push(`      if(curVol > SymbolInfoDouble(_Symbol, SYMBOL_VOLUME_MIN) * 1.5)`);
+    lines.push(`      double minVol = SymbolInfoDouble(_Symbol, SYMBOL_VOLUME_MIN);`);
+    lines.push(`      double profitDist = (posType == POSITION_TYPE_BUY) ? (curPrice - openPrice) : (openPrice - curPrice);`);
+    lines.push(`      string partialKey = StringFormat("MEVO_PC_%I64u_%I64u", InpMagicNumber, ticket);`);
+    lines.push(`      if(!GlobalVariableCheck(partialKey) && profitDist >= pcTrigger && curVol > minVol * 1.5)`);
     lines.push(`      {`);
-    lines.push(`         double profitDist = (posType == POSITION_TYPE_BUY) ? (curPrice - openPrice) : (openPrice - curPrice);`);
-    lines.push(`         if(profitDist >= pcTrigger) trade.PositionClosePartial(ticket, NormalizeVolume(curVol * (${pm.partialClosePercent}.0 / 100.0)));`);
+    lines.push(`         double closeVol = NormalizeVolume(curVol * (${pm.partialClosePercent}.0 / 100.0));`);
+    lines.push(`         if(closeVol >= minVol && (curVol - closeVol) >= minVol && trade.PositionClosePartial(ticket, closeVol))`);
+    lines.push(`            GlobalVariableSet(partialKey, 1.0);`);
     lines.push(`      }`);
   }
   lines.push(`   }`);
@@ -677,7 +739,13 @@ export function generateEaOrStrategyMql5(spec: StrategySpecification): string {
   lines.push(`   if(eq > ExtPeakEquity) ExtPeakEquity = eq;`);
   lines.push(`   if(ExtDayStartBalance > 0.0 && ((ExtDayStartBalance - eq) / ExtDayStartBalance) * 100.0 >= InpMaxDailyLossPct) return false;`);
   lines.push(`   if(ExtPeakEquity > 0.0 && ((ExtPeakEquity - eq) / ExtPeakEquity) * 100.0 >= InpMaxDrawdownPct) return false;`);
-  lines.push(`   if(InpUseSessionFilter && (dt.hour < InpSessionStartUtc || dt.hour >= InpSessionEndUtc)) return false;`);
+  lines.push(`   if(InpUseSessionFilter)`);
+  lines.push(`   {`);
+  lines.push(`      bool inSession = (InpSessionStartUtc < InpSessionEndUtc)`);
+  lines.push(`         ? (dt.hour >= InpSessionStartUtc && dt.hour < InpSessionEndUtc)`);
+  lines.push(`         : (dt.hour >= InpSessionStartUtc || dt.hour < InpSessionEndUtc);`);
+  lines.push(`      if(!inSession) return false;`);
+  lines.push(`   }`);
   lines.push(`   if(SymbolInfoInteger(_Symbol, SYMBOL_SPREAD) > InpMaxSpreadPoints) return false;`);
   if (flt.volatilityFilterEnabled) {
     lines.push(`   if(CopyBuffer(h_ExecAtr, 0, 0, 3, ExecAtr_Buf0) < 3) return false;`);
@@ -692,6 +760,17 @@ export function generateEaOrStrategyMql5(spec: StrategySpecification): string {
 
   lines.push(`void OnTick()`);
   lines.push(`{`);
+  if (ea.strategyMode === 'grid' && ea.gridConfig.enabled) {
+    lines.push(`   if(ExtGridCircuitBreakerTripped) return;`);
+    lines.push(`   double gridEquity = AccountInfoDouble(ACCOUNT_EQUITY);`);
+    lines.push(`   if(ExtInitialEquity > 0.0 && InpGridCircuitBreakerPct > 0.0 && ((ExtInitialEquity - gridEquity) / ExtInitialEquity) * 100.0 >= InpGridCircuitBreakerPct)`);
+    lines.push(`   {`);
+    lines.push(`      ExtGridCircuitBreakerTripped = true;`);
+    lines.push(`      Print("MEVO grid equity circuit breaker reached; closing strategy positions and disabling new entries.");`);
+    lines.push(`      CloseAllStrategyPositions();`);
+    lines.push(`      return;`);
+    lines.push(`   }`);
+  }
   lines.push(`   ManageOpenPositions();`);
   lines.push(``);
   lines.push(`   datetime barTime = iTime(_Symbol, _Period, 0);`);
@@ -723,58 +802,71 @@ export function generateEaOrStrategyMql5(spec: StrategySpecification): string {
   lines.push(`   if(exitSignal && openCount > 0) { CloseAllStrategyPositions(); return; }`);
   lines.push(``);
   lines.push(`   if(!PassesExecutionFilters()) return;`);
-  lines.push(`   if(openCount >= InpMaxOpenPositions || openLots >= InpMaxExposureLots) return;`);
+  lines.push(`   int maxAllowedPositions = InpMaxOpenPositions;`);
+  if (ea.strategyMode === 'grid' && ea.gridConfig.enabled) {
+    lines.push(`   maxAllowedPositions = MathMin(maxAllowedPositions, InpGridMaxLevels);`);
+  }
+  lines.push(`   if(openCount >= maxAllowedPositions || openLots >= InpMaxExposureLots) return;`);
+  lines.push(`   if(!InpAllowMultipleEntries && openCount > 0) return;`);
   lines.push(``);
   lines.push(`   bool confirmOk = (${confirmConditionCode});`);
   lines.push(`   bool buySignal  = confirmOk && (${buyConditionCode});`);
   lines.push(`   bool sellSignal = confirmOk && (${sellConditionCode});`);
   if (flt.trendFilterEnabled) {
-    lines.push(`   buySignal  = buySignal && (iClose(_Symbol, _Period, 1) > TrendFilter_Buf0[1]);`);
-    lines.push(`   sellSignal = sellSignal && (iClose(_Symbol, _Period, 1) < TrendFilter_Buf0[1]);`);
+    const trendPriceTimeframe = flt.multiTimeframeEnabled ? toMql5Timeframe(flt.higherTimeframe) : '_Period';
+    lines.push(`   buySignal  = buySignal && (iClose(_Symbol, ${trendPriceTimeframe}, 1) > TrendFilter_Buf0[1]);`);
+    lines.push(`   sellSignal = sellSignal && (iClose(_Symbol, ${trendPriceTimeframe}, 1) < TrendFilter_Buf0[1]);`);
   }
 
   lines.push(``);
   lines.push(`   double pipPoint = (_Digits == 3 || _Digits == 5) ? (_Point * 10.0) : _Point;`);
   lines.push(`   double ask = SymbolInfoDouble(_Symbol, SYMBOL_ASK);`);
   lines.push(`   double bid = SymbolInfoDouble(_Symbol, SYMBOL_BID);`);
-  lines.push(`   double slDistPrice = ${
-    pm.stopLossMode === 'NONE'
-      ? '0.0'
-      : pm.stopLossMode === 'ATR_MULTIPLE'
-        ? `ExecAtr_Buf0[1] * InpStopLossValue`
-        : `InpStopLossValue * pipPoint`
-  };`);
-  lines.push(`   double tpDistPrice = ${
-    pm.takeProfitMode === 'NONE'
-      ? '0.0'
-      : pm.takeProfitMode === 'RISK_REWARD'
-        ? `slDistPrice * InpTakeProfitValue`
-        : pm.takeProfitMode === 'ATR_MULTIPLE'
-          ? `ExecAtr_Buf0[1] * InpTakeProfitValue`
-          : `InpTakeProfitValue * pipPoint`
-  };`);
-  lines.push(`   double slPoints = (slDistPrice > 0.0) ? (slDistPrice / _Point) : 250.0;`);
-  lines.push(`   double lots = CalculatePositionLots(slPoints);`);
-  lines.push(``);
-
-  if (ea.strategyMode === 'grid' && ea.gridConfig.enabled) {
-    lines.push(`   // Grid Execution Mode Active (Max Levels=${ea.gridConfig.maxGridLevels}, Step=${ea.gridConfig.gridStepPoints} pts)`);
-    lines.push(`   lots = NormalizeVolume(lots * MathPow(${ea.gridConfig.lotMultiplier}, MathMin(openCount, ${ea.gridConfig.maxGridLevels})));`);
+  lines.push(`   double buySl = CalculateStopLossPrice(true, ask, pipPoint);`);
+  lines.push(`   double sellSl = CalculateStopLossPrice(false, bid, pipPoint);`);
+  lines.push(`   double buySlDistance = (buySl > 0.0) ? (ask - buySl) : 0.0;`);
+  lines.push(`   double sellSlDistance = (sellSl > 0.0) ? (sellSl - bid) : 0.0;`);
+  lines.push(`   double buyTpDistance = 0.0;`);
+  lines.push(`   double sellTpDistance = 0.0;`);
+  if (pm.takeProfitMode === 'RISK_REWARD') {
+    lines.push(`   buyTpDistance = buySlDistance * InpTakeProfitValue;`);
+    lines.push(`   sellTpDistance = sellSlDistance * InpTakeProfitValue;`);
+  } else if (pm.takeProfitMode === 'ATR_MULTIPLE') {
+    lines.push(`   buyTpDistance = ExecAtr_Buf0[1] * InpTakeProfitValue;`);
+    lines.push(`   sellTpDistance = ExecAtr_Buf0[1] * InpTakeProfitValue;`);
+  } else if (pm.takeProfitMode === 'FIXED_PIPS') {
+    lines.push(`   buyTpDistance = InpTakeProfitValue * pipPoint;`);
+    lines.push(`   sellTpDistance = InpTakeProfitValue * pipPoint;`);
   }
-
   lines.push(`   if(buySignal)`);
   lines.push(`   {`);
-  lines.push(`      double sl = (slDistPrice > 0.0) ? (ask - slDistPrice) : 0.0;`);
-  lines.push(`      double tp = (tpDistPrice > 0.0) ? (ask + tpDistPrice) : 0.0;`);
-  lines.push(`      CheckStopsLevel(ask, sl, tp, true);`);
-  lines.push(`      trade.Buy(lots, _Symbol, ask, sl, tp, InpTradeComment);`);
+  if (ea.strategyMode === 'grid' && ea.gridConfig.enabled) {
+    lines.push(`      if(!GridSpacingSatisfied(true, ask)) return;`);
+  }
+  lines.push(`      double slPoints = (buySlDistance > 0.0) ? (buySlDistance / _Point) : 0.0;`);
+  lines.push(`      double lots = CalculatePositionLots(slPoints);`);
+  if (ea.strategyMode === 'grid' && ea.gridConfig.enabled) {
+    lines.push(`      lots = NormalizeVolume(lots * MathPow(InpGridLotMultiplier, MathMin(openCount, InpGridMaxLevels - 1)));`);
+  }
+  lines.push(`      if(lots <= 0.0) { Print("Entry skipped: configured risk sizing requires a valid stop-loss."); return; }`);
+  lines.push(`      double tp = (buyTpDistance > 0.0) ? (ask + buyTpDistance) : 0.0;`);
+  lines.push(`      CheckStopsLevel(ask, buySl, tp, true);`);
+  lines.push(`      trade.Buy(lots, _Symbol, ask, buySl, tp, InpTradeComment);`);
   lines.push(`   }`);
   lines.push(`   else if(sellSignal)`);
   lines.push(`   {`);
-  lines.push(`      double sl = (slDistPrice > 0.0) ? (bid + slDistPrice) : 0.0;`);
-  lines.push(`      double tp = (tpDistPrice > 0.0) ? (bid - tpDistPrice) : 0.0;`);
-  lines.push(`      CheckStopsLevel(bid, sl, tp, false);`);
-  lines.push(`      trade.Sell(lots, _Symbol, bid, sl, tp, InpTradeComment);`);
+  if (ea.strategyMode === 'grid' && ea.gridConfig.enabled) {
+    lines.push(`      if(!GridSpacingSatisfied(false, bid)) return;`);
+  }
+  lines.push(`      double slPoints = (sellSlDistance > 0.0) ? (sellSlDistance / _Point) : 0.0;`);
+  lines.push(`      double lots = CalculatePositionLots(slPoints);`);
+  if (ea.strategyMode === 'grid' && ea.gridConfig.enabled) {
+    lines.push(`      lots = NormalizeVolume(lots * MathPow(InpGridLotMultiplier, MathMin(openCount, InpGridMaxLevels - 1)));`);
+  }
+  lines.push(`      if(lots <= 0.0) { Print("Entry skipped: configured risk sizing requires a valid stop-loss."); return; }`);
+  lines.push(`      double tp = (sellTpDistance > 0.0) ? (bid - sellTpDistance) : 0.0;`);
+  lines.push(`      CheckStopsLevel(bid, sellSl, tp, false);`);
+  lines.push(`      trade.Sell(lots, _Symbol, bid, sellSl, tp, InpTradeComment);`);
   lines.push(`   }`);
   lines.push(`}`);
   lines.push(``);

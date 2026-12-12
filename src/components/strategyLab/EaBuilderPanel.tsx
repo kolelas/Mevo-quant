@@ -246,6 +246,20 @@ export function EaBuilderPanel({ spec, onSpecChange }: EaBuilderPanelProps) {
               />
             </label>
 
+            {pm.stopLossMode === 'SWING' && (
+              <label className="block space-y-1">
+                <span className="text-xs text-white/75">Swing Stop Lookback (bars)</span>
+                <input
+                  type="number"
+                  min={2}
+                  max={500}
+                  value={pm.swingLookbackBars ?? 5}
+                  onChange={(e) => updateEa({ positionManagement: { ...pm, swingLookbackBars: Math.max(2, Math.min(500, Number(e.target.value) || 5)) } })}
+                  className="w-full px-2.5 py-1.5 text-xs font-mono rounded-lg bg-[#0B0814] border border-[#352252] text-white"
+                />
+              </label>
+            )}
+
             <label className="block space-y-1">
               <span className="text-xs text-white/75">Take-Profit Mode</span>
               <select

@@ -37,7 +37,7 @@ const TIMEFRAMES: Timeframe[] = ['1m', '5m', '15m', '1h', '4h', '1d', '1w'];
 
 export function ChartingTerminal() {
   const chartHostRef = useRef<HTMLDivElement | null>(null);
-  const chartRef = useRef<InstanceType<typeof Vela> | null>(null);
+  const chartRef = useRef<{ destroy: () => void } | null>(null);
   const [assetClass, setAssetClass] = useState<AssetClass>('forex');
   const [symbol, setSymbol] = useState('EURUSD');
   const [timeframe, setTimeframe] = useState<Timeframe>('1h');

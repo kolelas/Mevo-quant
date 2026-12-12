@@ -79,7 +79,7 @@ test('indicator band renderer respects the visible chart range', () => {
 test('indicator visibility toggles independently and preserves other series', () => {
   const hidden = toggleIndicatorVisibility({}, 'study:macd:signal');
   assert.equal(isIndicatorSeriesVisible(hidden, 'study:macd:signal'), false);
-  assert.equal(isIndicatorSeriesVisible(hidden, 'study:macd:macd'), true);
+  assert.equal(isIndicatorSeriesVisible(hidden, 'study:macd:line'), true);
   const restored = toggleIndicatorVisibility(hidden, 'study:macd:signal');
   assert.equal(isIndicatorSeriesVisible(restored, 'study:macd:signal'), true);
 });

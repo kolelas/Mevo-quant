@@ -38,6 +38,12 @@ import { specToVisualGraph, visualGraphToSpec } from '../../strategyLab/graphSyn
 import { generateMql5FromSpec } from '../../strategyLab/mql5Generator';
 import { validateProject } from '../../strategyLab/validationEngine';
 import { buildQuantLabExportPackage } from '../../strategyLab/quantLabPackage';
+import {
+  getPrimaryMql5File,
+  isMql5SourceInSync,
+  markMql5SourceManualEdit,
+  syncGeneratedMql5Source,
+} from '../../strategyLab/sourceSync';
 import { getCentralSessionToken } from '../../utils/centralSession';
 import { CentralUser } from '../../context/AuthContext';
 import { strategyLabApi } from './strategyLabClient';
@@ -64,6 +70,8 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
   const [currentProject, setCurrentProject] = useState<StrategyLabProject | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [saveState, setSaveState] = useState<'saved' | 'unsaved' | 'saving' | 'error'>('saved');
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('visual');
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [exportPackage, setExportPackage] = useState<QuantLabExportPackage | null>(null);
@@ -145,7 +153,9 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
         navigate(`/strategy-lab/${found.id}`, { replace: true });
       }
     } catch {
-      // Fallback local memory project if offline
+      // Fallback local memory project if offline. Do not report these changes as server-saved.
+      setSaveState('error');
+      setSaveError('The Strategy Lab service is unavailable. This starter project is currently local-only.');
       const fallbackProject = createStarterProjectData({
         id: 'proj-local-starter',
         ownerId: sessionUser.id,
@@ -165,36 +175,121 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
     void loadProjects();
   }, [loadProjects]);
 
-  // Save changes to backend with debouncing
+  // Save changes to the backend with debouncing and truthful persistence status.
   const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const saveRevisionRef = useRef(0);
+  const pendingSaveRef = useRef<StrategyLabProject | null>(null);
+  const saveQueueRef = useRef<Promise<void>>(Promise.resolve());
+
+  const persistProject = useCallback(
+    async (project: StrategyLabProject, revision: number) => {
+      setSaving(true);
+      setSaveState('saving');
+      setSaveError(null);
+
+      const request = saveQueueRef.current.then(
+        () =>
+          strategyLabApi.updateProject(token || '', project.id, {
+            name: project.name,
+            description: project.description,
+            spec: project.spec,
+            visualGraph: project.visualGraph,
+            files: project.files,
+          }),
+        () =>
+          strategyLabApi.updateProject(token || '', project.id, {
+            name: project.name,
+            description: project.description,
+            spec: project.spec,
+            visualGraph: project.visualGraph,
+            files: project.files,
+          })
+      );
+      saveQueueRef.current = request.then(
+        () => undefined,
+        () => undefined
+      );
+
+      try {
+        await request;
+        if (saveRevisionRef.current === revision) {
+          pendingSaveRef.current = null;
+          setSaveState('saved');
+        }
+      } catch (error) {
+        if (saveRevisionRef.current === revision) {
+          setSaveState('error');
+          setSaveError(
+            error instanceof Error ? error.message : 'The project could not be saved.'
+          );
+        }
+        throw error;
+      } finally {
+        setSaving(false);
+      }
+    },
+    [token]
+  );
+
   const queueSave = useCallback(
     (updated: StrategyLabProject) => {
       setCurrentProject(updated);
       setProjects((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
+      pendingSaveRef.current = updated;
+      const revision = ++saveRevisionRef.current;
+      setSaveState('unsaved');
+      setSaveError(null);
 
       if (saveTimeoutRef.current) {
         clearTimeout(saveTimeoutRef.current);
       }
 
-      saveTimeoutRef.current = setTimeout(async () => {
-        try {
-          setSaving(true);
-          await strategyLabApi.updateProject(token || '', updated.id, {
-            name: updated.name,
-            description: updated.description,
-            spec: updated.spec,
-            visualGraph: updated.visualGraph,
-            files: updated.files,
-          });
-        } catch {
-          // Keep local state
-        } finally {
-          setSaving(false);
-        }
+      saveTimeoutRef.current = setTimeout(() => {
+        void persistProject(updated, revision).catch(() => undefined);
       }, 700);
     },
-    [token]
+    [persistProject]
   );
+
+  const handleRetrySave = useCallback(async () => {
+    const pendingProject = pendingSaveRef.current ?? currentProject;
+    if (!pendingProject) {
+      await loadProjects();
+      return;
+    }
+
+    if (saveTimeoutRef.current) {
+      clearTimeout(saveTimeoutRef.current);
+      saveTimeoutRef.current = null;
+    }
+
+    const revision = ++saveRevisionRef.current;
+    pendingSaveRef.current = pendingProject;
+    try {
+      await persistProject(pendingProject, revision);
+      showToast('Project saved successfully.');
+    } catch {
+      showToast('Save failed. Your local changes have been retained.');
+    }
+  }, [currentProject, loadProjects, persistProject, showToast]);
+
+  useEffect(
+    () => () => {
+      if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
+    },
+    []
+  );
+
+  useEffect(() => {
+    const warnBeforeLeaving = (event: BeforeUnloadEvent) => {
+      if (saveState === 'unsaved' || saveState === 'saving' || saveState === 'error') {
+        event.preventDefault();
+        event.returnValue = '';
+      }
+    };
+    window.addEventListener('beforeunload', warnBeforeLeaving);
+    return () => window.removeEventListener('beforeunload', warnBeforeLeaving);
+  }, [saveState]);
 
   // Switch active project
   const handleSelectProject = (projId: string) => {
@@ -285,16 +380,17 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
     if (!currentProject) return;
     const nextSpec = visualGraphToSpec(currentProject.spec, nextGraph);
     const mql5Code = generateMql5FromSpec(nextSpec);
-    const primaryFile = currentProject.files.find((f) => f.path.endsWith('.mq5')) || currentProject.files[0];
-    const nextFiles: SourceFileRecord[] = currentProject.files.map((f) =>
-      f.path === primaryFile?.path ? { ...f, content: mql5Code, updatedAt: new Date().toISOString() } : f
+    const sourceSync = syncGeneratedMql5Source(
+      nextSpec,
+      currentProject.files,
+      mql5Code
     );
 
     const updated: StrategyLabProject = {
       ...currentProject,
       visualGraph: nextGraph,
-      spec: nextSpec,
-      files: nextFiles,
+      spec: sourceSync.spec,
+      files: sourceSync.files,
       updatedAt: new Date().toISOString(),
     };
     queueSave(updated);
@@ -305,16 +401,17 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
     if (!currentProject) return;
     const nextGraph = specToVisualGraph(nextSpec);
     const mql5Code = generateMql5FromSpec(nextSpec);
-    const primaryFile = currentProject.files.find((f) => f.path.endsWith('.mq5')) || currentProject.files[0];
-    const nextFiles: SourceFileRecord[] = currentProject.files.map((f) =>
-      f.path === primaryFile?.path ? { ...f, content: mql5Code, updatedAt: new Date().toISOString() } : f
+    const sourceSync = syncGeneratedMql5Source(
+      nextSpec,
+      currentProject.files,
+      mql5Code
     );
 
     const updated: StrategyLabProject = {
       ...currentProject,
-      spec: nextSpec,
+      spec: sourceSync.spec,
       visualGraph: nextGraph,
-      files: nextFiles,
+      files: sourceSync.files,
       updatedAt: new Date().toISOString(),
     };
     queueSave(updated);
@@ -323,12 +420,16 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
   // Manual code editor changes
   const handleFileContentChange = (path: string, nextContent: string) => {
     if (!currentProject) return;
-    const nextFiles = currentProject.files.map((f) =>
-      f.path === path ? { ...f, content: nextContent, updatedAt: new Date().toISOString() } : f
+    const manualEdit = markMql5SourceManualEdit(
+      currentProject.spec,
+      currentProject.files,
+      path,
+      nextContent
     );
     const updated: StrategyLabProject = {
       ...currentProject,
-      files: nextFiles,
+      spec: manualEdit.spec,
+      files: manualEdit.files,
       updatedAt: new Date().toISOString(),
     };
     queueSave(updated);
@@ -337,11 +438,36 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
   // Regenerate MQL5 code from current spec
   const handleRegenerateMql5 = () => {
     if (!currentProject) return;
+    const primaryFile = getPrimaryMql5File(currentProject.files);
+    if (!primaryFile) {
+      showToast('This project does not contain an MQL5 source file yet.');
+      return;
+    }
+
+    if (
+      primaryFile.manualOverride &&
+      !window.confirm(
+        'This will replace your manual MQL5 edits with newly generated source. Continue?'
+      )
+    ) {
+      return;
+    }
+
     const mql5Code = generateMql5FromSpec(currentProject.spec);
-    const primaryFile = currentProject.files.find((f) => f.path.endsWith('.mq5')) || currentProject.files[0];
-    if (!primaryFile) return;
-    handleFileContentChange(primaryFile.path, mql5Code);
-    showToast('Regenerated MQL5 source code from Strategy Specification.');
+    const sourceSync = syncGeneratedMql5Source(
+      currentProject.spec,
+      currentProject.files,
+      mql5Code,
+      new Date().toISOString(),
+      true
+    );
+    queueSave({
+      ...currentProject,
+      spec: sourceSync.spec,
+      files: sourceSync.files,
+      updatedAt: new Date().toISOString(),
+    });
+    showToast('MQL5 source regenerated from the current Strategy Specification.');
   };
 
   // Version management
@@ -449,7 +575,7 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
 
   if (loading || !currentProject) {
     return (
-      <div className="min-h-[calc(100vh-80px)] bg-[#0B0814] text-slate-200 flex items-center justify-center p-6">
+      <div className="min-h-screen bg-[#0B0814] text-slate-200 flex items-center justify-center p-6">
         <div className="text-center space-y-3">
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#1C1433] border border-[#8755E8]/40 text-[#55D8F2] text-xs font-mono">
             <RefreshCw className="w-3.5 h-3.5 animate-spin" />
@@ -463,7 +589,7 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
   }
 
   return (
-    <div className="min-h-[calc(100vh-80px)] bg-[#07040F] text-slate-100 flex flex-col overflow-hidden">
+    <div className="min-h-screen bg-[#07040F] text-slate-100 flex flex-col overflow-hidden">
       {/* Toast Notification */}
       {toastMessage && (
         <div className="fixed bottom-5 right-5 z-50 flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-[#1C1433] border border-[#8755E8] text-white text-xs shadow-2xl animate-fade-in">
@@ -485,7 +611,7 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
                   MEVO STRATEGY LAB
                 </span>
                 <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#1C1433] text-[#55D8F2] border border-[#55D8F2]/30">
-                  Non-Charting Studio
+                  Trading System IDE
                 </span>
                 {sessionUser.role === 'admin' && (
                   <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-950/70 text-[#35D6A0] border border-emerald-500/40">
@@ -496,9 +622,32 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
               <div className="flex items-center gap-2 text-[11px] text-white/60">
                 <span>{sessionUser.email}</span>
                 <span>•</span>
-                <span className="font-mono text-[10px] text-white/40">
-                  {saving ? 'Saving...' : 'All changes synchronized'}
+                <span
+                  className={`font-mono text-[10px] ${saveState === 'error' ? 'text-rose-300' : saveState === 'saved' ? 'text-emerald-300/70' : 'text-white/50'}`}
+                  title={saveError ?? 'Project persistence status'}
+                  role="status"
+                  aria-live="polite"
+                >
+                  {saveState === 'saving'
+                    ? 'Saving changes...'
+                    : saveState === 'unsaved'
+                      ? 'Unsaved changes'
+                      : saveState === 'error'
+                        ? 'Save failed'
+                        : saving
+                          ? 'Working...'
+                          : 'All project changes saved'}
                 </span>
+                {saveState === 'error' && (
+                  <button
+                    type="button"
+                    onClick={() => void handleRetrySave()}
+                    className="text-[10px] font-semibold text-[#55D8F2] hover:text-white underline underline-offset-2"
+                    title={saveError ?? 'Retry project save'}
+                  >
+                    Retry
+                  </button>
+                )}
               </div>
             </div>
           </div>
@@ -707,7 +856,7 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
                 projectName={currentProject.name}
                 files={currentProject.files}
                 issues={allIssues}
-                specSourceInSync={true}
+                specSourceInSync={isMql5SourceInSync(currentProject.spec, currentProject.files)}
                 onFileContentChange={handleFileContentChange}
                 onRegenerateMql5={handleRegenerateMql5}
               />

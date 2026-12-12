@@ -82,18 +82,18 @@ function ensureMql5LanguageRegistered(m: typeof monaco) {
     base: 'vs-dark',
     inherit: true,
     rules: [
-      { token: 'keyword.directive', foreground: '55D8F2', fontStyle: 'bold' },
-      { token: 'keyword', foreground: 'AD78FF', fontStyle: 'bold' },
+      { token: 'keyword.directive', foreground: 'A985E6', fontStyle: 'bold' },
+      { token: 'keyword', foreground: 'C9A9F3', fontStyle: 'bold' },
       { token: 'type.identifier', foreground: '35D6A0' },
       { token: 'number', foreground: 'F6AD55' },
       { token: 'string', foreground: '9AE6B4' },
       { token: 'comment', foreground: '6B7280' },
     ],
     colors: {
-      'editor.background': '#0B0814',
-      'editor.lineHighlightBackground': '#1B1330',
-      'editorLineNumber.foreground': '#4C3D70',
-      'editor.selectionBackground': '#8755E844',
+      'editor.background': '#17131D',
+      'editor.lineHighlightBackground': '#2B2436',
+      'editorLineNumber.foreground': '#9588A5',
+      'editor.selectionBackground': '#7350B555',
     },
   });
 }
@@ -287,7 +287,7 @@ export function CodeEditorPanel({
                 readOnly: Boolean(activeFile.readOnly),
                 minimap: { enabled: true },
                 fontSize: 13,
-                fontFamily: 'JetBrains Mono, ui-monospace, monospace',
+                fontFamily: 'IBM Plex Mono, ui-monospace, monospace',
                 wordWrap: 'off',
                 automaticLayout: true,
                 scrollBeyondLastLine: false,

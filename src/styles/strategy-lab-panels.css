@@ -1,0 +1,158 @@
+/* Strategy Lab panel finishing layer.
+   Scoped to the Strategy Lab root so other MEVO products retain their own palettes. */
+
+.mevo-design-system {
+  --mevo-input-bg: #17131D;
+  --mevo-input-border: #403649;
+  --mevo-panel-gradient: linear-gradient(155deg, #2B2436 0%, #211B2B 58%, #17131D 100%);
+  --mevo-selected-bg: color-mix(in srgb, var(--mevo-primary) 22%, transparent);
+}
+
+/* Existing dark EA, indicator, AI and source-editor surfaces */
+.mevo-design-system [class~="bg-[#130E22]"] {
+  background-color: var(--mevo-dark-surface) !important;
+}
+.mevo-design-system [class~="bg-[#0B0814]"],
+.mevo-design-system [class~="bg-[#0E0A18]"] {
+  background-color: var(--mevo-dark-canvas) !important;
+}
+.mevo-design-system [class~="bg-[#1B1330]"],
+.mevo-design-system [class~="bg-[#241842]"],
+.mevo-design-system [class~="bg-[#1C1433]"] {
+  background-color: var(--mevo-dark-raised) !important;
+}
+.mevo-design-system [class~="border-[#2D1F4B]"],
+.mevo-design-system [class~="border-[#241638]"],
+.mevo-design-system [class~="border-[#352252]"] {
+  border-color: var(--mevo-dark-border) !important;
+}
+
+/* Brand accents: replace the legacy cyan/electric-purple mix with MEVO amethyst. */
+.mevo-design-system [class~="text-[#55D8F2]"],
+.mevo-design-system [class~="text-[#AD78FF]"] {
+  color: var(--mevo-gradient-light) !important;
+}
+.mevo-design-system [class~="text-[#8755E8]"],
+.mevo-design-system [class~="text-[#7357C8]"] {
+  color: var(--mevo-primary) !important;
+}
+.mevo-design-system [class~="bg-[#8755E8]"],
+.mevo-design-system [class~="bg-[#7357C8]"] {
+  background-color: var(--mevo-primary) !important;
+}
+.mevo-design-system [class~="border-[#8755E8]"],
+.mevo-design-system [class~="border-[#7357C8]"] {
+  border-color: var(--mevo-primary) !important;
+}
+.mevo-design-system [class~="accent-[#8755E8]"],
+.mevo-design-system [class~="accent-[#7357C8]"] {
+  accent-color: var(--mevo-primary) !important;
+}
+.mevo-design-system [class*="bg-[#8755E8]/25"] {
+  background-color: var(--mevo-selected-bg) !important;
+}
+.mevo-design-system [class*="border-[#55D8F2]/40"] {
+  border-color: color-mix(in srgb, var(--mevo-gradient-light) 44%, transparent) !important;
+}
+
+/* Light working surfaces used by the visual builder and export/validation panels. */
+.mevo-design-system [class~="bg-[#F6F8FA]"] {
+  background-color: var(--mevo-canvas) !important;
+}
+.mevo-design-system [class~="bg-[#F1F4F7]"],
+.mevo-design-system [class~="bg-[#F8FAFC]"] {
+  background-color: var(--mevo-hover) !important;
+}
+.mevo-design-system [class~="bg-[#F1EDFA]"],
+.mevo-design-system [class~="bg-[#E8E1F6]"] {
+  background-color: var(--mevo-primary-soft) !important;
+}
+.mevo-design-system [class~="border-[#DDE3EA]"] {
+  border-color: var(--mevo-border) !important;
+}
+.mevo-design-system [class~="border-[#E8EDF2]"] {
+  border-color: var(--mevo-border-soft) !important;
+}
+.mevo-design-system [class~="border-[#D9D0EF]"] {
+  border-color: var(--mevo-border-strong) !important;
+}
+.mevo-design-system [class~="text-[#1B2634]"] {
+  color: var(--mevo-text) !important;
+}
+.mevo-design-system [class~="text-[#344253]"] {
+  color: var(--mevo-text-secondary) !important;
+}
+.mevo-design-system [class~="text-[#697789]"] {
+  color: var(--mevo-text-muted) !important;
+}
+.mevo-design-system [class~="text-[#8793A1]"],
+.mevo-design-system [class~="text-[#96A1AF]"] {
+  color: var(--mevo-text-subtle) !important;
+}
+.mevo-design-system [class~="text-[#5F46AC]"] {
+  color: var(--mevo-primary-hover) !important;
+}
+.mevo-design-system [class~="bg-[#7357C8]"] {
+  background-color: var(--mevo-primary) !important;
+}
+
+/* Hover and focus states that were authored as Tailwind arbitrary-value variants. */
+.mevo-design-system [class*="hover:bg-[#241842]"]:hover,
+.mevo-design-system [class*="hover:bg-[#1B1330]"]:hover {
+  background-color: var(--mevo-dark-raised) !important;
+}
+.mevo-design-system [class*="hover:bg-[#AD78FF]"]:hover {
+  background-color: var(--mevo-primary-hover) !important;
+}
+.mevo-design-system [class*="hover:bg-[#F8FAFC]"]:hover,
+.mevo-design-system [class*="hover:bg-[#F1F4F7]"]:hover {
+  background-color: var(--mevo-hover) !important;
+}
+.mevo-design-system [class*="hover:border-[#7357C8]"]:hover,
+.mevo-design-system [class*="focus:border-[#7357C8]"]:focus {
+  border-color: var(--mevo-primary) !important;
+}
+.mevo-design-system [class*="focus:ring-[#7357C8]"]:focus {
+  --tw-ring-color: var(--mevo-focus-ring) !important;
+}
+
+/* React Flow controls and minimap are part of the workspace, so keep them on-brand. */
+.mevo-design-system .react-flow__background {
+  --xy-background-pattern-color-props: #E5DFEC;
+}
+.mevo-design-system .react-flow__controls {
+  background: var(--mevo-surface) !important;
+  border-color: var(--mevo-border) !important;
+  box-shadow: 0 8px 20px -14px rgba(37, 26, 48, 0.32);
+}
+.mevo-design-system .react-flow__controls-button {
+  background: var(--mevo-surface) !important;
+  border-color: var(--mevo-border) !important;
+}
+.mevo-design-system .react-flow__controls-button:hover {
+  background: var(--mevo-hover) !important;
+}
+.mevo-design-system .react-flow__minimap {
+  border-color: var(--mevo-border) !important;
+  box-shadow: 0 8px 20px -14px rgba(37, 26, 48, 0.25);
+}
+
+/* Keep the code editor a deliberately dark, low-glare precision surface. */
+.mevo-design-system .monaco-editor,
+.mevo-design-system .monaco-editor .margin,
+.mevo-design-system .monaco-editor-background {
+  background-color: #17131D !important;
+}
+
+/* Small, consistent component details. */
+.mevo-design-system input,
+.mevo-design-system select,
+.mevo-design-system textarea {
+  accent-color: var(--mevo-primary);
+}
+.mevo-design-system button:focus-visible,
+.mevo-design-system input:focus-visible,
+.mevo-design-system select:focus-visible,
+.mevo-design-system textarea:focus-visible {
+  outline-color: var(--mevo-primary);
+}

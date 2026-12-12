@@ -38,7 +38,7 @@ export function IndicatorBuilderPanel({ spec, onSpecChange }: IndicatorBuilderPa
           index: nextIdx,
           name: `SignalBuffer${nextIdx}`,
           plotType: 'LINE',
-          colorHex: '#55D8F2',
+          colorHex: '#9270D0',
           lineWidth: 2,
           style: 'SOLID',
         },

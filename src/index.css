@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "./styles/mevo-design-system.css";
+@import "./styles/strategy-lab-panels.css";
 
 @theme {
   --font-display: "Sora", ui-sans-serif, system-ui, sans-serif;

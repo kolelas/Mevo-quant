@@ -62,3 +62,11 @@ Before calling this production-ready:
 - Session display preferences and manually entered calendar events persist in browser local storage.
 - Calendar events support a title, date/time and low/medium/high impact marker. Events are drawn only when they fall within the visible chart's time range.
 - Important limitation: there is no verified external economic-news calendar connected. Markers are user-entered only and must not be interpreted as a live news feed. The chart itself still uses synthetic demonstration bars; historical event placement is illustrative until a real market-data feed is integrated.
+
+
+## Custom session configuration and calendar import
+
+- Session hours can be edited per named session and stored as browser preferences. Supported time zones include Johannesburg, London, New York, Chicago, Los Angeles, Tokyo, Singapore, Sydney and UTC. IANA time-zone identifiers handle daylight-saving changes where applicable.
+- Session overlays and countdown use the same saved custom hours and time zone. Overnight windows are supported; weekly weekend closures remain in effect.
+- Calendar events can be entered manually or imported from CSV. The CSV format requires a header row followed by `time,title,impact`; impact must be `high`, `medium` or `low`. Date/time values should include an explicit time zone or UTC offset to avoid ambiguity.
+- CSV import is local browser import, not a live external news feed. It does not validate event accuracy or fetch announcements. Imported records are stored with the same local calendar events.

@@ -1,355 +1,206 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { VelaWorkspace } from '@luxalgo/vela/workspace';
-import { Activity, AlertCircle, Layers3, Save, Trash2, FolderOpen, Pencil, Check, X, Search, Plus, SlidersHorizontal } from 'lucide-react';
-import { MevoSimulatedProvider } from '../data/MevoSimulatedProvider';
+import { useEffect, useMemo, useState } from 'react';
+import { Activity, BarChart3, CandlestickChart, ChevronDown, Crosshair, Layers3, Maximize2, Plus, RefreshCw, Save, Search, Settings2, SlidersHorizontal, Trash2, X } from 'lucide-react';
 import './charting-terminal.css';
 
-type SavedLayout = { id: string; name: string; savedAt: string; state: unknown };
-type NativeIndicatorInfo = {
-  readonly type: string;
-  readonly title: string;
-  readonly supported: boolean;
-  readonly present: boolean;
-  readonly multiInstance?: boolean;
-  readonly beta?: boolean;
-};
+type Bar = { time: number; open: number; high: number; low: number; close: number; volume?: number };
+type AssetClass = 'stocks' | 'forex' | 'crypto' | 'commodities';
+type SymbolInfo = { symbol: string; assetClass: AssetClass; label: string };
+type Study = 'ema' | 'sma' | 'bollinger' | 'vwap' | 'volume';
+type SavedWorkspace = { id: string; name: string; symbols: string[]; timeframe: string; studies: Study[]; layout: '1' | '2' | '4'; savedAt: string };
 
-const SAVED_LAYOUTS_KEY = 'mevo-charting-saved-layouts-v1';
-const MAX_SAVED_LAYOUTS = 20;
-const INDICATOR_CATEGORIES = ['All', 'Trend', 'Momentum', 'Volatility', 'Levels'] as const;
-const CURATED_INDICATORS = [
-  { type: 'ema', category: 'Trend', description: 'Exponential average of recent closing prices.' },
-  { type: 'sma', category: 'Trend', description: 'Simple average of closing prices over a selected period.' },
-  { type: 'supertrend', category: 'Trend', description: 'Volatility-based trend overlay for chart study.' },
-  { type: 'average-directional-index', category: 'Trend', description: 'Measures trend strength, not its direction.' },
-  { type: 'rsi', category: 'Momentum', description: 'Momentum oscillator comparing recent gains and losses.' },
-  { type: 'macd', category: 'Momentum', description: 'Compares moving-average momentum and its signal line.' },
-  { type: 'commodity-channel-index', category: 'Momentum', description: 'Measures how far price deviates from its statistical average.' },
-  { type: 'bollinger-bands', category: 'Volatility', description: 'A moving average with volatility-based outer bands.' },
-  { type: 'average-true-range', category: 'Volatility', description: 'Measures recent price range; it does not indicate direction.' },
-  { type: 'vwap', category: 'Levels', description: 'Volume-weighted average price, anchored by the study settings.' },
-  { type: 'pivot-points', category: 'Levels', description: 'Reference levels calculated from prior-period price data.' },
-] as const;
+const SYMBOLS: SymbolInfo[] = [
+  { symbol: 'EURUSD', assetClass: 'forex', label: 'Euro / US Dollar' },
+  { symbol: 'GBPUSD', assetClass: 'forex', label: 'British Pound / US Dollar' },
+  { symbol: 'USDJPY', assetClass: 'forex', label: 'US Dollar / Japanese Yen' },
+  { symbol: 'AUDUSD', assetClass: 'forex', label: 'Australian Dollar / US Dollar' },
+  { symbol: 'XAUUSD', assetClass: 'commodities', label: 'Gold / US Dollar' },
+  { symbol: 'XAGUSD', assetClass: 'commodities', label: 'Silver / US Dollar' },
+  { symbol: 'WTIUSD', assetClass: 'commodities', label: 'WTI Crude Oil' },
+  { symbol: 'BRENT', assetClass: 'commodities', label: 'Brent Crude Oil' },
+  { symbol: 'BTCUSD', assetClass: 'crypto', label: 'Bitcoin / US Dollar' },
+  { symbol: 'ETHUSD', assetClass: 'crypto', label: 'Ethereum / US Dollar' },
+  { symbol: 'SOLUSD', assetClass: 'crypto', label: 'Solana / US Dollar' },
+  { symbol: 'XRPUSD', assetClass: 'crypto', label: 'XRP / US Dollar' },
+  { symbol: 'AAPL', assetClass: 'stocks', label: 'Apple Inc.' },
+  { symbol: 'MSFT', assetClass: 'stocks', label: 'Microsoft' },
+  { symbol: 'NVDA', assetClass: 'stocks', label: 'NVIDIA' },
+  { symbol: 'TSLA', assetClass: 'stocks', label: 'Tesla' },
+];
+const TIMEFRAMES = [{ value: '1m', label: '1m' }, { value: '5m', label: '5m' }, { value: '15m', label: '15m' }, { value: '1h', label: '1H' }, { value: '4h', label: '4H' }, { value: '1d', label: '1D' }, { value: '1w', label: '1W' }];
+const STUDIES: { id: Study; label: string; color: string; description: string }[] = [
+  { id: 'ema', label: 'EMA 20', color: '#b58cff', description: 'Exponential moving average' },
+  { id: 'sma', label: 'SMA 50', color: '#46c6ff', description: 'Simple moving average' },
+  { id: 'bollinger', label: 'Bollinger Bands', color: '#f3bd72', description: 'Volatility envelope' },
+  { id: 'vwap', label: 'VWAP', color: '#42d9b0', description: 'Volume-weighted average price' },
+  { id: 'volume', label: 'Volume', color: '#7b91b7', description: 'Synthetic volume bars' },
+];
+const STORAGE_KEY = 'mevo-charting-workspaces-v2';
 
-function readSavedLayouts(): SavedLayout[] {
-  try {
-    const raw = localStorage.getItem(SAVED_LAYOUTS_KEY);
-    if (!raw) return [];
-    const parsed: unknown = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter((item): item is SavedLayout =>
-      !!item && typeof item === 'object' &&
-      typeof item.id === 'string' && typeof item.name === 'string' &&
-      typeof item.savedAt === 'string' && 'state' in item
-    ).slice(0, MAX_SAVED_LAYOUTS);
-  } catch {
-    return [];
-  }
+function average(values: number[], period: number, exponential = false): (number | null)[] {
+  const result: (number | null)[] = [];
+  let previous: number | null = null;
+  const alpha = 2 / (period + 1);
+  values.forEach((value, index) => {
+    if (index + 1 < period) { result.push(null); return; }
+    if (exponential) {
+      previous = previous === null ? values.slice(index + 1 - period, index + 1).reduce((a, b) => a + b, 0) / period : value * alpha + previous * (1 - alpha);
+      result.push(previous);
+    } else result.push(values.slice(index + 1 - period, index + 1).reduce((a, b) => a + b, 0) / period);
+  });
+  return result;
 }
 
-function writeSavedLayouts(layouts: SavedLayout[]) {
-  try {
-    localStorage.setItem(SAVED_LAYOUTS_KEY, JSON.stringify(layouts.slice(0, MAX_SAVED_LAYOUTS)));
-    return true;
-  } catch {
-    return false;
-  }
+function formatPrice(value: number, symbol: string) {
+  const digits = symbol.includes('JPY') ? 3 : ['XAUUSD', 'XAGUSD', 'WTIUSD', 'BRENT'].includes(symbol) ? 2 : ['BTCUSD', 'ETHUSD', 'SOLUSD'].includes(symbol) ? 1 : value < 10 ? 5 : 2;
+  return value.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+}
+
+function ChartPanel({ symbol, timeframe, studies, onSymbolChange, index }: { symbol: string; timeframe: string; studies: Study[]; onSymbolChange: (symbol: string) => void; index: number }) {
+  const [bars, setBars] = useState<Bar[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [crosshair, setCrosshair] = useState<{ x: number; y: number } | null>(null);
+  const [symbolMenu, setSymbolMenu] = useState(false);
+  const [query, setQuery] = useState('');
+  const [chartStyle, setChartStyle] = useState<'candles' | 'line'>('candles');
+  const selected = SYMBOLS.find((item) => item.symbol === symbol) ?? SYMBOLS[0];
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setError('');
+    const params = new URLSearchParams({ assetClass: selected.assetClass, symbol, timeframe, limit: '180' });
+    fetch('/api/v1/charting/bars?' + params.toString())
+      .then(async (response) => {
+        if (!response.ok) throw new Error('Chart data request failed (' + response.status + ').');
+        const payload = await response.json() as { bars?: Bar[] };
+        if (!Array.isArray(payload.bars) || payload.bars.length === 0) throw new Error('No demonstration bars are available for this selection.');
+        if (active) setBars(payload.bars);
+      })
+      .catch((reason: unknown) => { if (active) setError(reason instanceof Error ? reason.message : 'Chart data could not be loaded.'); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [symbol, timeframe, selected.assetClass]);
+
+  const metrics = useMemo(() => {
+    const closes = bars.map((bar) => bar.close);
+    const ema = average(closes, 20, true);
+    const sma = average(closes, 50);
+    const middle = average(closes, 20);
+    const deviation = closes.map((_, i) => {
+      if (i < 19) return null;
+      const sample = closes.slice(i - 19, i + 1);
+      const mean = sample.reduce((a, b) => a + b, 0) / sample.length;
+      return Math.sqrt(sample.reduce((sum, n) => sum + (n - mean) ** 2, 0) / sample.length);
+    });
+    const vwap: (number | null)[] = [];
+    let pv = 0; let volume = 0;
+    bars.forEach((bar) => { const v = bar.volume ?? 1; pv += ((bar.high + bar.low + bar.close) / 3) * v; volume += v; vwap.push(pv / volume); });
+    return { ema, sma, middle, deviation, vwap };
+  }, [bars]);
+
+  const plot = useMemo(() => {
+    if (!bars.length) return null;
+    const width = 1000; const height = 440; const left = 12; const right = 78; const top = 18; const bottom = 56;
+    const min = Math.min(...bars.map((bar) => bar.low)); const max = Math.max(...bars.map((bar) => bar.high));
+    const pad = (max - min) * 0.09 || Math.abs(max) * 0.002;
+    const low = min - pad; const high = max + pad;
+    const xStep = (width - left - right) / bars.length;
+    const x = (i: number) => left + xStep * (i + 0.5);
+    const y = (value: number) => top + (high - value) / (high - low) * (height - top - bottom);
+    const points = (values: (number | null)[]) => values.map((value, i) => value === null ? '' : x(i) + ',' + y(value)).filter(Boolean).join(' ');
+    return { width, height, left, right, top, bottom, low, high, xStep, x, y, points, last: bars[bars.length - 1] };
+  }, [bars]);
+
+  const filteredSymbols = SYMBOLS.filter((item) => (item.symbol + ' ' + item.label).toLowerCase().includes(query.toLowerCase()));
+  const last = bars[bars.length - 1];
+  const change = bars.length > 1 && last ? ((last.close - bars[bars.length - 2].close) / bars[bars.length - 2].close) * 100 : 0;
+
+  return (
+    <article className="mevo-chart-panel">
+      <div className="mevo-chart-panel-toolbar">
+        <div className="mevo-chart-symbol-wrap">
+          <button type="button" className="mevo-chart-symbol-trigger" onClick={() => setSymbolMenu(!symbolMenu)} aria-expanded={symbolMenu}>
+            <span className="mevo-chart-symbol-code">{symbol}</span><ChevronDown size={13} />
+          </button>
+          <span className="mevo-chart-symbol-name">{selected.label}</span>
+          {symbolMenu && <div className="mevo-chart-symbol-menu">
+            <div className="mevo-chart-symbol-search"><Search size={13} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search symbols" autoFocus /></div>
+            {filteredSymbols.map((item) => <button type="button" key={item.symbol} onClick={() => { onSymbolChange(item.symbol); setSymbolMenu(false); setQuery(''); }}><strong>{item.symbol}</strong><span>{item.label}</span></button>)}
+          </div>}
+        </div>
+        <div className="mevo-chart-panel-actions">
+          <div className="mevo-chart-timeframes">{TIMEFRAMES.map((item) => <button type="button" key={item.value} className={timeframe === item.value ? 'active' : ''} onClick={() => { /* timeframe is controlled by the workspace toolbar */ }}>{item.label}</button>)}</div>
+          <button type="button" className={'mevo-chart-icon-action ' + (chartStyle === 'line' ? 'active' : '')} title="Toggle line/candles" onClick={() => setChartStyle(chartStyle === 'candles' ? 'line' : 'candles')}><CandlestickChart size={14} /></button>
+        </div>
+      </div>
+      <div className="mevo-chart-price-strip">
+        {last ? <><strong>{formatPrice(last.close, symbol)}</strong><span className={change >= 0 ? 'positive' : 'negative'}>{change >= 0 ? '+' : ''}{change.toFixed(2)}%</span><span className="mevo-chart-strip-muted">DEMO SERIES</span></> : <span>Loading series…</span>}
+      </div>
+      <div className="mevo-chart-svg-wrap">
+        {loading ? <div className="mevo-chart-state"><RefreshCw size={17} className="mevo-chart-spin" />Loading simulated series</div> : error || !plot ? <div className="mevo-chart-state is-error">{error || 'No chart data.'}</div> : (
+          <svg className="mevo-chart-svg" viewBox={'0 0 ' + plot.width + ' ' + plot.height} role="img" aria-label={symbol + ' simulated ' + timeframe + ' candlestick chart'} onMouseMove={(event) => { const rect = event.currentTarget.getBoundingClientRect(); setCrosshair({ x: (event.clientX - rect.left) / rect.width * plot.width, y: (event.clientY - rect.top) / rect.height * plot.height }); }} onMouseLeave={() => setCrosshair(null)}>
+            {Array.from({ length: 6 }, (_, i) => { const value = plot.high - (plot.high - plot.low) * i / 5; const y = plot.y(value); return <g key={i}><line x1={plot.left} x2={plot.width - plot.right + 4} y1={y} y2={y} className="mevo-chart-gridline" /><text x={plot.width - plot.right + 12} y={y + 4} className="mevo-chart-axis-label">{formatPrice(value, symbol)}</text></g>; })}
+            {bars.map((bar, i) => { const x = plot.x(i); const bodyTop = plot.y(Math.max(bar.open, bar.close)); const bodyBottom = plot.y(Math.min(bar.open, bar.close)); const bullish = bar.close >= bar.open; const candleWidth = Math.max(1.4, plot.xStep * 0.62); return chartStyle === 'line' ? null : <g key={bar.time}><line x1={x} x2={x} y1={plot.y(bar.high)} y2={plot.y(bar.low)} className={bullish ? 'mevo-chart-wick up' : 'mevo-chart-wick down'} /><rect x={x - candleWidth / 2} y={bodyTop} width={candleWidth} height={Math.max(1.2, bodyBottom - bodyTop)} rx=".7" className={bullish ? 'mevo-chart-candle up' : 'mevo-chart-candle down'} /></g>; })}
+            {chartStyle === 'line' && <polyline points={bars.map((bar, i) => plot.x(i) + ',' + plot.y(bar.close)).join(' ')} className="mevo-chart-close-line" />}
+            {studies.includes('ema') && <polyline points={plot.points(metrics.ema)} className="mevo-chart-study ema" />}
+            {studies.includes('sma') && <polyline points={plot.points(metrics.sma)} className="mevo-chart-study sma" />}
+            {studies.includes('bollinger') && <><polyline points={plot.points(metrics.middle.map((v, i) => v === null || metrics.deviation[i] === null ? null : v + 2 * (metrics.deviation[i] as number)))} className="mevo-chart-study bollinger" /><polyline points={plot.points(metrics.middle.map((v, i) => v === null || metrics.deviation[i] === null ? null : v - 2 * (metrics.deviation[i] as number)))} className="mevo-chart-study bollinger" /></>}
+            {studies.includes('vwap') && <polyline points={plot.points(metrics.vwap)} className="mevo-chart-study vwap" />}
+            {studies.includes('volume') && bars.map((bar, i) => { const maxVolume = Math.max(...bars.map((b) => b.volume ?? 0)) || 1; const h = (bar.volume ?? 0) / maxVolume * 36; return <rect key={'v' + bar.time} x={plot.x(i) - plot.xStep * .3} y={plot.height - 42 - h} width={plot.xStep * .6} height={h} className={bar.close >= bar.open ? 'mevo-chart-volume up' : 'mevo-chart-volume down'} />; })}
+            {Array.from({ length: 5 }, (_, i) => { const index = Math.round(i * (bars.length - 1) / 4); const date = new Date(bars[index].time * 1000); return <text key={i} x={plot.x(index)} y={plot.height - 12} textAnchor="middle" className="mevo-chart-axis-label">{date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}</text>; })}
+            {crosshair && <g><line x1={crosshair.x} x2={crosshair.x} y1={plot.top} y2={plot.height - plot.bottom} className="mevo-chart-crosshair" /><line x1={plot.left} x2={plot.width - plot.right} y1={crosshair.y} y2={crosshair.y} className="mevo-chart-crosshair" /></g>}
+          </svg>
+        )}
+      </div>
+      <div className="mevo-chart-panel-footer"><span>{studies.length ? studies.map((id) => STUDIES.find((s) => s.id === id)?.label).join(' · ') : 'No studies enabled'}</span><span>Chart {index + 1} · Synthetic data only</span></div>
+    </article>
+  );
 }
 
 export function ChartingTerminal() {
-  const hostRef = useRef<HTMLDivElement | null>(null);
-  const workspaceRef = useRef<InstanceType<typeof VelaWorkspace> | null>(null);
-  const mountedRef = useRef(false);
-  const [status, setStatus] = useState('Preparing synthetic demonstration series…');
-  const [error, setError] = useState('');
-  const [managerOpen, setManagerOpen] = useState(false);
-  const [savedLayouts, setSavedLayouts] = useState<SavedLayout[]>([]);
-  const [layoutName, setLayoutName] = useState('');
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [editingName, setEditingName] = useState('');
-  const [indicatorOpen, setIndicatorOpen] = useState(false);
-  const [indicatorSearch, setIndicatorSearch] = useState('');
-  const [indicatorCategory, setIndicatorCategory] = useState<(typeof INDICATOR_CATEGORIES)[number]>('All');
-  const [nativeCatalog, setNativeCatalog] = useState<NativeIndicatorInfo[]>([]);
-  const [indicatorLoading, setIndicatorLoading] = useState(false);
-  const [indicatorError, setIndicatorError] = useState('');
-
-  const refreshNativeCatalog = useCallback(async () => {
-    const workspace = workspaceRef.current;
-    if (!workspace) return;
-    setIndicatorLoading(true);
-    setIndicatorError('');
-    try {
-      const catalog = await workspace.chart.availableNativeIndicators();
-      if (mountedRef.current) setNativeCatalog(catalog as NativeIndicatorInfo[]);
-    } catch (reason) {
-      if (mountedRef.current) setIndicatorError(reason instanceof Error ? reason.message : 'The native indicator catalogue could not be loaded.');
-    } finally {
-      if (mountedRef.current) setIndicatorLoading(false);
-    }
-  }, []);
-
-  useEffect(() => setSavedLayouts(readSavedLayouts()), []);
+  const [symbols, setSymbols] = useState(['EURUSD', 'BTCUSD', 'XAUUSD', 'AAPL']);
+  const [timeframe, setTimeframe] = useState('1h');
+  const [layout, setLayout] = useState<'1' | '2' | '4'>('1');
+  const [studies, setStudies] = useState<Study[]>(['volume']);
+  const [studyOpen, setStudyOpen] = useState(false);
+  const [savedOpen, setSavedOpen] = useState(false);
+  const [saveName, setSaveName] = useState('');
+  const [saved, setSaved] = useState<SavedWorkspace[]>([]);
+  const [status, setStatus] = useState('Synthetic demonstration feed · not connected to a market data provider');
 
   useEffect(() => {
-    const host = hostRef.current;
-    if (!host) return;
+    try { const raw = localStorage.getItem(STORAGE_KEY); if (raw) setSaved(JSON.parse(raw) as SavedWorkspace[]); } catch { /* invalid local workspace data is ignored */ }
+  }, []);
 
-    let mounted = true;
-    mountedRef.current = true;
-    try {
-      const workspace = new VelaWorkspace(host, {
-        layout: '1',
-        symbol: 'EURUSD',
-        timeframe: '60',
-        bars: 240,
-        priceStyle: 'candles',
-        theme: {
-          background: '#050916',
-          textColor: '#e8efff',
-          gridColor: 'rgba(132,148,179,.14)',
-          borderColor: 'rgba(132,148,179,.18)',
-          upColor: '#45dfb1',
-          downColor: '#e56b91',
-          fontFamily: 'Inter, ui-sans-serif, system-ui, sans-serif',
-        },
-        upColor: '#45dfb1',
-        downColor: '#e56b91',
-        volume: true,
-        glow: 0.25,
-        live: false,
-        timeframes: ['1', '5', '15', '60', '240', 'D', 'W'],
-        providers: {
-          mevo: () => new MevoSimulatedProvider((message) => {
-            if (mounted) setStatus(message);
-          }),
-        },
-        cells: {
-          main: { symbol: 'EURUSD', timeframe: '60', bars: 240 },
-          crypto: { symbol: 'BTCUSD', timeframe: '60', bars: 240 },
-          metals: { symbol: 'XAUUSD', timeframe: '60', bars: 240 },
-          equities: { symbol: 'AAPL', timeframe: '60', bars: 240 },
-        },
-        sync: { crosshair: true },
-        persist: 'mevo-charting-workspace-v1',
-        maxWebglCells: 4,
-        layoutMode: 'auto',
-        autofocus: false,
-      });
-      workspaceRef.current = workspace;
-      workspace.on('cell:active', () => { void refreshNativeCatalog(); });
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'The chart workspace could not be started.');
-    }
-
-    return () => {
-      mounted = false;
-      mountedRef.current = false;
-      workspaceRef.current?.destroy();
-      workspaceRef.current = null;
-    };
-  }, [refreshNativeCatalog]);
-
-  const saveLayout = () => {
-    const workspace = workspaceRef.current;
-    const name = layoutName.trim();
-    if (!workspace || !name) return;
-    if (savedLayouts.length >= MAX_SAVED_LAYOUTS) {
-      setStatus(`Saved layout limit reached (${MAX_SAVED_LAYOUTS}). Delete one before saving another.`);
-      return;
-    }
-    try {
-      const snapshot = JSON.parse(JSON.stringify(workspace.getState())) as unknown;
-      const next = [{ id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, name, savedAt: new Date().toISOString(), state: snapshot }, ...savedLayouts];
-      if (!writeSavedLayouts(next)) throw new Error('Browser storage is unavailable or full.');
-      setSavedLayouts(next);
-      setLayoutName('');
-      setStatus(`Saved layout “${name}”.`);
-    } catch (reason) {
-      setStatus(reason instanceof Error ? reason.message : 'Could not save this layout.');
-    }
+  const visibleSymbols = symbols.slice(0, Number(layout));
+  const toggleStudy = (study: Study) => setStudies((current) => current.includes(study) ? current.filter((item) => item !== study) : [...current, study]);
+  const persist = (items: SavedWorkspace[]) => { setSaved(items); try { localStorage.setItem(STORAGE_KEY, JSON.stringify(items)); } catch { setStatus('Browser storage is unavailable; workspace was not saved.'); } };
+  const saveWorkspace = () => {
+    if (!saveName.trim()) return;
+    const item: SavedWorkspace = { id: Date.now().toString(), name: saveName.trim(), symbols, timeframe, studies, layout, savedAt: new Date().toISOString() };
+    persist([item, ...saved].slice(0, 20)); setSaveName(''); setStatus('Workspace saved in this browser.');
   };
-
-  const loadLayout = (layout: SavedLayout) => {
-    const workspace = workspaceRef.current;
-    if (!workspace) return;
-    try {
-      workspace.applyState(layout.state as Parameters<typeof workspace.applyState>[0]);
-      setStatus(`Loaded layout “${layout.name}”.`);
-      setManagerOpen(false);
-    } catch (reason) {
-      setStatus(reason instanceof Error ? reason.message : 'This saved layout could not be loaded.');
-    }
-  };
-
-  const deleteLayout = (id: string) => {
-    const next = savedLayouts.filter((layout) => layout.id !== id);
-    if (!writeSavedLayouts(next)) {
-      setStatus('Could not update browser storage.');
-      return;
-    }
-    setSavedLayouts(next);
-    setStatus('Saved layout deleted.');
-  };
-
-  const beginRename = (layout: SavedLayout) => {
-    setEditingId(layout.id);
-    setEditingName(layout.name);
-  };
-
-  const commitRename = () => {
-    if (!editingId || !editingName.trim()) return;
-    const next = savedLayouts.map((layout) => layout.id === editingId ? { ...layout, name: editingName.trim() } : layout);
-    if (!writeSavedLayouts(next)) {
-      setStatus('Could not update browser storage.');
-      return;
-    }
-    setSavedLayouts(next);
-    setEditingId(null);
-    setEditingName('');
-    setStatus('Saved layout renamed.');
-  };
-
-  const addIndicator = (item: (typeof CURATED_INDICATORS)[number]) => {
-    const chart = workspaceRef.current?.chart;
-    const info = nativeCatalog.find((entry) => entry.type === item.type);
-    if (!chart || !info?.supported || (info.present && !info.multiInstance)) return;
-    try {
-      const handle = chart.addNativeIndicator(item.type);
-      setStatus(`Adding ${info.title} to the active chart…`);
-      handle.on('ready', () => setStatus(`${info.title} added to the active chart.`));
-      handle.on('error', ({ error: indicatorFailure }) => setStatus(`${info.title}: ${indicatorFailure.message}`));
-      void refreshNativeCatalog();
-    } catch (reason) {
-      setStatus(reason instanceof Error ? reason.message : `Could not add ${info.title}.`);
-    }
-  };
-
-  const filteredIndicators = CURATED_INDICATORS.filter((item) => {
-    const info = nativeCatalog.find((entry) => entry.type === item.type);
-    const matchesCategory = indicatorCategory === 'All' || item.category === indicatorCategory;
-    const matchesSearch = !indicatorSearch.trim() || `${info?.title ?? item.type} ${item.description}`.toLowerCase().includes(indicatorSearch.trim().toLowerCase());
-    return !!info && matchesCategory && matchesSearch;
-  });
+  const loadWorkspace = (item: SavedWorkspace) => { setSymbols(item.symbols); setTimeframe(item.timeframe); setStudies(item.studies); setLayout(item.layout); setSavedOpen(false); setStatus('Workspace "' + item.name + '" loaded.'); };
 
   return (
-    <section className="mevo-chart-terminal" aria-label="Interactive simulated chart workspace">
-      <div className="mevo-chart-terminal-meta">
-        <span className="mevo-chart-terminal-source"><Activity size={12} /> SIMULATED DATA</span>
-        <span className="mevo-chart-terminal-meta-copy">Stocks · Forex · Crypto · Commodities</span>
-        <span className="mevo-chart-terminal-meta-copy">Single · 2-chart · 4-chart layouts</span>
-      </div>
-
-      <div className="mevo-chart-layout-actions">
-        <div className="mevo-chart-layout-copy"><Layers3 size={14} /> Workspace presets <span>{savedLayouts.length}/{MAX_SAVED_LAYOUTS}</span></div>
-        <div className="mevo-chart-layout-toolbar">
-          <button type="button" className="mevo-chart-layout-button" onClick={() => { setIndicatorOpen((open) => !open); if (!indicatorOpen) void refreshNativeCatalog(); }} aria-expanded={indicatorOpen}>
-            <SlidersHorizontal size={14} /> {indicatorOpen ? 'Close studies' : 'Quick studies'}
-          </button>
-          <button type="button" className="mevo-chart-layout-button" onClick={() => setManagerOpen((open) => !open)} aria-expanded={managerOpen}>
-            <FolderOpen size={14} /> {managerOpen ? 'Close manager' : 'Manage layouts'}
-          </button>
+    <section className="mevo-chart-terminal" aria-label="MEVO chart workspace">
+      <div className="mevo-chart-terminal-meta"><span className="mevo-chart-terminal-source"><Activity size={12} /> SIMULATED DATA</span><span>Stocks · Forex · Crypto · Commodities</span><span className="mevo-chart-terminal-meta-status">No live feed · No trading or order execution</span></div>
+      <div className="mevo-chart-main-toolbar">
+        <div className="mevo-chart-toolbar-group"><span className="mevo-chart-toolbar-label">TIMEFRAME</span>{TIMEFRAMES.map((item) => <button key={item.value} type="button" className={'mevo-chart-tool-button ' + (timeframe === item.value ? 'active' : '')} onClick={() => setTimeframe(item.value)}>{item.label}</button>)}</div>
+        <div className="mevo-chart-toolbar-group">
+          <span className="mevo-chart-toolbar-label">LAYOUT</span>
+          {(['1', '2', '4'] as const).map((item) => <button key={item} type="button" className={'mevo-chart-tool-button ' + (layout === item ? 'active' : '')} onClick={() => setLayout(item)}>{item} chart{item === '1' ? '' : 's'}</button>)}
+        </div>
+        <div className="mevo-chart-toolbar-actions">
+          <button type="button" className="mevo-chart-action-button" onClick={() => setStudyOpen(!studyOpen)}><SlidersHorizontal size={13} /> Studies</button>
+          <button type="button" className="mevo-chart-action-button" onClick={() => setSavedOpen(!savedOpen)}><Layers3 size={13} /> Workspaces</button>
         </div>
       </div>
-
-      {indicatorOpen && (
-        <section className="mevo-chart-indicator-panel" aria-label="MEVO curated native indicators">
-          <div className="mevo-chart-indicator-head">
-            <div><strong>Quick studies</strong><span>Native studies from the active chart's supported catalogue. Educational reference tools, not trade instructions.</span></div>
-            <span className="mevo-chart-indicator-count">{nativeCatalog.filter((entry) => entry.supported).length} available</span>
-          </div>
-          <div className="mevo-chart-indicator-filters">
-            <div className="mevo-chart-indicator-search"><Search size={13} /><input type="search" aria-label="Search studies" placeholder="Find a study…" value={indicatorSearch} onChange={(event) => setIndicatorSearch(event.target.value)} /></div>
-            <div className="mevo-chart-indicator-categories">
-              {INDICATOR_CATEGORIES.map((category) => <button type="button" key={category} className={indicatorCategory === category ? 'is-active' : ''} onClick={() => setIndicatorCategory(category)}>{category}</button>)}
-            </div>
-          </div>
-          {indicatorLoading ? (
-            <div className="mevo-chart-indicator-empty">Loading studies for the active chart…</div>
-          ) : indicatorError ? (
-            <div className="mevo-chart-indicator-empty is-error" role="alert">{indicatorError}</div>
-          ) : filteredIndicators.length === 0 ? (
-            <div className="mevo-chart-indicator-empty">No matching supported studies for this symbol.</div>
-          ) : (
-            <div className="mevo-chart-indicator-grid">
-              {filteredIndicators.map((item) => {
-                const info = nativeCatalog.find((entry) => entry.type === item.type)!;
-                const alreadyAdded = info.present && !info.multiInstance;
-                return (
-                  <article className="mevo-chart-indicator-item" key={item.type}>
-                    <div className="mevo-chart-indicator-item-copy">
-                      <strong>{info.title}</strong>
-                      <span>{item.description}</span>
-                    </div>
-                    <button type="button" className="mevo-chart-indicator-add" disabled={!info.supported || alreadyAdded} onClick={() => addIndicator(item)} title={alreadyAdded ? 'Already on this chart' : 'Add to the active chart'}>
-                      {alreadyAdded ? <Check size={13} /> : <Plus size={13} />}
-                      {alreadyAdded ? 'Added' : info.present ? 'Add another' : 'Add'}
-                    </button>
-                  </article>
-                );
-              })}
-            </div>
-          )}
-          <div className="mevo-chart-indicator-note">Studies are computed from the current synthetic demonstration candles. Select the built-in Vela Indicators control for its full catalogue.</div>
-        </section>
-      )}
-
-      {managerOpen && (
-        <section className="mevo-chart-layout-manager" aria-label="Saved layout manager" id="saved-layouts">
-          <div className="mevo-chart-layout-manager-head">
-            <div><strong>Saved layouts</strong><span>Store and restore complete chart workspace snapshots on this browser.</span></div>
-            <button type="button" className="mevo-chart-layout-icon-button" onClick={() => setManagerOpen(false)} aria-label="Close saved layouts"><X size={16} /></button>
-          </div>
-          <form className="mevo-chart-layout-save-form" onSubmit={(event) => { event.preventDefault(); saveLayout(); }}>
-            <input aria-label="New layout name" value={layoutName} onChange={(event) => setLayoutName(event.target.value)} placeholder="Name this workspace…" maxLength={48} />
-            <button type="submit" disabled={!layoutName.trim() || savedLayouts.length >= MAX_SAVED_LAYOUTS}><Save size={14} /> Save current</button>
-          </form>
-          {savedLayouts.length === 0 ? (
-            <div className="mevo-chart-layout-empty">No saved layouts yet. Arrange your charts, then save the workspace here.</div>
-          ) : (
-            <div className="mevo-chart-layout-list">
-              {savedLayouts.map((layout) => (
-                <div className="mevo-chart-layout-row" key={layout.id}>
-                  <div className="mevo-chart-layout-details">
-                    {editingId === layout.id ? (
-                      <form className="mevo-chart-layout-rename" onSubmit={(event) => { event.preventDefault(); commitRename(); }}>
-                        <input aria-label="Rename saved layout" value={editingName} onChange={(event) => setEditingName(event.target.value)} maxLength={48} autoFocus />
-                        <button type="submit" aria-label="Confirm rename" disabled={!editingName.trim()}><Check size={14} /></button>
-                        <button type="button" aria-label="Cancel rename" onClick={() => setEditingId(null)}><X size={14} /></button>
-                      </form>
-                    ) : (
-                      <><strong>{layout.name}</strong><span>{new Date(layout.savedAt).toLocaleString()}</span></>
-                    )}
-                  </div>
-                  <div className="mevo-chart-layout-row-actions">
-                    <button type="button" onClick={() => loadLayout(layout)}><FolderOpen size={13} /> Load</button>
-                    <button type="button" onClick={() => beginRename(layout)} aria-label={`Rename ${layout.name}`}><Pencil size={13} /></button>
-                    <button type="button" onClick={() => deleteLayout(layout.id)} aria-label={`Delete ${layout.name}`}><Trash2 size={13} /></button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-          <div className="mevo-chart-layout-storage-note">Saved locally in this browser only. These presets are not synced between devices or accounts.</div>
-        </section>
-      )}
-
-      {error ? (
-        <div className="mevo-chart-terminal-error" role="alert">
-          <AlertCircle size={18} />
-          <span>{error}</span>
-        </div>
-      ) : (
-        <div ref={hostRef} className="mevo-chart-terminal-workspace" />
-      )}
-
-      <div className="mevo-chart-terminal-foot">
-        <span>{status}</span>
-        <span>All candles are synthetic, not actual or historical market prices.</span>
-      </div>
-      <div className="mevo-chart-terminal-attribution">
-        Chart renderer: <a href="https://vela.dev/" target="_blank" rel="noreferrer">Vela™</a> · Open-source core
-      </div>
+      {studyOpen && <div className="mevo-chart-study-drawer"><div className="mevo-chart-drawer-title"><div><strong>Chart studies</strong><span>Visual analysis overlays calculated from demonstration bars.</span></div><button type="button" onClick={() => setStudyOpen(false)} aria-label="Close studies"><X size={15} /></button></div><div className="mevo-chart-study-options">{STUDIES.map((study) => <label key={study.id}><input type="checkbox" checked={studies.includes(study.id)} onChange={() => toggleStudy(study.id)} /><i style={{ background: study.color }} /><span><strong>{study.label}</strong><small>{study.description}</small></span></label>)}</div></div>}
+      {savedOpen && <div className="mevo-chart-study-drawer"><div className="mevo-chart-drawer-title"><div><strong>Saved workspaces</strong><span>Stored locally in this browser · up to 20 workspaces.</span></div><button type="button" onClick={() => setSavedOpen(false)} aria-label="Close workspaces"><X size={15} /></button></div><form className="mevo-chart-save-form" onSubmit={(event) => { event.preventDefault(); saveWorkspace(); }}><input value={saveName} onChange={(event) => setSaveName(event.target.value)} placeholder="Workspace name" maxLength={40} /><button type="submit" disabled={!saveName.trim()}><Save size={13} /> Save current</button></form>{saved.length === 0 ? <p className="mevo-chart-empty">No saved workspaces yet.</p> : <div className="mevo-chart-saved-list">{saved.map((item) => <div key={item.id}><span><strong>{item.name}</strong><small>{item.layout} chart · {item.timeframe} · {new Date(item.savedAt).toLocaleDateString()}</small></span><button type="button" onClick={() => loadWorkspace(item)}>Load</button><button type="button" aria-label={'Delete ' + item.name} onClick={() => persist(saved.filter((entry) => entry.id !== item.id))}><Trash2 size={13} /></button></div>)}</div>}</div>}
+      <div className={'mevo-chart-panels layout-' + layout}>{visibleSymbols.map((symbol, index) => <ChartPanel key={index} symbol={symbol} timeframe={timeframe} studies={studies} index={index} onSymbolChange={(next) => setSymbols((current) => current.map((value, i) => i === index ? next : value))} />)}</div>
+      <div className="mevo-chart-terminal-foot"><span>{status}</span><span>OHLCV values are generated demonstration fixtures, not live or historical market prices.</span></div>
     </section>
   );
 }

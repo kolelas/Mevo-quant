@@ -561,7 +561,7 @@ export function ChartingTerminal() {
           <div className="mevo-chart-indicator-style-list">
             {studies.filter((id) => ['ema','sma','vwap'].includes(id) || INDICATOR_CATALOG.some((item) => item.id === id && item.status === 'available' && item.overlay)).map((id) => {
               const def = INDICATOR_CATALOG.find((item) => item.id === id);
-              const style = { ...DEFAULT_INDICATOR_STYLE, color: indicatorStyleColor(id), ...(indicatorStyles[id] ?? {}) };
+              const style = { ...DEFAULT_INDICATOR_STYLE, ...(indicatorStyles[id] ?? {}), color: indicatorStyles[id]?.color ?? indicatorStyleColor(id) };
               return <section className="mevo-chart-indicator-style-card" key={id}><strong>{def?.name ?? id.toUpperCase()}</strong>{renderStyleControls(style, (patch) => updateIndicatorStyle(id, patch), styleSeriesKeys(id))}</section>;
             })}
           </div>

@@ -429,13 +429,16 @@ export function generateEaOrStrategyMql5(spec: StrategySpecification): string {
     `input int    InpSessionStartUtc     = ${flt.sessionStartHourUtc};`,
     `input int    InpSessionEndUtc       = ${flt.sessionEndHourUtc};`,
     `input int    InpMaxSpreadPoints     = ${flt.maxSpreadPoints};`,
+    `input bool   InpNewsFilterEnabled    = ${flt.newsFilterEnabled ? 'true' : 'false'};`,
+    `input int    InpNewsMinutesBefore    = ${flt.newsWindowMinutesBefore};`,
+    `input int    InpNewsMinutesAfter     = ${flt.newsWindowMinutesAfter};`,
     `input bool   InpAllowMultipleEntries = ${ea.allowMultipleEntries || (ea.strategyMode === 'grid' && ea.gridConfig.enabled) ? 'true' : 'false'};`,
     `input bool   InpCheckStopsLevel      = ${spec.executionConstraints.checkStopsLevel ? 'true' : 'false'};`,
     `input double InpGridStepPoints       = ${ea.gridConfig.gridStepPoints};`,
     `input int    InpGridMaxLevels        = ${ea.gridConfig.maxGridLevels};`,
     `input double InpGridLotMultiplier    = ${ea.gridConfig.lotMultiplier};`,
     `input double InpGridCircuitBreakerPct = ${ea.gridConfig.equityCircuitBreakerPercent};`,
-    `input int    InpSwingLookbackBars     = 5;`,
+    `input int    InpSwingLookbackBars     = ${Math.max(2, Math.min(500, Math.trunc(pm.swingLookbackBars ?? 5)))};`,
   ];
 
   for (const param of spec.inputParameters) {
@@ -752,7 +755,9 @@ export function generateEaOrStrategyMql5(spec: StrategySpecification): string {
     lines.push(`   if(ExecAtr_Buf0[1] < ${flt.minAtrValue} || ExecAtr_Buf0[1] > ${flt.maxAtrValue}) return false;`);
   }
   if (flt.newsFilterEnabled) {
-    lines.push(`   // News Blackout Window hook (${flt.newsWindowMinutesBefore}m before / ${flt.newsWindowMinutesAfter}m after)`);
+    lines.push(`   // FAIL-CLOSED: Economic Calendar provider is not connected in this build.`);
+    lines.push(`   // No entries are permitted while InpNewsFilterEnabled is true; minute settings are retained for the calendar adapter.`);
+    lines.push(`   if(InpNewsFilterEnabled) return false;`);
   }
   lines.push(`   return true;`);
   lines.push(`}`);
@@ -848,6 +853,8 @@ export function generateEaOrStrategyMql5(spec: StrategySpecification): string {
   if (ea.strategyMode === 'grid' && ea.gridConfig.enabled) {
     lines.push(`      lots = NormalizeVolume(lots * MathPow(InpGridLotMultiplier, MathMin(openCount, InpGridMaxLevels - 1)));`);
   }
+  lines.push(`      lots = NormalizeVolume(MathMin(lots, MathMax(0.0, InpMaxExposureLots - openLots)));`);
+  lines.push(`      if(lots <= 0.0 || openLots + lots > InpMaxExposureLots) return;`);
   lines.push(`      if(lots <= 0.0) { Print("Entry skipped: configured risk sizing requires a valid stop-loss."); return; }`);
   lines.push(`      double tp = (buyTpDistance > 0.0) ? (ask + buyTpDistance) : 0.0;`);
   lines.push(`      CheckStopsLevel(ask, buySl, tp, true);`);
@@ -863,6 +870,8 @@ export function generateEaOrStrategyMql5(spec: StrategySpecification): string {
   if (ea.strategyMode === 'grid' && ea.gridConfig.enabled) {
     lines.push(`      lots = NormalizeVolume(lots * MathPow(InpGridLotMultiplier, MathMin(openCount, InpGridMaxLevels - 1)));`);
   }
+  lines.push(`      lots = NormalizeVolume(MathMin(lots, MathMax(0.0, InpMaxExposureLots - openLots)));`);
+  lines.push(`      if(lots <= 0.0 || openLots + lots > InpMaxExposureLots) return;`);
   lines.push(`      if(lots <= 0.0) { Print("Entry skipped: configured risk sizing requires a valid stop-loss."); return; }`);
   lines.push(`      double tp = (sellTpDistance > 0.0) ? (bid - sellTpDistance) : 0.0;`);
   lines.push(`      CheckStopsLevel(bid, sellSl, tp, false);`);

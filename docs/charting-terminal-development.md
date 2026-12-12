@@ -9,7 +9,7 @@ The Charting workspace is mounted at \`/charting\` and remains isolated from Str
 - Studies: EMA 20, SMA 50, Bollinger Bands and VWAP overlays, plus configurable RSI and MACD subpanels. RSI period is adjustable from 2–100; MACD fast/slow/signal periods are adjustable within validated ranges, with fast always below slow.
 - Layouts: single, two-chart and four-chart responsive grids.
 - Chart controls: symbol selection per panel and shared timeframe selection.
-- Drawing tools: per-panel horizontal price levels and two-point trendlines, with a clear-drawings control. Drawings are temporary panel annotations and are not yet included in saved workspace presets.
+- Drawing tools: per-panel horizontal price levels and two-point trendlines, with a clear-drawings control. Drawings are isolated by chart panel, symbol and timeframe, and are included in saved workspace presets. Coordinates use the chart's fixed SVG viewBox so annotations remain aligned across responsive screen sizes.
 - Workspace persistence: named workspaces stored in browser local storage, capped at 20; RSI/MACD parameter settings are included in saved workspaces. Older workspace records load with default indicator settings.
 - Data API: \`GET /api/v1/charting/bars\`, with bounded range requests.
 - Data source: deterministic synthetic fixture only.

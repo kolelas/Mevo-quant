@@ -12,16 +12,16 @@ export function getPrimaryMql5File(
   files: SourceFileRecord[]
 ): SourceFileRecord | undefined {
   return (
-    files.find((file) => file.language === 'mql5' && /\\.mq5$/i.test(file.path)) ??
+    files.find((file) => file.language === 'mql5' && /\.mq5$/i.test(file.path)) ??
     files.find((file) => file.language === 'mql5') ??
-    files.find((file) => /\\.mq5$/i.test(file.path))
+    files.find((file) => /\.mq5$/i.test(file.path))
   );
 }
 
 export function hasManualMql5Override(files: SourceFileRecord[]): boolean {
   return files.some(
     (file) =>
-      (file.language === 'mql5' || /\\.mq5$/i.test(file.path)) &&
+      (file.language === 'mql5' || /\.mq5$/i.test(file.path)) &&
       Boolean(file.manualOverride)
   );
 }
@@ -51,7 +51,7 @@ export function markMql5SourceManualEdit(
 ): { spec: StrategySpecification; files: SourceFileRecord[] } {
   const target = files.find((file) => file.path === path);
   const isMql5 = Boolean(
-    target && (target.language === 'mql5' || /\\.mq5$/i.test(target.path))
+    target && (target.language === 'mql5' || /\.mq5$/i.test(target.path))
   );
 
   return {

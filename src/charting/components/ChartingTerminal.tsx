@@ -127,7 +127,8 @@ function ChartPanel({ symbol, timeframe, studies, onSymbolChange, onTimeframeCha
     const macd = fast.map((value, i) => value === null || slow[i] === null ? null : value - (slow[i] as number));
     const signal = exponentialNullable(macd, 9);
     const histogram = macd.map((value, i) => value === null || signal[i] === null ? null : value - (signal[i] as number));
-    return { ema, sma, middle, deviation, vwap, rsi, macd, signal, histogram };
+    const macdScale = Math.max(0.000001, ...histogram.filter((value): value is number => value !== null).map(Math.abs), ...macd.filter((value): value is number => value !== null).map(Math.abs), ...signal.filter((value): value is number => value !== null).map(Math.abs));
+    return { ema, sma, middle, deviation, vwap, rsi, macd, signal, histogram, macdScale };
   }, [bars]);
 
   const plot = useMemo(() => {
@@ -189,6 +190,22 @@ function ChartPanel({ symbol, timeframe, studies, onSymbolChange, onTimeframeCha
           </svg>
         )}
       </div>
+      {studies.includes('rsi') && <div className="mevo-chart-indicator-panel">
+        <div className="mevo-chart-indicator-heading"><strong>RSI</strong><span>14 · Wilder smoothing</span><b>{metrics.rsi.filter((value) => value !== null).slice(-1)[0]?.toFixed(1) ?? '—'}</b></div>
+        <svg viewBox="0 0 1000 112" role="img" aria-label={symbol + ' RSI 14 indicator panel'} className="mevo-chart-indicator-svg">
+          {[30, 50, 70].map((level) => <g key={level}><line x1="12" x2="922" y1={12 + (100 - level) * .82} y2={12 + (100 - level) * .82} className={level === 50 ? 'mevo-chart-indicator-midline' : 'mevo-chart-indicator-guide'} /><text x="935" y={16 + (100 - level) * .82} className="mevo-chart-indicator-axis">{level}</text></g>)}
+          <polyline points={metrics.rsi.map((value, i) => value === null || !plot ? '' : plot.x(i) + ',' + (12 + (100 - value) * .82)).filter(Boolean).join(' ')} className="mevo-chart-rsi-line" />
+        </svg>
+      </div>}
+      {studies.includes('macd') && <div className="mevo-chart-indicator-panel">
+        <div className="mevo-chart-indicator-heading"><strong>MACD</strong><span>12 / 26 / 9</span><b>Histogram · {metrics.histogram.filter((value) => value !== null).slice(-1)[0]?.toFixed(4) ?? '—'}</b></div>
+        <svg viewBox="0 0 1000 126" role="img" aria-label={symbol + ' MACD 12 26 9 indicator panel'} className="mevo-chart-indicator-svg">
+          <line x1="12" x2="922" y1="59" y2="59" className="mevo-chart-indicator-midline" />
+          {metrics.histogram.map((value, i) => value === null || !plot ? null : <rect key={'mh' + i} x={plot.x(i) - Math.max(1, plot.xStep * .28)} y={value >= 0 ? 59 - Math.abs(value) / metrics.macdScale * 46 : 59} width={Math.max(1, plot.xStep * .56)} height={Math.max(1, Math.abs(value) / metrics.macdScale * 46)} className={value >= 0 ? 'mevo-chart-macd-positive' : 'mevo-chart-macd-negative'} />)}
+          <polyline points={metrics.macd.map((value, i) => value === null || !plot ? '' : plot.x(i) + ',' + (59 - value / metrics.macdScale * 46)).filter(Boolean).join(' ')} className="mevo-chart-macd-line" />
+          <polyline points={metrics.signal.map((value, i) => value === null || !plot ? '' : plot.x(i) + ',' + (59 - value / metrics.macdScale * 46)).filter(Boolean).join(' ')} className="mevo-chart-macd-signal" />
+        </svg>
+      </div>}
       <div className="mevo-chart-panel-footer"><span>{drawingTool === 'level' ? 'Click chart to place a horizontal level' : drawingTool === 'trend' ? (pendingTrendPoint ? 'Click a second point to finish the trendline' : 'Click two points to draw a trendline') : (studies.length ? studies.map((id) => STUDIES.find((s) => s.id === id)?.label).join(' · ') : 'No studies enabled')}</span><span>{drawings.length} drawing{drawings.length === 1 ? '' : 's'} · Chart {index + 1} · Synthetic data</span></div>
     </article>
   );

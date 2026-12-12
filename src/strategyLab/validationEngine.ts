@@ -1,4 +1,5 @@
 import { isValidNodeConnection } from './graphSync';
+import { COMPONENT_CATALOG_MAP } from './componentCatalog';
 import { computeSpecHash, validateSpecAgainstSchema } from './schema';
 import {
   StrategyLabProject,
@@ -164,6 +165,20 @@ export function validateProject(project: StrategyLabProject): ValidationReport {
 
   // Layer 2: Logical Consistency Validation
   const logicalIssues: ValidationIssue[] = [];
+  const integrationNodes = project.visualGraph.nodes.filter(
+    (node) => COMPONENT_CATALOG_MAP[node.data.componentType]?.implementationStatus === 'requires_integration'
+  );
+  for (const node of integrationNodes) {
+    const catalog = COMPONENT_CATALOG_MAP[node.data.componentType];
+    logicalIssues.push({
+      id: `integration-required-${node.id}`,
+      layer: 'logical',
+      severity: 'error',
+      code: 'NODE_REQUIRES_INTEGRATION',
+      message: `"${node.data.label}" is a design-stage block. ${catalog.implementationNote ?? 'Its required integration is not connected.'} It cannot be included in a compile-ready MQL5 build yet.`,
+      nodeId: node.id,
+    });
+  }
   const indicatorIds = new Set(spec.indicators.map((i) => i.id));
 
   // Check timeframes & parameter bounds

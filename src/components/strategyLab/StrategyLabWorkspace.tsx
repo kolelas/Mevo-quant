@@ -10,6 +10,7 @@ import {
   Download,
   FolderGit2,
   GitBranch,
+  Home,
   Layers,
   LayoutGrid,
   Maximize2,
@@ -678,7 +679,7 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
   }
 
   return (
-    <div className="min-h-screen bg-[#07040F] text-slate-100 flex flex-col overflow-hidden">
+    <div className="flex h-screen min-h-[620px] w-full flex-col overflow-hidden bg-[#F6F8FA] text-[#1B2634]">
       {/* Toast Notification */}
       {toastMessage && (
         <div className="fixed bottom-5 right-5 z-50 flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-[#1C1433] border border-[#8755E8] text-white text-xs shadow-2xl animate-fade-in">
@@ -687,247 +688,136 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
         </div>
       )}
 
-      {/* Top Workspace Header Bar */}
-      <header className="h-16 px-4 border-b border-[#2D1F4B] bg-[#0E091B] flex items-center justify-between gap-4 shrink-0">
+      {/* Product header */}
+      <header className="flex h-16 shrink-0 items-center justify-between gap-4 border-b border-[#DDE3EA] bg-white px-5">
         <div className="flex min-w-0 items-center gap-3">
           <button
             type="button"
             onClick={() => navigate('/')}
             aria-label="Back to the main MEVO website"
             title="Back to the main MEVO website"
-            className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-[#49356B] bg-[#1A1428] px-3 py-2 text-xs font-semibold text-white/85 transition-colors hover:border-[#8755E8] hover:bg-[#241A38] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#AD78FF]"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-[#DDE3EA] bg-white px-2.5 py-2 text-[11px] font-semibold text-[#344253] transition-colors hover:border-[#B9C4D0] hover:bg-[#F6F8FA]"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-            <span className="hidden sm:inline">Back to Website</span>
-            <span className="sm:hidden">Website</span>
+            <span className="hidden sm:inline">Website</span>
           </button>
-          <div className="h-8 w-px shrink-0 bg-[#2D1F4B]" aria-hidden="true" />
-          <div className="flex min-w-0 items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-[#8755E8] to-[#55D8F2] flex items-center justify-center text-white font-bold text-sm shadow-md">
-              SL
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="font-display text-sm font-bold text-white tracking-wide">
-                  MEVO STRATEGY LAB
-                </span>
-                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#1C1433] text-[#55D8F2] border border-[#55D8F2]/30">
-                  Trading System IDE
-                </span>
-                {sessionUser.role === 'admin' && (
-                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-950/70 text-[#35D6A0] border border-emerald-500/40">
-                    ADMIN ACTIVE
-                  </span>
-                )}
-              </div>
-              <div className="flex items-center gap-2 text-[11px] text-white/60">
-                <span>{sessionUser.email}</span>
-                <span>•</span>
-                <span
-                  className={`font-mono text-[10px] ${saveState === 'error' ? 'text-rose-300' : saveState === 'saved' ? 'text-emerald-300/70' : 'text-white/50'}`}
-                  title={saveError ?? 'Project persistence status'}
-                  role="status"
-                  aria-live="polite"
-                >
-                  {saveState === 'saving'
-                    ? 'Saving changes...'
-                    : saveState === 'unsaved'
-                      ? 'Unsaved changes'
-                      : saveState === 'error'
-                        ? 'Save failed'
-                        : saving
-                          ? 'Working...'
-                          : 'All project changes saved'}
-                </span>
-                {saveState === 'error' && (
-                  <button
-                    type="button"
-                    onClick={() => void handleRetrySave()}
-                    className="text-[10px] font-semibold text-[#55D8F2] hover:text-white underline underline-offset-2"
-                    title={saveError ?? 'Retry project save'}
-                  >
-                    Retry
-                  </button>
-                )}
-              </div>
-            </div>
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#7357C8] text-sm font-bold text-white">M</div>
+          <div className="min-w-0 leading-tight">
+            <div className="font-display text-[13px] font-bold tracking-[0.03em] text-[#1B2634]">MEVO QUANT</div>
+            <div className="mt-0.5 text-[9px] font-semibold tracking-[0.12em] text-[#697789]">STRATEGY LAB</div>
           </div>
-
-          <div className="h-6 w-px bg-[#2D1F4B] mx-2 hidden md:block" />
-
-          {/* Project Selector */}
-          <div className="flex items-center gap-2">
-            <select
-              value={currentProject.id}
-              onChange={(e) => handleSelectProject(e.target.value)}
-              className="px-3 py-1.5 text-xs rounded-lg bg-[#160F2B] border border-[#352252] text-white font-medium focus:outline-none focus:border-[#8755E8]"
-            >
-              {projects.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name} ({p.projectType.toUpperCase()} · v{p.currentVersionNumber})
-                </option>
-              ))}
-            </select>
-
-            <button
-              type="button"
-              onClick={() => setShowNewProjectModal(true)}
-              className="p-1.5 rounded-lg bg-[#1C1433] hover:bg-[#2D1F4B] border border-[#352252] text-white/80 hover:text-white transition-colors"
-              title="Create New Project"
-            >
-              <Plus className="w-4 h-4" />
-            </button>
-
-            <button
-              type="button"
-              onClick={handleDuplicateProject}
-              className="p-1.5 rounded-lg bg-[#1C1433] hover:bg-[#2D1F4B] border border-[#352252] text-white/80 hover:text-white transition-colors"
-              title="Duplicate Project"
-            >
-              <Copy className="w-4 h-4" />
-            </button>
-
-            <button
-              type="button"
-              onClick={handleDeleteProject}
-              className="p-1.5 rounded-lg bg-[#1C1433] hover:bg-rose-950/60 border border-[#352252] hover:border-rose-500/50 text-white/60 hover:text-rose-300 transition-colors"
-              title="Delete Project"
-            >
-              <Trash2 className="w-4 h-4" />
-            </button>
+          <div className="mx-2 hidden h-8 w-px shrink-0 bg-[#DDE3EA] md:block" />
+          <div className="hidden min-w-0 md:block">
+            <div className="text-[9px] font-semibold uppercase tracking-[0.08em] text-[#8793A1]">Workspace / Strategy Lab</div>
+            <div className="mt-0.5 truncate font-display text-[13px] font-semibold text-[#1B2634]">{currentProject.name}</div>
           </div>
         </div>
-
-        {/* Right Action Bar */}
-        <div className="flex items-center gap-2.5">
-          {/* Validation Status Indicator */}
-          <button
-            type="button"
-            onClick={() => setDrawerOpen(true)}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
-              isSpecValid
-                ? 'bg-emerald-950/40 border-emerald-500/40 text-[#35D6A0] hover:bg-emerald-950/70'
-                : 'bg-rose-950/40 border-rose-500/40 text-rose-300 hover:bg-rose-950/70'
-            }`}
-          >
-            {isSpecValid ? (
-              <CheckCircle2 className="w-3.5 h-3.5" />
-            ) : (
-              <Activity className="w-3.5 h-3.5" />
-            )}
-            <span>
-              {isSpecValid
-                ? 'Valid Specification'
-                : `${errorCount} Error${errorCount === 1 ? '' : 's'}`}
+        <div className="flex shrink-0 items-center gap-3">
+          <div className="hidden items-center gap-2 text-[10px] text-[#697789] sm:flex">
+            <span className={saveState === 'error' ? 'h-2 w-2 rounded-full bg-[#B65B63]' : saveState === 'saved' ? 'h-2 w-2 rounded-full bg-[#1F8968]' : 'h-2 w-2 rounded-full bg-[#A9782D]'} />
+            <span role="status" aria-live="polite" title={saveError ?? 'Project persistence status'} className="whitespace-nowrap">
+              {saveState === 'saving' ? 'Saving changes' : saveState === 'unsaved' ? 'Unsaved changes' : saveState === 'error' ? 'Save failed' : saving ? 'Working' : 'All changes saved'}
             </span>
-          </button>
-
-          {/* Export to Quant Lab Button */}
-          <button
-            type="button"
-            onClick={handlePrepareQuantLabExport}
-            className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-gradient-to-r from-[#8755E8] to-[#55D8F2] text-white hover:opacity-95 shadow-lg shadow-[#8755E8]/20 transition-all"
-          >
-            <Download className="w-3.5 h-3.5" />
-            <span>Export to Quant Lab</span>
-          </button>
-
-          {/* Drawer Toggle */}
-          <button
-            type="button"
-            onClick={() => setDrawerOpen(!drawerOpen)}
-            className="p-2 rounded-lg bg-[#1C1433] hover:bg-[#2D1F4B] border border-[#352252] text-white/80 hover:text-white transition-colors"
-            title="Toggle Validation & Export Drawer"
-          >
-            <PanelRight className="w-4 h-4" />
+            {saveState === 'error' && (
+              <button type="button" onClick={() => void handleRetrySave()} className="font-semibold text-[#7357C8] underline underline-offset-2" title={saveError ?? 'Retry project save'}>Retry</button>
+            )}
+          </div>
+          <span className="hidden rounded-md border border-[#DDE3EA] bg-[#F6F8FA] px-2.5 py-1.5 text-[9px] font-semibold tracking-wide text-[#344253] lg:inline-flex">MT5 / MQL5</span>
+          {sessionUser.role === 'admin' && <span className="hidden rounded-md border border-[#C9E4D8] bg-[#EAF5F0] px-2 py-1.5 text-[9px] font-semibold text-[#1F8968] xl:inline-flex">ADMIN</span>}
+          <button type="button" onClick={() => setDrawerOpen(true)} className="inline-flex items-center gap-2 rounded-md bg-[#7357C8] px-3.5 py-2.5 text-[11px] font-semibold text-white transition-colors hover:bg-[#5F46AC]">
+            <PanelRight className="h-3.5 w-3.5" aria-hidden="true" />
+            Build &amp; Export
           </button>
         </div>
       </header>
 
-      {/* Main Workspace Navigation Tabs */}
-      <div className="h-11 px-4 bg-[#0A0713] border-b border-[#2D1F4B] flex items-center justify-between shrink-0">
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
-            onClick={() => setActiveTab('visual')}
-            className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-              activeTab === 'visual'
-                ? 'bg-[#8755E8] text-white shadow-md'
-                : 'text-white/70 hover:text-white hover:bg-[#1C1433]'
-            }`}
-          >
-            <LayoutGrid className="w-3.5 h-3.5" />
-            <span>Visual Strategy Builder</span>
+      <div className="flex min-h-0 flex-1 overflow-hidden">
+        {/* Application navigation rail */}
+        <nav aria-label="Strategy Lab navigation" className="flex w-[60px] shrink-0 flex-col items-center gap-3 bg-[#172230] py-4">
+          <button type="button" onClick={() => navigate('/')} title="Back to MEVO website" aria-label="Back to MEVO website" className="mb-2 flex h-10 w-10 items-center justify-center rounded-lg text-[#BAC4CF] transition-colors hover:bg-[#253344] hover:text-white">
+            <Home className="h-4 w-4" aria-hidden="true" />
           </button>
+          <div className="mb-1 h-px w-8 bg-white/10" />
+          {([
+            { id: 'visual' as const, icon: LayoutGrid, label: 'Visual Builder' },
+            { id: 'ea' as const, icon: TrendingUp, label: 'EA Builder' },
+            { id: 'indicator' as const, icon: Activity, label: 'Indicators' },
+            { id: 'ai' as const, icon: Bot, label: 'AI Studio' },
+            { id: 'code' as const, icon: Code2, label: 'MQL5 Editor' },
+          ]).map((item) => {
+            const Icon = item.icon;
+            const active = activeTab === item.id;
+            return (
+              <button key={item.id} type="button" onClick={() => setActiveTab(item.id)} title={item.label} aria-label={item.label} aria-current={active ? 'page' : undefined}
+                className={active ? 'relative flex h-10 w-10 items-center justify-center rounded-lg bg-[#293849] text-white' : 'relative flex h-10 w-10 items-center justify-center rounded-lg text-[#98A6B5] transition-colors hover:bg-[#253344] hover:text-white'}>
+                {active && <span className="absolute -left-[10px] top-2 h-6 w-[3px] rounded-r bg-[#9B83E3]" />}
+                <Icon className="h-4 w-4" aria-hidden="true" />
+              </button>
+            );
+          })}
+          <div className="mt-auto flex h-8 w-8 items-center justify-center rounded-full border border-[#9B83E3]/50 bg-[#30264A] text-[10px] font-semibold text-white">M</div>
+        </nav>
 
-          <button
-            type="button"
-            onClick={() => setActiveTab('ea')}
-            className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-              activeTab === 'ea'
-                ? 'bg-[#8755E8] text-white shadow-md'
-                : 'text-white/70 hover:text-white hover:bg-[#1C1433]'
-            }`}
-          >
-            <TrendingUp className="w-3.5 h-3.5" />
-            <span>EA Architecture</span>
-          </button>
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+          {/* Project command bar */}
+          <div className="flex min-h-[52px] shrink-0 flex-wrap items-center justify-between gap-3 border-b border-[#DDE3EA] bg-white px-5 py-2">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <h1 className="truncate font-display text-[13px] font-semibold text-[#1B2634]">{currentProject.name}</h1>
+                <span className="hidden rounded border border-[#DDE3EA] bg-[#F6F8FA] px-1.5 py-0.5 text-[8px] font-semibold uppercase tracking-wide text-[#697789] sm:inline-flex">{currentProject.projectType.replace('-', ' ')}</span>
+              </div>
+              <p className="mt-0.5 truncate text-[10px] text-[#8793A1]">{currentProject.description || 'Build and validate your strategy specification.'}</p>
+            </div>
+            <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
+              <select value={currentProject.id} onChange={(e) => handleSelectProject(e.target.value)} aria-label="Select Strategy Lab project" className="max-w-[220px] rounded-md border border-[#DDE3EA] bg-white px-2.5 py-2 text-[10px] font-medium text-[#344253] focus:border-[#7357C8] focus:outline-none">
+                {projects.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.projectType.toUpperCase()} · v{p.currentVersionNumber})</option>)}
+              </select>
+              <button type="button" onClick={() => setShowNewProjectModal(true)} title="Create New Project" aria-label="Create New Project" className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[#DDE3EA] bg-white text-[#697789] transition-colors hover:bg-[#F1F4F7] hover:text-[#1B2634]"><Plus className="h-4 w-4" aria-hidden="true" /></button>
+              <button type="button" onClick={handleDuplicateProject} title="Duplicate Project" aria-label="Duplicate Project" className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[#DDE3EA] bg-white text-[#697789] transition-colors hover:bg-[#F1F4F7] hover:text-[#1B2634]"><Copy className="h-3.5 w-3.5" aria-hidden="true" /></button>
+              <button type="button" onClick={handleDeleteProject} title="Delete Project" aria-label="Delete Project" className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[#DDE3EA] bg-white text-[#B65B63] transition-colors hover:bg-[#FBF0F1]"><Trash2 className="h-3.5 w-3.5" aria-hidden="true" /></button>
+              <div className="mx-1 hidden h-6 w-px bg-[#DDE3EA] xl:block" />
+              <button type="button" onClick={() => setDrawerOpen(true)} className={isSpecValid ? 'inline-flex items-center gap-1.5 rounded-md border border-[#C9E4D8] bg-[#EAF5F0] px-2.5 py-2 text-[10px] font-semibold text-[#1F8968] transition-colors hover:bg-[#DFF0E8]' : 'inline-flex items-center gap-1.5 rounded-md border border-[#E8C9CC] bg-[#FBF0F1] px-2.5 py-2 text-[10px] font-semibold text-[#A94752] transition-colors hover:bg-[#F7E6E8]'}>
+                {isSpecValid ? <CheckCircle2 className="h-3.5 w-3.5" /> : <Activity className="h-3.5 w-3.5" />}
+                <span>{isSpecValid ? 'Valid Specification' : errorCount + ' Error' + (errorCount === 1 ? '' : 's')}</span>
+              </button>
+              <button type="button" onClick={handlePrepareQuantLabExport} className="inline-flex items-center gap-1.5 rounded-md border border-[#D9D0EF] bg-[#F1EDFA] px-2.5 py-2 text-[10px] font-semibold text-[#5F46AC] transition-colors hover:bg-[#E8E1F6]">
+                <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="hidden sm:inline">Export to Quant Lab</span>
+                <span className="sm:hidden">Export</span>
+              </button>
+            </div>
+          </div>
 
-          <button
-            type="button"
-            onClick={() => setActiveTab('indicator')}
-            className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-              activeTab === 'indicator'
-                ? 'bg-[#8755E8] text-white shadow-md'
-                : 'text-white/70 hover:text-white hover:bg-[#1C1433]'
-            }`}
-          >
-            <Activity className="w-3.5 h-3.5" />
-            <span>Indicator Builder</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('code')}
-            className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-              activeTab === 'code'
-                ? 'bg-[#8755E8] text-white shadow-md'
-                : 'text-white/70 hover:text-white hover:bg-[#1C1433]'
-            }`}
-          >
-            <Code2 className="w-3.5 h-3.5" />
-            <span>MQL5 Source Editor</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('ai')}
-            className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-              activeTab === 'ai'
-                ? 'bg-[#8755E8] text-white shadow-md'
-                : 'text-white/70 hover:text-white hover:bg-[#1C1433]'
-            }`}
-          >
-            <Bot className="w-3.5 h-3.5" />
-            <span>AI Development Studio</span>
-            {currentProject.aiProposals.filter((p) => p.status === 'pending').length > 0 && (
-              <span className="w-2 h-2 rounded-full bg-[#55D8F2]" />
-            )}
-          </button>
-        </div>
-
-        <div className="flex items-center gap-2 text-xs font-mono text-white/50">
-          <span>Target: MetaTrader 5</span>
-          <span>•</span>
-          <span>Language: MQL5</span>
-        </div>
-      </div>
-
+          {/* Workspace tabs */}
+          <div className="flex h-10 shrink-0 items-center justify-between gap-3 border-b border-[#DDE3EA] bg-white px-4">
+            <div className="flex h-full min-w-0 items-center gap-1 overflow-x-auto">
+              {([
+                { id: 'visual' as const, label: 'Visual Strategy Builder', icon: LayoutGrid },
+                { id: 'ea' as const, label: 'EA Architecture', icon: TrendingUp },
+                { id: 'indicator' as const, label: 'Indicator Builder', icon: Activity },
+                { id: 'code' as const, label: 'MQL5 Source Editor', icon: Code2 },
+                { id: 'ai' as const, label: 'AI Development Studio', icon: Bot },
+              ]).map((tab) => {
+                const Icon = tab.icon;
+                const active = activeTab === tab.id;
+                return (
+                  <button key={tab.id} type="button" onClick={() => setActiveTab(tab.id)} className={active ? 'inline-flex h-full shrink-0 items-center gap-2 border-b-2 border-[#7357C8] px-3 text-[10px] font-semibold text-[#5F46AC]' : 'inline-flex h-full shrink-0 items-center gap-2 border-b-2 border-transparent px-3 text-[10px] font-semibold text-[#697789] transition-colors hover:bg-[#F8FAFC] hover:text-[#344253]'}>
+                    <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{tab.label}</span>
+                    {tab.id === 'ai' && currentProject.aiProposals.filter((p) => p.status === 'pending').length > 0 && <span className="h-1.5 w-1.5 rounded-full bg-[#7357C8]" />}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="hidden shrink-0 items-center gap-2 text-[9px] font-mono text-[#8793A1] xl:flex">
+              <span>TARGET: METATRADER 5</span><span>/</span><span>MQL5</span>
+            </div>
+          </div>
       {/* Main Content Workspace Body */}
-      <div className="flex-1 relative overflow-hidden flex">
-        <main className="flex-1 h-full overflow-hidden relative">
+      <div className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden bg-[#F6F8FA]">
+        <main className="relative h-full min-w-0 flex-1 overflow-hidden bg-[#F6F8FA]">
           {activeTab === 'visual' && (
-            <div className="w-full h-full">
+            <div className="h-full min-h-0 w-full">
               <VisualBuilderCanvas
                 graph={currentProject.visualGraph}
                 issues={allIssues}
@@ -938,13 +828,13 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
           )}
 
           {activeTab === 'ea' && (
-            <div className="w-full h-full overflow-y-auto p-6 max-w-5xl mx-auto">
+            <div className="h-full w-full overflow-y-auto bg-[#F6F8FA] p-6">
               <EaBuilderPanel spec={currentProject.spec} onSpecChange={handleSpecChange} />
             </div>
           )}
 
           {activeTab === 'indicator' && (
-            <div className="w-full h-full overflow-y-auto p-6 max-w-5xl mx-auto">
+            <div className="h-full w-full overflow-y-auto bg-[#F6F8FA] p-6">
               <IndicatorBuilderPanel
                 spec={currentProject.spec}
                 onSpecChange={handleSpecChange}
@@ -966,7 +856,7 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
           )}
 
           {activeTab === 'ai' && (
-            <div className="w-full h-full p-6 max-w-5xl mx-auto">
+            <div className="h-full w-full overflow-y-auto bg-[#F6F8FA] p-6">
               <AiStudioPanel
                 proposals={currentProject.aiProposals}
                 loading={aiLoading}
@@ -1010,6 +900,8 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
             </div>
           </aside>
         )}
+          </div>
+        </div>
       </div>
 
       {/* New Project Modal */}

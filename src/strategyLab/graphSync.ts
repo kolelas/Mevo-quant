@@ -60,6 +60,11 @@ const TRADING_ACTION_TYPES = new Set<string>([
   'EXIT_CONDITION',
   'STOP_LOSS_RULE',
   'TAKE_PROFIT_RULE',
+  'SmartTakeProfitStopLoss',
+  'TrailingATR',
+  'PyramidingMatrix',
+  'DynamicLotSizing',
+  'BreakevenTrigger',
 ]);
 
 export function getPortDataType(node: VisualGraphNode, handleId: string | null | undefined, direction: 'source' | 'target'): PortDataType | null {
@@ -317,6 +322,9 @@ export function visualGraphToSpec(
   const exitNode = graph.nodes.find((n) => n.data.componentType === 'EXIT_CONDITION');
   const slNode = graph.nodes.find((n) => n.data.componentType === 'STOP_LOSS_RULE');
   const tpNode = graph.nodes.find((n) => n.data.componentType === 'TAKE_PROFIT_RULE');
+  const smartRiskNode = graph.nodes.find((n) => n.data.componentType === 'SmartTakeProfitStopLoss');
+  const dynamicLotNode = graph.nodes.find((n) => n.data.componentType === 'DynamicLotSizing');
+  const breakevenNode = graph.nodes.find((n) => n.data.componentType === 'BreakevenTrigger');
 
   if (buyNode) {
     const incoming = incomingByTarget.get(buyNode.id) ?? [];
@@ -403,6 +411,35 @@ export function visualGraphToSpec(
       next.eaConfig.positionManagement.takeProfitMode = tpMode;
     }
     next.eaConfig.positionManagement.takeProfitValue = Number(tpNode.data.params.value ?? 70);
+  }
+
+  if (smartRiskNode) {
+    const slMode = String(smartRiskNode.data.params.stopLossMode ?? 'ATR_MULTIPLE');
+    const tpMode = String(smartRiskNode.data.params.takeProfitMode ?? 'RISK_REWARD');
+    if (slMode === 'FIXED_PIPS' || slMode === 'ATR_MULTIPLE' || slMode === 'SWING') {
+      next.eaConfig.positionManagement.stopLossMode = slMode;
+    }
+    if (tpMode === 'FIXED_PIPS' || tpMode === 'RISK_REWARD' || tpMode === 'ATR_MULTIPLE') {
+      next.eaConfig.positionManagement.takeProfitMode = tpMode;
+    }
+    next.eaConfig.positionManagement.stopLossValue = Number(smartRiskNode.data.params.stopLossValue ?? 2);
+    next.eaConfig.positionManagement.takeProfitValue = Number(smartRiskNode.data.params.takeProfitValue ?? 2);
+  }
+
+  if (dynamicLotNode) {
+    const sizingMode = String(dynamicLotNode.data.params.sizingMode ?? 'PERCENT_RISK');
+    if (sizingMode === 'FIXED_LOTS' || sizingMode === 'PERCENT_RISK' || sizingMode === 'EQUITY_RATIO') {
+      next.eaConfig.riskManagement.sizingMode = sizingMode;
+    }
+    next.eaConfig.riskManagement.fixedLots = Number(dynamicLotNode.data.params.fixedLots ?? 0.1);
+    next.eaConfig.riskManagement.riskPercentPerTrade = Number(dynamicLotNode.data.params.riskPercent ?? 0.5);
+    next.eaConfig.riskManagement.equityPerLotUnit = Number(dynamicLotNode.data.params.equityPerLotUnit ?? 1000);
+  }
+
+  if (breakevenNode) {
+    next.eaConfig.positionManagement.breakEvenEnabled = Boolean(breakevenNode.data.params.enabled ?? true);
+    next.eaConfig.positionManagement.breakEvenTriggerPips = Number(breakevenNode.data.params.triggerPips ?? 25);
+    next.eaConfig.positionManagement.breakEvenOffsetPips = Number(breakevenNode.data.params.offsetPips ?? 2);
   }
 
   if (buyNode && sellNode) {

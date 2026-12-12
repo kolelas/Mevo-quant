@@ -197,3 +197,20 @@
 .mevo-chart-news-import input{max-width:220px;font-size:9px}
 .mevo-chart-news-import span{color:#78d8b8}
 @media(max-width:760px){.mevo-chart-session-config{grid-template-columns:1fr 1fr}.mevo-chart-session-config .mevo-chart-session-enable{grid-column:1/-1}}
+
+.mevo-chart-icon-action:disabled{opacity:.32;cursor:not-allowed}
+.mevo-chart-fib-glyph{font-family:Georgia,serif;font-size:17px;font-weight:700;line-height:1}
+.mevo-chart-drawing-manager{display:grid;gap:6px;margin:0 10px 9px;padding:10px;border:1px solid rgba(142,158,190,.2);border-radius:9px;background:rgba(12,18,31,.82)}
+.mevo-chart-drawing-manager-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:5px;border-bottom:1px solid rgba(142,158,190,.14)}
+.mevo-chart-drawing-manager-head strong{font-size:10px;color:#e4ebf7}
+.mevo-chart-drawing-manager-head span,.mevo-chart-drawing-empty{font-size:9px;color:#8294b3}
+.mevo-chart-drawing-empty{margin:4px 0}
+.mevo-chart-drawing-row{display:flex;align-items:center;gap:5px;min-width:0;padding:4px 5px;border:1px solid transparent;border-radius:6px}
+.mevo-chart-drawing-row.selected{border-color:rgba(181,140,255,.4);background:rgba(181,140,255,.08)}
+.mevo-chart-drawing-select{display:grid;flex:1;min-width:0;gap:2px;text-align:left;background:transparent;border:0;color:#dbe5f4;cursor:pointer}
+.mevo-chart-drawing-select strong{font-size:9px;font-weight:600}
+.mevo-chart-drawing-select span{font-size:8px;color:#8294b3}
+.mevo-chart-drawing-row>button:not(.mevo-chart-drawing-select){display:grid;place-items:center;width:26px;height:25px;border:1px solid rgba(142,158,190,.16);border-radius:5px;background:rgba(255,255,255,.025);color:#aebdd2;cursor:pointer}
+.mevo-chart-drawing-row>button:disabled{opacity:.3;cursor:not-allowed}
+.mevo-chart-fib-line{stroke:rgba(181,140,255,.72);stroke-width:1;stroke-dasharray:4 3}
+.mevo-chart-fib-label{fill:#d3baff;font-size:9px;paint-order:stroke;stroke:#101827;stroke-width:3px;stroke-linejoin:round}

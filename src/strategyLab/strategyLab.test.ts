@@ -1027,3 +1027,54 @@ test('Visual Builder round-trips price sources and exact multi-buffer indicator 
   assert.match(source, /CopyBuffer\(h_ind_macd_custom, 1, 0, 4, ind_macd_custom_Buf1\)/);
   assert.match(source, /CopyBuffer\(h_ind_adx_custom, 2, 0, 4, ind_adx_custom_Buf2\)/);
 });
+
+
+test('EA Builder execution settings map to generated MQL5 controls and fail-safe guards', () => {
+  const spec = cloneSpec(buildDefaultExampleStrategySpec('ea-builder-grid', 'EA Builder Grid'));
+  spec.eaConfig.strategyMode = 'grid';
+  spec.eaConfig.gridConfig = {
+    enabled: true,
+    gridStepPoints: 125,
+    maxGridLevels: 4,
+    lotMultiplier: 1.5,
+    equityCircuitBreakerPercent: 9,
+  };
+  spec.eaConfig.allowMultipleEntries = false; // Grid mode must explicitly enable the additional levels it needs.
+  spec.eaConfig.positionManagement.stopLossMode = 'SWING';
+  spec.eaConfig.positionManagement.swingLookbackBars = 12;
+  spec.eaConfig.positionManagement.partialCloseEnabled = true;
+  spec.eaConfig.filters.newsFilterEnabled = true;
+  spec.eaConfig.filters.newsWindowMinutesBefore = 45;
+  spec.eaConfig.filters.newsWindowMinutesAfter = 25;
+  spec.executionConstraints.checkStopsLevel = false;
+
+  const source = generateMql5FromSpec(spec);
+
+  assert.match(source, /InpAllowMultipleEntries = true/);
+  assert.match(source, /InpGridStepPoints\s+= 125/);
+  assert.match(source, /InpGridMaxLevels\s+= 4/);
+  assert.match(source, /InpGridLotMultiplier\s+= 1\.5/);
+  assert.match(source, /InpGridCircuitBreakerPct\s+= 9/);
+  assert.match(source, /InpSwingLookbackBars\s+= 12/);
+  assert.match(source, /GridSpacingSatisfied\(true, ask\)/);
+  assert.match(source, /GridSpacingSatisfied\(false, bid\)/);
+  assert.match(source, /InpGridCircuitBreakerPct > 0\.0/);
+  assert.match(source, /iLowest\(_Symbol, _Period, MODE_LOW, InpSwingLookbackBars, 1\)/);
+  assert.match(source, /GlobalVariableCheck\(partialKey\)/);
+  assert.match(source, /openLots \+ lots > InpMaxExposureLots/);
+  assert.match(source, /InpNewsFilterEnabled\) return false/);
+  assert.match(source, /InpNewsMinutesBefore\s+= 45/);
+  assert.match(source, /InpNewsMinutesAfter\s+= 25/);
+  assert.match(source, /InpCheckStopsLevel\s+= false/);
+});
+
+test('EA Builder directional mode enforces the no-additional-entry setting', () => {
+  const spec = cloneSpec(buildDefaultExampleStrategySpec('ea-builder-single-entry', 'EA Builder Single Entry'));
+  spec.eaConfig.strategyMode = 'directional';
+  spec.eaConfig.gridConfig.enabled = false;
+  spec.eaConfig.allowMultipleEntries = false;
+
+  const source = generateMql5FromSpec(spec);
+  assert.match(source, /InpAllowMultipleEntries = false/);
+  assert.match(source, /if\(!InpAllowMultipleEntries && openCount > 0\) return/);
+});

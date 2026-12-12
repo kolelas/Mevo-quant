@@ -243,3 +243,20 @@
 .mevo-chart-data-window-bg{fill:rgba(8,15,29,.94);stroke:rgba(148,163,184,.3);stroke-width:1}
 .mevo-chart-data-window-title{fill:#e6edf8;font-size:10px;font-weight:750}
 .mevo-chart-data-window-row{fill:#b8c5d8;font-size:10px;font-variant-numeric:tabular-nums}
+
+/* Historical candle and indicator inspector */
+.mevo-chart-inspector{margin:10px 0 14px;padding:14px 16px;border:1px solid rgba(148,163,184,.18);border-radius:12px;background:linear-gradient(135deg,rgba(17,25,43,.96),rgba(12,18,32,.92));color:#e5edf8}
+.mevo-chart-inspector-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.mevo-chart-inspector-head>div:first-child{display:flex;flex-direction:column;gap:3px}
+.mevo-chart-inspector-head strong{font-size:12px;letter-spacing:.04em}
+.mevo-chart-inspector-head span,.mevo-chart-inspector-note{font-size:10px;color:#91a0b7}
+.mevo-chart-inspector-controls{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.mevo-chart-inspector-controls button{border:1px solid rgba(148,163,184,.22);border-radius:7px;padding:6px 9px;background:rgba(255,255,255,.035);color:#cbd5e1;font-size:10px;cursor:pointer}
+.mevo-chart-inspector-controls button:hover,.mevo-chart-inspector-controls button.active{border-color:rgba(99,179,237,.55);background:rgba(56,189,248,.1);color:#eaf7ff}
+.mevo-chart-inspector-controls button:disabled{opacity:.35;cursor:not-allowed}
+.mevo-chart-inspector-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px}
+.mevo-chart-inspector-grid>span{display:flex;flex-direction:column;gap:5px;padding:9px 10px;border:1px solid rgba(148,163,184,.12);border-radius:8px;background:rgba(255,255,255,.025);min-width:0}
+.mevo-chart-inspector-grid small{font-size:9px;color:#8292aa;letter-spacing:.07em;text-transform:uppercase}
+.mevo-chart-inspector-grid b{font-size:12px;color:#e6edf8;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.mevo-chart-inspector-note{margin-top:10px}
+@media(max-width:640px){.mevo-chart-inspector{padding:11px}.mevo-chart-inspector-controls{width:100%}.mevo-chart-inspector-controls button{flex:1}}

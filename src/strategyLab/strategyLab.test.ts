@@ -924,3 +924,92 @@ test('Specification validation rejects unsupported native candle and breakout pa
   ];
   assert.equal(validateSpecAgainstSchema(invalidBreakout).valid, false);
 });
+
+
+test('Visual Builder round-trips price sources and exact multi-buffer indicator outputs', () => {
+  const spec = cloneSpec(buildDefaultExampleStrategySpec('buffer-round-trip', 'Buffer Round Trip'));
+  spec.indicators = [
+    {
+      id: 'ind-macd-custom',
+      kind: 'MACD',
+      label: 'MACD',
+      timeframe: 'CURRENT',
+      params: { fastEma: 12, slowEma: 26, signalPeriod: 9 },
+      outputBuffers: ['Main', 'Signal'],
+    },
+    {
+      id: 'ind-adx-custom',
+      kind: 'ADX',
+      label: 'ADX',
+      timeframe: 'H1',
+      params: { period: 14 },
+      outputBuffers: ['Main', 'PlusDI', 'MinusDI'],
+    },
+  ];
+  spec.buyEntryRules = {
+    id: 'buy-buffer-root',
+    nodeType: 'group',
+    operator: 'AND',
+    label: 'Price and indicator conditions',
+    children: [
+      {
+        id: 'price-above-macd-signal',
+        nodeType: 'comparison',
+        operator: 'GT',
+        label: 'Close above MACD signal',
+        left: { kind: 'price', priceField: 'CLOSE', shift: 1 },
+        right: { kind: 'indicator', indicatorId: 'ind-macd-custom', buffer: 'Signal', shift: 1 },
+      },
+      {
+        id: 'adx-minus-di-low',
+        nodeType: 'comparison',
+        operator: 'LT',
+        label: 'Minus DI below 20',
+        left: { kind: 'indicator', indicatorId: 'ind-adx-custom', buffer: 'MinusDI', shift: 1 },
+        right: { kind: 'constant', constantValue: 20 },
+      },
+    ],
+  };
+
+  const graph = specToVisualGraph(spec);
+  const priceNode = graph.nodes.find(
+    (node) => node.data.componentType === 'PriceAction' && node.data.params.priceField === 'CLOSE'
+  );
+  assert.ok(priceNode);
+
+  const signalEdge = graph.edges.find(
+    (edge) => edge.source === 'ind-macd-custom' && edge.target === 'price-above-macd-signal'
+  );
+  const minusDiEdge = graph.edges.find(
+    (edge) => edge.source === 'ind-adx-custom' && edge.target === 'adx-minus-di-low'
+  );
+  const priceEdge = graph.edges.find(
+    (edge) => edge.source === priceNode?.id && edge.target === 'price-above-macd-signal'
+  );
+  assert.equal(signalEdge?.sourceHandle, 'out-signal');
+  assert.equal(minusDiEdge?.sourceHandle, 'out-minus');
+  assert.equal(priceEdge?.targetHandle, 'in-a');
+
+  const restored = visualGraphToSpec(spec, graph);
+  const priceCondition = restored.buyEntryRules.children.find(
+    (rule) => rule.nodeType === 'comparison' && rule.id === 'price-above-macd-signal'
+  );
+  const minusDiCondition = restored.buyEntryRules.children.find(
+    (rule) => rule.nodeType === 'comparison' && rule.id === 'adx-minus-di-low'
+  );
+  assert.ok(priceCondition && priceCondition.nodeType === 'comparison');
+  assert.equal(priceCondition.left.kind, 'price');
+  assert.equal(priceCondition.left.priceField, 'CLOSE');
+  assert.equal(priceCondition.right?.kind, 'indicator');
+  assert.equal(priceCondition.right?.buffer, 'Signal');
+  assert.ok(minusDiCondition && minusDiCondition.nodeType === 'comparison');
+  assert.equal(minusDiCondition.left.kind, 'indicator');
+  assert.equal(minusDiCondition.left.indicatorId, 'ind-adx-custom');
+  assert.equal(minusDiCondition.left.buffer, 'MinusDI');
+
+  const source = generateMql5FromSpec(restored);
+  assert.match(source, /ind_macd_custom_Buf1\[1\]/);
+  assert.match(source, /ind_adx_custom_Buf2\[1\]/);
+  assert.match(source, /CopyBuffer\(h_ind_macd_custom, 1, 0, 4, ind_macd_custom_Buf1\)/);
+  assert.match(source, /CopyBuffer\(h_ind_adx_custom, 2, 0, 4, ind_adx_custom_Buf2\)/);
+});

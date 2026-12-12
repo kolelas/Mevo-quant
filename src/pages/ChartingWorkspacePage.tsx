@@ -70,9 +70,9 @@ export function ChartingWorkspacePage() {
                 <div className="mevo-charting-card-head">
                   <div>
                     <div className="mevo-charting-card-title" id="chart-engine-heading">Chart workspace</div>
-                    <div className="mevo-charting-card-kicker">Vela multi-chart workspace · simulated data</div>
+                    <div className="mevo-charting-card-kicker">MEVO native chart renderer · simulated data</div>
                   </div>
-                  <span className="mevo-charting-eyebrow">Vela workspace connected</span>
+                  <span className="mevo-charting-eyebrow">MEVO renderer active</span>
                 </div>
                 <ChartingTerminal />
               </section>
@@ -105,7 +105,7 @@ export function ChartingWorkspacePage() {
             <div className="mevo-charting-bottom-grid">
               <section className="mevo-charting-card mevo-charting-mini-card">
                 <div className="mevo-charting-card-title">Chart engine</div>
-                <p>Vela open-source renderer connected to the MEVO simulated data gateway. Candles are generated locally for educational interface testing.</p>
+                <p>MEVO-owned SVG chart renderer connected to the simulated data gateway. Candles and overlays are drawn by the MEVO interface without a third-party charting brand.</p>
               </section>
               <section className="mevo-charting-card mevo-charting-mini-card">
                 <div className="mevo-charting-card-title">Visual identity</div>

@@ -15,7 +15,9 @@ const BUILD_PREVIEW_USER: CentralUser = {
 
 export function StrategyLabPage() {
   const { user, loading } = useAuth();
-  const buildPreviewEnabled = import.meta.env.VITE_STRATEGY_LAB_BUILD_PREVIEW === 'true';
+  // Build access is enabled by default so the owner can use the workspace without a paid account or repeated login during development.
+  // Set VITE_STRATEGY_LAB_BUILD_PREVIEW=false only when the product is ready to enforce central account access.
+  const buildPreviewEnabled = import.meta.env.VITE_STRATEGY_LAB_BUILD_PREVIEW !== 'false';
 
   if (buildPreviewEnabled) {
     return (

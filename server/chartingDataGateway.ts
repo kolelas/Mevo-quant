@@ -188,7 +188,11 @@ export class ProviderHealthMonitor {
     }
   }
 
-  recordProbeSuccess(providerId: string): void {\n    this.recordSuccess(providerId);\n  }\n\n  recordSuccess(providerId: string): void {
+  recordProbeSuccess(providerId: string): void {
+    this.recordSuccess(providerId);
+  }
+
+  recordSuccess(providerId: string): void {
     this.states.set(providerId, {
       health: 'healthy',
       consecutiveFailures: 0,

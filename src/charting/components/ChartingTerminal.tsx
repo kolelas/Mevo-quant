@@ -8,7 +8,9 @@ type SymbolInfo = { symbol: string; assetClass: AssetClass; label: string };
 type Study = 'ema' | 'sma' | 'bollinger' | 'vwap' | 'volume' | 'rsi' | 'macd';
 type Drawing = { id: string; kind: 'level'; y: number } | { id: string; kind: 'trend'; x1: number; y1: number; x2: number; y2: number };
 type DrawingTool = 'select' | 'level' | 'trend';
-type SavedWorkspace = { id: string; name: string; symbols: string[]; timeframe: string; studies: Study[]; layout: '1' | '2' | '4'; savedAt: string };
+type IndicatorSettings = { rsiPeriod: number; macdFast: number; macdSlow: number; macdSignal: number };
+type SavedWorkspace = { id: string; name: string; symbols: string[]; timeframe: string; studies: Study[]; layout: '1' | '2' | '4'; indicatorSettings?: IndicatorSettings; savedAt: string };
+const DEFAULT_INDICATOR_SETTINGS: IndicatorSettings = { rsiPeriod: 14, macdFast: 12, macdSlow: 26, macdSignal: 9 };
 
 const SYMBOLS: SymbolInfo[] = [
   { symbol: 'EURUSD', assetClass: 'forex', label: 'Euro / US Dollar' },
@@ -77,7 +79,7 @@ function formatPrice(value: number, symbol: string) {
   return value.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 }
 
-function ChartPanel({ symbol, timeframe, studies, onSymbolChange, onTimeframeChange, index }: { symbol: string; timeframe: string; studies: Study[]; onSymbolChange: (symbol: string) => void; onTimeframeChange: (timeframe: string) => void; index: number }) {
+function ChartPanel({ symbol, timeframe, studies, indicatorSettings, onSymbolChange, onTimeframeChange, index }: { symbol: string; timeframe: string; studies: Study[]; indicatorSettings: IndicatorSettings; onSymbolChange: (symbol: string) => void; onTimeframeChange: (timeframe: string) => void; index: number }) {
   const [bars, setBars] = useState<Bar[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -121,15 +123,15 @@ function ChartPanel({ symbol, timeframe, studies, onSymbolChange, onTimeframeCha
     const vwap: (number | null)[] = [];
     let pv = 0; let volume = 0;
     bars.forEach((bar) => { const v = bar.volume ?? 1; pv += ((bar.high + bar.low + bar.close) / 3) * v; volume += v; vwap.push(pv / volume); });
-    const rsi = relativeStrengthIndex(closes, 14);
-    const fast = average(closes, 12, true);
-    const slow = average(closes, 26, true);
+    const rsi = relativeStrengthIndex(closes, indicatorSettings.rsiPeriod);
+    const fast = average(closes, indicatorSettings.macdFast, true);
+    const slow = average(closes, indicatorSettings.macdSlow, true);
     const macd = fast.map((value, i) => value === null || slow[i] === null ? null : value - (slow[i] as number));
-    const signal = exponentialNullable(macd, 9);
+    const signal = exponentialNullable(macd, indicatorSettings.macdSignal);
     const histogram = macd.map((value, i) => value === null || signal[i] === null ? null : value - (signal[i] as number));
     const macdScale = Math.max(0.000001, ...histogram.filter((value): value is number => value !== null).map(Math.abs), ...macd.filter((value): value is number => value !== null).map(Math.abs), ...signal.filter((value): value is number => value !== null).map(Math.abs));
     return { ema, sma, middle, deviation, vwap, rsi, macd, signal, histogram, macdScale };
-  }, [bars]);
+  }, [bars, indicatorSettings]);
 
   const plot = useMemo(() => {
     if (!bars.length) return null;
@@ -191,15 +193,15 @@ function ChartPanel({ symbol, timeframe, studies, onSymbolChange, onTimeframeCha
         )}
       </div>
       {studies.includes('rsi') && <div className="mevo-chart-indicator-panel">
-        <div className="mevo-chart-indicator-heading"><strong>RSI</strong><span>14 · Wilder smoothing</span><b>{metrics.rsi.filter((value) => value !== null).slice(-1)[0]?.toFixed(1) ?? '—'}</b></div>
-        <svg viewBox="0 0 1000 112" role="img" aria-label={symbol + ' RSI 14 indicator panel'} className="mevo-chart-indicator-svg">
+        <div className="mevo-chart-indicator-heading"><strong>RSI</strong><span>{indicatorSettings.rsiPeriod} · Wilder smoothing</span><b>{metrics.rsi.filter((value) => value !== null).slice(-1)[0]?.toFixed(1) ?? '—'}</b></div>
+        <svg viewBox="0 0 1000 112" role="img" aria-label={symbol + ' RSI ' + indicatorSettings.rsiPeriod + ' indicator panel'} className="mevo-chart-indicator-svg">
           {[30, 50, 70].map((level) => <g key={level}><line x1="12" x2="922" y1={12 + (100 - level) * .82} y2={12 + (100 - level) * .82} className={level === 50 ? 'mevo-chart-indicator-midline' : 'mevo-chart-indicator-guide'} /><text x="935" y={16 + (100 - level) * .82} className="mevo-chart-indicator-axis">{level}</text></g>)}
           <polyline points={metrics.rsi.map((value, i) => value === null || !plot ? '' : plot.x(i) + ',' + (12 + (100 - value) * .82)).filter(Boolean).join(' ')} className="mevo-chart-rsi-line" />
         </svg>
       </div>}
       {studies.includes('macd') && <div className="mevo-chart-indicator-panel">
-        <div className="mevo-chart-indicator-heading"><strong>MACD</strong><span>12 / 26 / 9</span><b>Histogram · {metrics.histogram.filter((value) => value !== null).slice(-1)[0]?.toFixed(4) ?? '—'}</b></div>
-        <svg viewBox="0 0 1000 126" role="img" aria-label={symbol + ' MACD 12 26 9 indicator panel'} className="mevo-chart-indicator-svg">
+        <div className="mevo-chart-indicator-heading"><strong>MACD</strong><span>{indicatorSettings.macdFast} / {indicatorSettings.macdSlow} / {indicatorSettings.macdSignal}</span><b>Histogram · {metrics.histogram.filter((value) => value !== null).slice(-1)[0]?.toFixed(4) ?? '—'}</b></div>
+        <svg viewBox="0 0 1000 126" role="img" aria-label={symbol + ' MACD ' + indicatorSettings.macdFast + ' ' + indicatorSettings.macdSlow + ' ' + indicatorSettings.macdSignal + ' indicator panel'} className="mevo-chart-indicator-svg">
           <line x1="12" x2="922" y1="59" y2="59" className="mevo-chart-indicator-midline" />
           {metrics.histogram.map((value, i) => value === null || !plot ? null : <rect key={'mh' + i} x={plot.x(i) - Math.max(1, plot.xStep * .28)} y={value >= 0 ? 59 - Math.abs(value) / metrics.macdScale * 46 : 59} width={Math.max(1, plot.xStep * .56)} height={Math.max(1, Math.abs(value) / metrics.macdScale * 46)} className={value >= 0 ? 'mevo-chart-macd-positive' : 'mevo-chart-macd-negative'} />)}
           <polyline points={metrics.macd.map((value, i) => value === null || !plot ? '' : plot.x(i) + ',' + (59 - value / metrics.macdScale * 46)).filter(Boolean).join(' ')} className="mevo-chart-macd-line" />
@@ -216,6 +218,7 @@ export function ChartingTerminal() {
   const [timeframe, setTimeframe] = useState('1h');
   const [layout, setLayout] = useState<'1' | '2' | '4'>('1');
   const [studies, setStudies] = useState<Study[]>(['volume']);
+  const [indicatorSettings, setIndicatorSettings] = useState<IndicatorSettings>(DEFAULT_INDICATOR_SETTINGS);
   const [studyOpen, setStudyOpen] = useState(false);
   const [savedOpen, setSavedOpen] = useState(false);
   const [saveName, setSaveName] = useState('');
@@ -231,10 +234,10 @@ export function ChartingTerminal() {
   const persist = (items: SavedWorkspace[]) => { setSaved(items); try { localStorage.setItem(STORAGE_KEY, JSON.stringify(items)); } catch { setStatus('Browser storage is unavailable; workspace was not saved.'); } };
   const saveWorkspace = () => {
     if (!saveName.trim()) return;
-    const item: SavedWorkspace = { id: Date.now().toString(), name: saveName.trim(), symbols, timeframe, studies, layout, savedAt: new Date().toISOString() };
+    const item: SavedWorkspace = { id: Date.now().toString(), name: saveName.trim(), symbols, timeframe, studies, layout, indicatorSettings, savedAt: new Date().toISOString() };
     persist([item, ...saved].slice(0, 20)); setSaveName(''); setStatus('Workspace saved in this browser.');
   };
-  const loadWorkspace = (item: SavedWorkspace) => { setSymbols(item.symbols); setTimeframe(item.timeframe); setStudies(item.studies); setLayout(item.layout); setSavedOpen(false); setStatus('Workspace "' + item.name + '" loaded.'); };
+  const loadWorkspace = (item: SavedWorkspace) => { setSymbols(item.symbols); setTimeframe(item.timeframe); setStudies(item.studies); setLayout(item.layout); setIndicatorSettings({ ...DEFAULT_INDICATOR_SETTINGS, ...item.indicatorSettings }); setSavedOpen(false); setStatus('Workspace "' + item.name + '" loaded.'); };
 
   return (
     <section className="mevo-chart-terminal" aria-label="MEVO chart workspace">
@@ -250,9 +253,9 @@ export function ChartingTerminal() {
           <button type="button" className="mevo-chart-action-button" onClick={() => setSavedOpen(!savedOpen)}><Layers3 size={13} /> Workspaces</button>
         </div>
       </div>
-      {studyOpen && <div className="mevo-chart-study-drawer"><div className="mevo-chart-drawer-title"><div><strong>Chart studies</strong><span>Visual analysis overlays calculated from demonstration bars.</span></div><button type="button" onClick={() => setStudyOpen(false)} aria-label="Close studies"><X size={15} /></button></div><div className="mevo-chart-study-options">{STUDIES.map((study) => <label key={study.id}><input type="checkbox" checked={studies.includes(study.id)} onChange={() => toggleStudy(study.id)} /><i style={{ background: study.color }} /><span><strong>{study.label}</strong><small>{study.description}</small></span></label>)}</div></div>}
+      {studyOpen && <div className="mevo-chart-study-drawer"><div className="mevo-chart-drawer-title"><div><strong>Chart studies</strong><span>Visual analysis overlays calculated from demonstration bars.</span></div><button type="button" onClick={() => setStudyOpen(false)} aria-label="Close studies"><X size={15} /></button></div><div className="mevo-chart-study-options">{STUDIES.map((study) => <label key={study.id}><input type="checkbox" checked={studies.includes(study.id)} onChange={() => toggleStudy(study.id)} /><i style={{ background: study.color }} /><span><strong>{study.label}</strong><small>{study.description}</small></span></label>)}</div><div className="mevo-chart-indicator-settings"><div className="mevo-chart-indicator-settings-title"><strong>Indicator parameters</strong><span>Changes apply to every visible chart and are saved with the workspace.</span></div><div className="mevo-chart-indicator-settings-grid"><label><span>RSI period</span><input type="number" min="2" max="100" step="1" value={indicatorSettings.rsiPeriod} onChange={(event) => { const value = Number(event.target.value); if (Number.isInteger(value) && value >= 2 && value <= 100) setIndicatorSettings((current) => ({ ...current, rsiPeriod: value })); }} /></label><label><span>MACD fast</span><input type="number" min="2" max="50" step="1" value={indicatorSettings.macdFast} onChange={(event) => { const value = Number(event.target.value); if (Number.isInteger(value) && value >= 2 && value <= 50 && value < indicatorSettings.macdSlow) setIndicatorSettings((current) => ({ ...current, macdFast: value })); }} /></label><label><span>MACD slow</span><input type="number" min="3" max="100" step="1" value={indicatorSettings.macdSlow} onChange={(event) => { const value = Number(event.target.value); if (Number.isInteger(value) && value >= 3 && value <= 100 && value > indicatorSettings.macdFast) setIndicatorSettings((current) => ({ ...current, macdSlow: value })); }} /></label><label><span>MACD signal</span><input type="number" min="2" max="50" step="1" value={indicatorSettings.macdSignal} onChange={(event) => { const value = Number(event.target.value); if (Number.isInteger(value) && value >= 2 && value <= 50) setIndicatorSettings((current) => ({ ...current, macdSignal: value })); }} /></label></div></div></div>}
       {savedOpen && <div className="mevo-chart-study-drawer"><div className="mevo-chart-drawer-title"><div><strong>Saved workspaces</strong><span>Stored locally in this browser · up to 20 workspaces.</span></div><button type="button" onClick={() => setSavedOpen(false)} aria-label="Close workspaces"><X size={15} /></button></div><form className="mevo-chart-save-form" onSubmit={(event) => { event.preventDefault(); saveWorkspace(); }}><input value={saveName} onChange={(event) => setSaveName(event.target.value)} placeholder="Workspace name" maxLength={40} /><button type="submit" disabled={!saveName.trim()}><Save size={13} /> Save current</button></form>{saved.length === 0 ? <p className="mevo-chart-empty">No saved workspaces yet.</p> : <div className="mevo-chart-saved-list">{saved.map((item) => <div key={item.id}><span><strong>{item.name}</strong><small>{item.layout} chart · {item.timeframe} · {new Date(item.savedAt).toLocaleDateString()}</small></span><button type="button" onClick={() => loadWorkspace(item)}>Load</button><button type="button" aria-label={'Delete ' + item.name} onClick={() => persist(saved.filter((entry) => entry.id !== item.id))}><Trash2 size={13} /></button></div>)}</div>}</div>}
-      <div className={'mevo-chart-panels layout-' + layout}>{visibleSymbols.map((symbol, index) => <ChartPanel key={index} symbol={symbol} timeframe={timeframe} studies={studies} index={index} onSymbolChange={(next) => setSymbols((current) => current.map((value, i) => i === index ? next : value))} onTimeframeChange={setTimeframe} />)}</div>
+      <div className={'mevo-chart-panels layout-' + layout}>{visibleSymbols.map((symbol, index) => <ChartPanel key={index} symbol={symbol} timeframe={timeframe} studies={studies} indicatorSettings={indicatorSettings} index={index} onSymbolChange={(next) => setSymbols((current) => current.map((value, i) => i === index ? next : value))} onTimeframeChange={setTimeframe} />)}</div>
       <div className="mevo-chart-terminal-foot"><span>{status}</span><span>OHLCV values are generated demonstration fixtures, not live or historical market prices.</span></div>
     </section>
   );

@@ -53,3 +53,12 @@ Before calling this production-ready:
 - Period settings for supported indicators and the MACD fast/slow/signal settings are configurable and saved with named workspaces.
 - Multi-output calculations now render every populated line in stable order. Moving-average envelopes display centre, upper and lower bands; the same renderer supports future multi-line overlays without indicator-specific SVG code. Separate panels scale to each indicator's observed range rather than forcing every series to include zero.
 - Current limitation: indicators are still selected once per type, so duplicate instances with independent parameters are not yet supported. Remaining catalogue definitions and advanced drawing tools are planned for subsequent stages.
+
+
+## Session overlays and calendar markers
+
+- The Sessions & news drawer controls session shading/boundary lines, the next-session countdown, and calendar event markers independently.
+- London, New York and Tokyo windows are selectable. Session windows use their own named time zones so daylight-saving changes are reflected in chart overlays and countdowns.
+- Session display preferences and manually entered calendar events persist in browser local storage.
+- Calendar events support a title, date/time and low/medium/high impact marker. Events are drawn only when they fall within the visible chart's time range.
+- Important limitation: there is no verified external economic-news calendar connected. Markers are user-entered only and must not be interpreted as a live news feed. The chart itself still uses synthetic demonstration bars; historical event placement is illustrative until a real market-data feed is integrated.

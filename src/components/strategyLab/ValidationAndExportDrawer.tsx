@@ -40,22 +40,22 @@ function HelpTip({ label, children }: { label: string; children: string }) {
         aria-expanded={open}
         title={label}
         onClick={() => setOpen((value) => !value)}
-        className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-[#49356B] bg-[#1B1330] text-white/55 transition-colors hover:border-[#8755E8] hover:text-[#55D8F2] focus:outline-none focus:ring-2 focus:ring-[#8755E8]/60"
+        className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-[#DDE3EA] bg-white text-[#697789] transition-colors hover:border-[#7357C8] hover:text-[#7357C8] focus:outline-none focus:ring-2 focus:ring-[#7357C8]/30"
       >
         <Info className="h-3.5 w-3.5" aria-hidden="true" />
       </button>
       {open && (
         <div
           role="tooltip"
-          className="absolute right-0 top-full z-50 mt-2 w-60 rounded-lg border border-[#49356B] bg-[#211638] p-3 text-[11px] leading-relaxed text-white/80 shadow-2xl"
+          className="absolute right-0 top-full z-50 mt-2 w-60 rounded-lg border border-[#DDE3EA] bg-white p-3 text-[11px] leading-relaxed text-[#344253] shadow-2xl"
         >
-          <div className="mb-1 flex items-center justify-between gap-2 text-[10px] font-semibold uppercase tracking-wide text-[#55D8F2]">
+          <div className="mb-1 flex items-center justify-between gap-2 text-[10px] font-semibold uppercase tracking-wide text-[#7357C8]">
             <span>{label}</span>
             <button
               type="button"
               onClick={() => setOpen(false)}
               aria-label="Close help"
-              className="rounded p-0.5 text-white/45 hover:text-white"
+              className="rounded p-0.5 text-[#8793A1] hover:text-[#1B2634]"
             >
               <X className="h-3 w-3" aria-hidden="true" />
             </button>
@@ -82,7 +82,7 @@ function StatusRow({
     success: 'border-emerald-500/25 bg-emerald-500/10 text-[#35D6A0]',
     warning: 'border-amber-500/25 bg-amber-500/10 text-amber-300',
     error: 'border-rose-500/25 bg-rose-500/10 text-rose-300',
-    neutral: 'border-[#49356B] bg-[#1B1330] text-white/65',
+    neutral: 'border-[#DDE3EA] bg-white text-[#697789]',
   }[tone];
 
   const Icon =
@@ -95,7 +95,7 @@ function StatusRow({
           : Info;
 
   return (
-    <div className="flex items-center gap-2.5 rounded-lg border border-[#2D1F4B] bg-[#0B0814] px-3 py-2.5">
+    <div className="flex items-center gap-2.5 rounded-lg border border-[#DDE3EA] bg-[#F6F8FA] px-3 py-2.5">
       <Icon
         className={`h-4 w-4 shrink-0 ${
           tone === 'success'
@@ -104,11 +104,11 @@ function StatusRow({
               ? 'text-amber-300'
               : tone === 'error'
                 ? 'text-rose-300'
-                : 'text-[#55D8F2]'
+                : 'text-[#7357C8]'
         }`}
         aria-hidden="true"
       />
-      <span className="min-w-0 flex-1 text-xs font-medium text-white/85">{title}</span>
+      <span className="min-w-0 flex-1 text-xs font-medium text-[#344253]">{title}</span>
       <span className={`rounded-md border px-2 py-1 text-[10px] font-medium ${toneClass}`}>
         {status}
       </span>
@@ -173,11 +173,11 @@ export function ValidationAndExportDrawer({
   return (
     <div className="space-y-4">
       {/* Validation summary */}
-      <section className="rounded-xl border border-[#2D1F4B] bg-[#130E22] p-3.5">
+      <section className="rounded-xl border border-[#DDE3EA] bg-white p-3.5">
         <div className="mb-3 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <ShieldAlert className="h-4 w-4 text-[#55D8F2]" aria-hidden="true" />
-            <h2 className="text-sm font-semibold text-white">Validation</h2>
+            <ShieldAlert className="h-4 w-4 text-[#7357C8]" aria-hidden="true" />
+            <h2 className="text-sm font-semibold text-[#1B2634]">Validation</h2>
           </div>
           <span
             className={`rounded-md border px-2 py-1 text-[10px] font-semibold ${
@@ -227,7 +227,7 @@ export function ValidationAndExportDrawer({
                 .filter((group) => group.issues.length > 0)
                 .map((group) => (
                   <div key={group.title} className="space-y-1.5">
-                    <h3 className="text-[10px] font-semibold uppercase tracking-wide text-white/55">
+                    <h3 className="text-[10px] font-semibold uppercase tracking-wide text-[#697789]">
                       {group.title}
                     </h3>
                     {group.issues.map((issue) => (
@@ -245,7 +245,7 @@ export function ValidationAndExportDrawer({
             </div>
           </details>
         )}
-        <div className="mt-3 flex items-center justify-between text-[10px] font-mono text-white/35">
+        <div className="mt-3 flex items-center justify-between text-[10px] font-mono text-[#96A1AF]">
           <span>Checked {new Date(report.checkedAt).toLocaleTimeString()}</span>
           <span title={report.specHash}>Spec {report.specHash.slice(0, 10) || '—'}</span>
         </div>
@@ -254,12 +254,12 @@ export function ValidationAndExportDrawer({
       <MetaEditorCompilerPanel project={project} />
 
       {/* Version history */}
-      <section className="rounded-xl border border-[#2D1F4B] bg-[#130E22] p-3.5">
+      <section className="rounded-xl border border-[#DDE3EA] bg-white p-3.5">
         <div className="mb-3 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <History className="h-4 w-4 text-[#AD78FF]" aria-hidden="true" />
-            <h2 className="text-sm font-semibold text-white">Versions</h2>
-            <span className="text-[10px] font-mono text-white/40">v{project.currentVersionNumber}</span>
+            <History className="h-4 w-4 text-[#7357C8]" aria-hidden="true" />
+            <h2 className="text-sm font-semibold text-[#1B2634]">Versions</h2>
+            <span className="text-[10px] font-mono text-[#8793A1]">v{project.currentVersionNumber}</span>
           </div>
           <HelpTip label="About project versions">
             Save a named snapshot before making a major change. Restore loads that saved project version into the workspace.
@@ -274,13 +274,13 @@ export function ValidationAndExportDrawer({
               value={versionLabel}
               onChange={(e) => setVersionLabel(e.target.value)}
               placeholder="Version label (optional)"
-              className="w-full rounded-lg border border-[#352252] bg-[#0B0814] px-3 py-2.5 text-xs text-white placeholder:text-white/30 focus:border-[#8755E8] focus:outline-none"
+              className="w-full rounded-lg border border-[#DDE3EA] bg-[#F6F8FA] px-3 py-2.5 text-xs text-[#1B2634] placeholder:text-[#96A1AF] focus:border-[#7357C8] focus:outline-none"
             />
           </label>
           <button
             type="submit"
             disabled={busy}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[#8755E8]/50 bg-[#8755E8] px-3 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#9A6AF0] disabled:cursor-not-allowed disabled:opacity-45"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[#7357C8]/40 bg-[#7357C8] px-3 py-2.5 text-xs font-semibold text-[#1B2634] transition-colors hover:bg-[#9A6AF0] disabled:cursor-not-allowed disabled:opacity-45"
           >
             <Save className="h-3.5 w-3.5" aria-hidden="true" />
             Save
@@ -289,21 +289,21 @@ export function ValidationAndExportDrawer({
 
         <div className="mt-3 max-h-48 space-y-2 overflow-y-auto pr-1">
           {project.versions.length === 0 ? (
-            <p className="rounded-lg border border-dashed border-[#352252] px-3 py-4 text-center text-[11px] text-white/40">
+            <p className="rounded-lg border border-dashed border-[#DDE3EA] px-3 py-4 text-center text-[11px] text-[#8793A1]">
               No saved versions
             </p>
           ) : (
             project.versions.map((version) => (
               <div
                 key={version.versionId}
-                className="flex items-center gap-2 rounded-lg border border-[#2D1F4B] bg-[#0B0814] px-3 py-2"
+                className="flex items-center gap-2 rounded-lg border border-[#DDE3EA] bg-[#F6F8FA] px-3 py-2"
               >
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-xs font-medium text-white">
-                    <span className="mr-1.5 font-mono text-[#55D8F2]">v{version.versionNumber}</span>
+                  <div className="truncate text-xs font-medium text-[#344253]">
+                    <span className="mr-1.5 font-mono text-[#7357C8]">v{version.versionNumber}</span>
                     {version.label}
                   </div>
-                  <div className="mt-0.5 text-[10px] text-white/40">
+                  <div className="mt-0.5 text-[10px] text-[#8793A1]">
                     {new Date(version.createdAt).toLocaleString()}
                   </div>
                 </div>
@@ -313,7 +313,7 @@ export function ValidationAndExportDrawer({
                   onClick={() => void onRestoreVersion(version.versionId)}
                   title={`Restore version ${version.versionNumber}`}
                   aria-label={`Restore version ${version.versionNumber}`}
-                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#49356B] bg-[#1B1330] text-white/65 transition-colors hover:border-[#8755E8] hover:text-white disabled:opacity-40"
+                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#DDE3EA] bg-white text-[#697789] transition-colors hover:border-[#7357C8] hover:text-[#1B2634] disabled:opacity-40"
                 >
                   <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
@@ -324,11 +324,11 @@ export function ValidationAndExportDrawer({
       </section>
 
       {/* Quant Lab export */}
-      <section className="rounded-xl border border-[#2D1F4B] bg-[#130E22] p-3.5">
+      <section className="rounded-xl border border-[#DDE3EA] bg-white p-3.5">
         <div className="mb-3 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <PackageCheck className="h-4 w-4 text-[#35D6A0]" aria-hidden="true" />
-            <h2 className="text-sm font-semibold text-white">Export to Quant Lab</h2>
+            <h2 className="text-sm font-semibold text-[#1B2634]">Export to Quant Lab</h2>
           </div>
           <HelpTip label="About Quant Lab export">
             Creates a structured handoff package with the validated specification, strategy rules, indicator definitions, parameters, and MQL5 source reference for MEVO Quant Lab.
@@ -339,7 +339,7 @@ export function ValidationAndExportDrawer({
           type="button"
           disabled={busy}
           onClick={() => void onPrepareQuantLabExport()}
-          className="flex w-full items-center justify-center gap-2 rounded-lg border border-[#8755E8]/50 bg-gradient-to-r from-[#8755E8] to-[#6D4BC3] px-3 py-2.5 text-xs font-semibold text-white shadow-md shadow-[#8755E8]/15 transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-45"
+          className="flex w-full items-center justify-center gap-2 rounded-lg border border-[#7357C8]/40 bg-gradient-to-r from-[#7357C8] to-[#5F46AC] px-3 py-2.5 text-xs font-semibold text-[#1B2634] shadow-md shadow-[#7357C8]/10 transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-45"
         >
           <PackageCheck className="h-4 w-4" aria-hidden="true" />
           Generate Export Package
@@ -351,7 +351,7 @@ export function ValidationAndExportDrawer({
               type="button"
               disabled={!activePkg}
               onClick={handleDownloadPackage}
-              className="inline-flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg border border-[#55D8F2]/35 bg-[#10202B] px-2 py-2.5 text-[11px] font-semibold text-[#55D8F2] transition-colors hover:bg-[#153040] disabled:cursor-not-allowed disabled:opacity-35"
+              className="inline-flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg border border-[#D9D0EF] bg-[#F1EDFA] px-2 py-2.5 text-[11px] font-semibold text-[#7357C8] transition-colors hover:bg-[#E8E1F6] disabled:cursor-not-allowed disabled:opacity-35"
             >
               <Download className="h-3.5 w-3.5" aria-hidden="true" />
               JSON
@@ -365,7 +365,7 @@ export function ValidationAndExportDrawer({
               type="button"
               disabled={!mql5File}
               onClick={handleDownloadMql5}
-              className="inline-flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg border border-[#49356B] bg-[#1B1330] px-2 py-2.5 text-[11px] font-semibold text-white/80 transition-colors hover:border-[#8755E8] hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
+              className="inline-flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg border border-[#DDE3EA] bg-white px-2 py-2.5 text-[11px] font-semibold text-[#344253] transition-colors hover:border-[#7357C8] hover:text-[#1B2634] disabled:cursor-not-allowed disabled:opacity-35"
             >
               <FileCode2 className="h-3.5 w-3.5" aria-hidden="true" />
               MQL5
@@ -383,16 +383,16 @@ export function ValidationAndExportDrawer({
               Export package ready
             </div>
             <div className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-[10px]">
-              <span className="text-white/40">Target</span>
-              <span className="truncate text-white/80">{activePkg.targetApplication}</span>
-              <span className="text-white/40">Transport</span>
-              <span className="truncate text-white/80">{activePkg.transportState}</span>
-              <span className="text-white/40">Source size</span>
-              <span className="text-white/80">
+              <span className="text-[#8793A1]">Target</span>
+              <span className="truncate text-[#344253]">{activePkg.targetApplication}</span>
+              <span className="text-[#8793A1]">Transport</span>
+              <span className="truncate text-[#344253]">{activePkg.transportState}</span>
+              <span className="text-[#8793A1]">Source size</span>
+              <span className="text-[#344253]">
                 {activePkg.sourceCodeReference.mql5ByteLength.toLocaleString()} bytes
               </span>
             </div>
-            <div className="mt-2 truncate border-t border-emerald-500/15 pt-2 font-mono text-[9px] text-white/35" title={activePkg.sourceCodeReference.specHash}>
+            <div className="mt-2 truncate border-t border-emerald-500/15 pt-2 font-mono text-[9px] text-[#96A1AF]" title={activePkg.sourceCodeReference.specHash}>
               Hash: {activePkg.sourceCodeReference.specHash}
             </div>
           </div>

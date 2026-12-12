@@ -114,8 +114,18 @@ function operandExpr(
     if (ind && !usesHandle(ind)) {
       return `Compute_${varBase}(${shift})`;
     }
-    const bufSuffix = op.buffer === 'Signal' || op.buffer === 'PlusDI' ? 'Buf1' : 'Buf0';
-    return `${varBase}_${bufSuffix}[${shift}]`;
+    const bufferIndex = ind
+      ? Math.max(0, ind.outputBuffers.findIndex((buffer) => buffer === op.buffer))
+      : op.buffer === 'Signal' || op.buffer === 'PlusDI'
+        ? 1
+        : op.buffer === 'MinusDI'
+          ? 2
+          : op.buffer === 'SenkouA'
+            ? 2
+            : op.buffer === 'SenkouB'
+              ? 3
+              : 0;
+    return `${varBase}_Buf${bufferIndex}[${shift}]`;
   }
   return '0.0';
 }
@@ -446,9 +456,8 @@ export function generateEaOrStrategyMql5(spec: StrategySpecification): string {
   for (const ind of handleIndicators) {
     const varName = sanitizeIdentifier(ind.id);
     lines.push(`int    h_${varName} = INVALID_HANDLE; // ${ind.label}`);
-    lines.push(`double ${varName}_Buf0[];`);
-    if (ind.outputBuffers.length > 1) {
-      lines.push(`double ${varName}_Buf1[];`);
+    for (let bufferIndex = 0; bufferIndex < Math.max(1, ind.outputBuffers.length); bufferIndex += 1) {
+      lines.push(`double ${varName}_Buf${bufferIndex}[];`);
     }
   }
   if (flt.trendFilterEnabled) {
@@ -506,9 +515,8 @@ export function generateEaOrStrategyMql5(spec: StrategySpecification): string {
     const varName = sanitizeIdentifier(ind.id);
     lines.push(`   h_${varName} = ${buildIndicatorHandleCall(ind)};`);
     lines.push(`   if(h_${varName} == INVALID_HANDLE) { Print("Failed to create handle for ${ind.label}"); return(INIT_FAILED); }`);
-    lines.push(`   ArraySetAsSeries(${varName}_Buf0, true);`);
-    if (ind.outputBuffers.length > 1) {
-      lines.push(`   ArraySetAsSeries(${varName}_Buf1, true);`);
+    for (let bufferIndex = 0; bufferIndex < Math.max(1, ind.outputBuffers.length); bufferIndex += 1) {
+      lines.push(`   ArraySetAsSeries(${varName}_Buf${bufferIndex}, true);`);
     }
   }
   if (flt.trendFilterEnabled) {
@@ -696,9 +704,8 @@ export function generateEaOrStrategyMql5(spec: StrategySpecification): string {
 
   for (const ind of handleIndicators) {
     const varName = sanitizeIdentifier(ind.id);
-    lines.push(`   if(CopyBuffer(h_${varName}, 0, 0, 4, ${varName}_Buf0) < 4) return;`);
-    if (ind.outputBuffers.length > 1) {
-      lines.push(`   if(CopyBuffer(h_${varName}, 1, 0, 4, ${varName}_Buf1) < 4) return;`);
+    for (let bufferIndex = 0; bufferIndex < Math.max(1, ind.outputBuffers.length); bufferIndex += 1) {
+      lines.push(`   if(CopyBuffer(h_${varName}, ${bufferIndex}, 0, 4, ${varName}_Buf${bufferIndex}) < 4) return;`);
     }
   }
   if (flt.trendFilterEnabled) {

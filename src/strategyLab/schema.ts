@@ -217,8 +217,59 @@ export const STRATEGY_SPEC_JSON_SCHEMA_2020_12 = {
         left: { $ref: '#/$defs/operandRef' },
         right: { $ref: '#/$defs/operandRef' },
         upperBound: { $ref: '#/$defs/operandRef' },
+        conditionKind: { enum: ['CANDLE_PATTERN', 'DONCHIAN_BREAKOUT'] },
+        conditionParams: {
+          type: 'object',
+          additionalProperties: { type: ['number', 'string', 'boolean'] },
+        },
         label: { type: 'string', minLength: 1, maxLength: 200 },
       },
+      allOf: [
+        {
+          if: {
+            properties: { conditionKind: { const: 'CANDLE_PATTERN' } },
+            required: ['conditionKind'],
+          },
+          then: {
+            required: ['conditionParams'],
+            properties: {
+              conditionParams: {
+                type: 'object',
+                required: ['pattern'],
+                properties: {
+                  pattern: {
+                    enum: [
+                      'BULLISH_ENGULFING',
+                      'BEARISH_ENGULFING',
+                      'BULLISH_PIN',
+                      'BULLISH_BODY',
+                    ],
+                  },
+                },
+              },
+            },
+          },
+        },
+        {
+          if: {
+            properties: { conditionKind: { const: 'DONCHIAN_BREAKOUT' } },
+            required: ['conditionKind'],
+          },
+          then: {
+            required: ['conditionParams'],
+            properties: {
+              conditionParams: {
+                type: 'object',
+                required: ['lookbackBars', 'direction'],
+                properties: {
+                  lookbackBars: { type: 'integer', minimum: 2, maximum: 500 },
+                  direction: { enum: ['HIGH_BREAK', 'LOW_BREAK'] },
+                },
+              },
+            },
+          },
+        },
+      ],
     },
     logicGroupNode: {
       type: 'object',

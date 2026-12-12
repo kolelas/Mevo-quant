@@ -508,8 +508,8 @@ export function ChartingTerminal() {
   </div>;
   const indicatorStyleColor = (id: string) => STUDIES.find((item) => item.id === id)?.color ?? '#b58cff';
   const styleSeriesKeys = (id: string) => ['bollinger', 'envelopes'].includes(id) ? ['upper', 'middle', 'lower'] : [];
-  const updateIndicatorStyle = (key: string, patch: Partial<IndicatorStyle>) => setIndicatorStyles((current) => ({ ...current, [key]: { ...DEFAULT_INDICATOR_STYLE, ...(current[key] ?? {}), ...patch, seriesColors: patch.seriesColors ? { ...(current[key]?.seriesColors ?? {}), ...patch.seriesColors } : current[key]?.seriesColors } }));
-  const updateInstanceStyle = (id: string, patch: Partial<IndicatorStyle>) => setIndicatorInstances((current) => current.map((item) => item.id === id ? { ...item, style: { ...DEFAULT_INDICATOR_STYLE, ...(item.style ?? {}), ...patch, seriesColors: patch.seriesColors ? { ...(item.style?.seriesColors ?? {}), ...patch.seriesColors } : item.style?.seriesColors } } : item));
+  const updateIndicatorStyle = (key: string, patch: Partial<IndicatorStyle>) => setIndicatorStyles((current) => ({ ...current, [key]: { ...DEFAULT_INDICATOR_STYLE, color: STUDIES.find((item) => item.id === key)?.color ?? DEFAULT_INDICATOR_STYLE.color, ...(current[key] ?? {}), ...patch, seriesColors: patch.seriesColors ? { ...(current[key]?.seriesColors ?? {}), ...patch.seriesColors } : current[key]?.seriesColors } }));
+  const updateInstanceStyle = (id: string, patch: Partial<IndicatorStyle>) => setIndicatorInstances((current) => current.map((item) => item.id === id ? { ...item, style: { ...DEFAULT_INDICATOR_STYLE, color: item.color, ...(item.style ?? {}), ...patch, seriesColors: patch.seriesColors ? { ...(item.style?.seriesColors ?? {}), ...patch.seriesColors } : item.style?.seriesColors } : item));
   const persist = (items: SavedWorkspace[]) => { setSaved(items); try { localStorage.setItem(STORAGE_KEY, JSON.stringify(items)); } catch { setStatus('Browser storage is unavailable; workspace was not saved.'); } };
   const saveWorkspace = () => {
     if (!saveName.trim()) return;

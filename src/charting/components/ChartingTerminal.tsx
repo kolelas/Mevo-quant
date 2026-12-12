@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Activity, BarChart3, CandlestickChart, ChevronDown, Crosshair, Layers3, Maximize2, Plus, RefreshCw, Save, Search, Settings2, SlidersHorizontal, Trash2, X } from 'lucide-react';
+import { Activity, CandlestickChart, ChevronDown, Layers3, RefreshCw, Save, Search, SlidersHorizontal, Trash2, X } from 'lucide-react';
 import './charting-terminal.css';
 
 type Bar = { time: number; open: number; high: number; low: number; close: number; volume?: number };
@@ -148,7 +148,7 @@ function ChartPanel({ symbol, timeframe, studies, onSymbolChange, onTimeframeCha
             {studies.includes('bollinger') && <><polyline points={plot.points(metrics.middle.map((v, i) => v === null || metrics.deviation[i] === null ? null : v + 2 * (metrics.deviation[i] as number)))} className="mevo-chart-study bollinger" /><polyline points={plot.points(metrics.middle.map((v, i) => v === null || metrics.deviation[i] === null ? null : v - 2 * (metrics.deviation[i] as number)))} className="mevo-chart-study bollinger" /></>}
             {studies.includes('vwap') && <polyline points={plot.points(metrics.vwap)} className="mevo-chart-study vwap" />}
             {studies.includes('volume') && bars.map((bar, i) => { const maxVolume = Math.max(...bars.map((b) => b.volume ?? 0)) || 1; const h = (bar.volume ?? 0) / maxVolume * 36; return <rect key={'v' + bar.time} x={plot.x(i) - plot.xStep * .3} y={plot.height - 42 - h} width={plot.xStep * .6} height={h} className={bar.close >= bar.open ? 'mevo-chart-volume up' : 'mevo-chart-volume down'} />; })}
-            {Array.from({ length: 5 }, (_, i) => { const index = Math.round(i * (bars.length - 1) / 4); const date = new Date(bars[index].time * 1000); return <text key={i} x={plot.x(index)} y={plot.height - 12} textAnchor="middle" className="mevo-chart-axis-label">{date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}</text>; })}
+            {Array.from({ length: 5 }, (_, i) => { const index = Math.round(i * (bars.length - 1) / 4); const date = new Date(bars[index].time); return <text key={i} x={plot.x(index)} y={plot.height - 12} textAnchor="middle" className="mevo-chart-axis-label">{date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}</text>; })}
             {crosshair && <g><line x1={crosshair.x} x2={crosshair.x} y1={plot.top} y2={plot.height - plot.bottom} className="mevo-chart-crosshair" /><line x1={plot.left} x2={plot.width - plot.right} y1={crosshair.y} y2={crosshair.y} className="mevo-chart-crosshair" /></g>}
           </svg>
         )}

@@ -227,3 +227,8 @@
 .mevo-chart-drawing-edit input:not([type=color]){height:29px;min-width:0;padding:0 8px;border:1px solid rgba(142,158,190,.22);border-radius:5px;background:#080f20;color:#e5edfc;font-size:10px}
 .mevo-chart-drawing-edit input[type=color]{width:100%;height:29px;padding:2px;border:1px solid rgba(142,158,190,.22);border-radius:5px;background:#080f20;cursor:pointer}
 .mevo-chart-drawing-edit input:disabled{opacity:.45;cursor:not-allowed}
+
+/* Selected drawing anchors: draggable endpoint controls. */
+.mevo-chart-anchor-handles{pointer-events:none}
+.mevo-chart-anchor-handle{fill:#f4eaff;stroke:#9c65ff;stroke-width:2.5;cursor:grab;pointer-events:all;filter:drop-shadow(0 0 4px rgba(156,101,255,.75))}
+.mevo-chart-anchor-handle:active{cursor:grabbing;fill:#b58cff}

@@ -51,7 +51,7 @@ export const StrategyNode = memo(function StrategyNode({
 
   return (
     <div
-      data-testid={\`strategy-node-\${id}\`}
+      data-testid={'strategy-node-' + id}
       className={\`relative w-[190px] max-w-[220px] overflow-visible rounded-lg border bg-white text-left shadow-sm transition-all \${
         selected
           ? 'border-[#7357C8] ring-2 ring-[#7357C8]/20 shadow-md'

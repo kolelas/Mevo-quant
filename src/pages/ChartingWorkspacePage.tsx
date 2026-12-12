@@ -1,6 +1,7 @@
 import { ArrowLeft, CalendarDays, ChartCandlestick, CircleHelp, Layers3, Sparkles } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import '../charting/styles/charting-theme.css';
+import { ChartingTerminal } from '../charting/components/ChartingTerminal';
 
 export function ChartingWorkspacePage() {
   return (
@@ -69,19 +70,11 @@ export function ChartingWorkspacePage() {
                 <div className="mevo-charting-card-head">
                   <div>
                     <div className="mevo-charting-card-title" id="chart-engine-heading">Chart workspace</div>
-                    <div className="mevo-charting-card-kicker">Chart engine foundation</div>
+                    <div className="mevo-charting-card-kicker">Interactive chart engine · simulated data</div>
                   </div>
-                  <span className="mevo-charting-eyebrow">Phase 2 integration</span>
+                  <span className="mevo-charting-eyebrow">Vela renderer connected</span>
                 </div>
-                <div className="mevo-charting-chart-placeholder">
-                  <div className="mevo-charting-placeholder-inner">
-                    <div className="mevo-charting-placeholder-icon"><ChartCandlestick size={22} /></div>
-                    <h2 className="mevo-charting-placeholder-title">The chart engine is the next build stage</h2>
-                    <p className="mevo-charting-placeholder-copy">
-                      The terminal shell and navigation are in place. The next phase will integrate the selected chart renderer, then add historical demo candles, timeframes, chart layouts and interactive drawing tools. No chart controls are shown until they work.
-                    </p>
-                  </div>
-                </div>
+                <ChartingTerminal />
               </section>
 
               <aside className="mevo-charting-card" aria-label="Planned workspace modules">

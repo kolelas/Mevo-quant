@@ -116,22 +116,24 @@ test('gateway rejects malformed provider data and tries the next source', async 
 });
 
 
-test('degraded providers can be retried behind healthy providers and recover after success', async () => {
+test('degraded providers can be retried and recover after a successful request', async () => {
   const gateway = new ChartingDataGateway();
   const flaky = provider({ id: 'flaky', priority: 1 });
   const stable = provider({ id: 'stable', priority: 2 });
-  gateway.register(adapter(flaky, async () => { throw new Error('temporary failure'); }));
+  gateway.register(adapter(flaky, async (req) => {
+    if (gateway.getProviderHealth('flaky').consecutiveFailures === 0) throw new Error('temporary failure');
+    return bars(req, 'flaky');
+  }));
   gateway.register(adapter(stable, async (req) => bars(req, 'stable')));
 
   const first = await gateway.getHistoricalBars(request());
   assert.equal(first.providerId, 'stable');
   assert.equal(gateway.getProviderHealth('flaky').health, 'degraded');
 
-  const retryGateway = new ChartingDataGateway();
-  retryGateway.register(adapter(flaky, async (req) => bars(req, 'flaky')));
-  const recovered = await retryGateway.getHistoricalBars(request());
+  stable.enabled = false;
+  const recovered = await gateway.getHistoricalBars(request());
   assert.equal(recovered.providerId, 'flaky');
-  assert.equal(retryGateway.getProviderHealth('flaky').health, 'healthy');
+  assert.equal(gateway.getProviderHealth('flaky').health, 'healthy');
 });
 
 test('gateway refuses delayed or realtime requests in this build', async () => {

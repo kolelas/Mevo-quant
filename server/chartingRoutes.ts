@@ -12,21 +12,40 @@ export interface ParsedChartingBarsQuery {
   assetClass: ChartingAssetClassParam;
   symbol: string;
   timeframe: ChartingTimeframe;
+  from?: number;
+  to?: number;
+  limit: number;
+}
+
+function optionalTimestamp(value: unknown): number | undefined | null {
+  if (value === undefined) return undefined;
+  if (typeof value !== 'string' || value.trim() === '') return null;
+  const parsed = Number(value);
+  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
 }
 
 export function parseChartingBarsQuery(query: Request['query']): ParsedChartingBarsQuery | null {
   const assetClass = typeof query.assetClass === 'string' ? query.assetClass : '';
   const symbol = typeof query.symbol === 'string' ? query.symbol.trim().toUpperCase() : '';
   const timeframe = typeof query.timeframe === 'string' ? query.timeframe : '1h';
+  const from = optionalTimestamp(query.from);
+  const to = optionalTimestamp(query.to);
+  const limitValue = query.limit === undefined ? 240 : Number(query.limit);
+  const limit = Number.isSafeInteger(limitValue) ? limitValue : 0;
 
   if (!ASSET_CLASSES.includes(assetClass as ChartingAssetClassParam)) return null;
   if (!/^[A-Z0-9:._-]{1,24}$/.test(symbol)) return null;
   if (!TIMEFRAMES.includes(timeframe as ChartingTimeframe)) return null;
+  if (from === null || to === null || limit < 1 || limit > 500) return null;
+  if (from !== undefined && to !== undefined && from >= to) return null;
 
   return {
     assetClass: assetClass as ChartingAssetClassParam,
     symbol,
     timeframe: timeframe as ChartingTimeframe,
+    ...(from === undefined ? {} : { from }),
+    ...(to === undefined ? {} : { to }),
+    limit,
   };
 }
 
@@ -52,13 +71,14 @@ export function createChartingRouter(
         error: 'Invalid chart request.',
         allowedAssetClasses: ASSET_CLASSES,
         allowedTimeframes: TIMEFRAMES,
+        maxBars: 500,
       });
       return;
     }
 
     const intervalMs = INTERVAL_MS[parsed.timeframe];
-    const to = Math.floor(Date.now() / intervalMs) * intervalMs;
-    const from = to - intervalMs * 240;
+    const to = Math.floor((parsed.to ?? Date.now()) / intervalMs) * intervalMs;
+    const from = parsed.from ?? to - intervalMs * parsed.limit;
 
     try {
       const result = await gateway.getHistoricalBars({

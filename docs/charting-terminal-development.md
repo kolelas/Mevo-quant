@@ -6,7 +6,7 @@ The Charting workspace is mounted at \`/charting\` and remains isolated from Str
 
 - Renderer: MEVO-authored React/SVG chart renderer; no third-party chart engine is installed or embedded.
 - Chart presentation: candlesticks and close-line mode, OHLC price axis, time labels, grid, pointer crosshair and synthetic volume bars.
-- Studies: EMA 20, SMA 50, Bollinger Bands and VWAP overlays, plus configurable RSI and MACD subpanels. RSI period is adjustable from 2–100; MACD fast/slow/signal periods are adjustable within validated ranges, with fast always below slow.
+- Visible chart studies currently include EMA 20, SMA 50, Bollinger Bands and VWAP overlays, plus configurable RSI and MACD subpanels. RSI period is adjustable from 2–100; MACD fast/slow/signal periods are adjustable within validated ranges, with fast always below slow.\n- Indicator calculation foundation: a separate typed engine and metadata catalogue cover SMA, EMA, SMMA, LWMA, Bollinger Bands, Envelopes, RSI, MACD, Stochastic, CCI, ATR, Momentum, Rate of Change, Williams %R, OBV, MFI, ADX and Standard Deviation. Parabolic SAR, Ichimoku, Awesome Oscillator, Acceleration Oscillator, Alligator and Fractals are explicitly marked in development and are not represented as implemented.\n- Indicator calculations return bar-aligned nullable series, preserve warm-up gaps and are independently unit-tested. The calculation engine is not yet fully connected to the visible chart catalogue.
 - Layouts: single, two-chart and four-chart responsive grids.
 - Chart controls: symbol selection per panel and shared timeframe selection.
 - Drawing tools: per-panel horizontal price levels and two-point trendlines, with a clear-drawings control. Drawings are isolated by chart panel, symbol and timeframe, and are included in saved workspace presets. Coordinates use the chart's fixed SVG viewBox so annotations remain aligned across responsive screen sizes.
@@ -31,7 +31,7 @@ No external market-data provider is connected. No broker connection, real-time m
 
 ## Current implementation limits
 
-This is the first MEVO-native renderer foundation, not yet a complete professional charting suite. It currently provides the core chart display, basic studies, symbol/timeframe selection, responsive multi-chart layouts and local workspace presets.
+This is the first MEVO-native renderer foundation, not yet a complete professional charting suite. It currently provides the core chart display, a first set of visible studies, symbol/timeframe selection, responsive multi-chart layouts and local workspace presets. The broader indicator calculation engine is a separate foundation stage; its full catalogue UI integration and remaining formulas are still outstanding.
 
 Not yet implemented: chart replay, server-synced layouts, alerting, historical provider integration, and a verified live data service. These must be built and tested as separate stages rather than represented as already available.
 

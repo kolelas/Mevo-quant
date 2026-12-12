@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { calculateIndicator, getIndicatorSeries, INDICATOR_CATALOG, simpleMovingAverage, exponentialMovingAverage, type IndicatorBar } from './indicatorEngine';
 import { buildIndicatorBandPaths } from './indicatorRendering';
+import { isIndicatorSeriesVisible, toggleIndicatorVisibility } from './indicatorVisibility';
 
 const bars: IndicatorBar[] = Array.from({ length: 40 }, (_, i) => ({
   open: 100 + i,
@@ -73,4 +74,16 @@ test('indicator band renderer splits at missing or non-finite values', () => {
 test('indicator band renderer respects the visible chart range', () => {
   const paths = buildIndicatorBandPaths([10, 11, 12, 13], [6, 7, 8, 9], 1, 3, (i) => i, (v) => v);
   assert.deepEqual(paths, ['M 1,11 L 2,12 L 2,8 L 1,7 Z']);
+});
+
+test('indicator visibility toggles independently and preserves other series', () => {
+  const hidden = toggleIndicatorVisibility({}, 'study:macd:signal');
+  assert.equal(isIndicatorSeriesVisible(hidden, 'study:macd:signal'), false);
+  assert.equal(isIndicatorSeriesVisible(hidden, 'study:macd:macd'), true);
+  const restored = toggleIndicatorVisibility(hidden, 'study:macd:signal');
+  assert.equal(isIndicatorSeriesVisible(restored, 'study:macd:signal'), true);
+});
+
+test('indicator visibility defaults to visible for legacy workspaces without saved state', () => {
+  assert.equal(isIndicatorSeriesVisible({}, 'study:rsi:value'), true);
 });

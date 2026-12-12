@@ -5,7 +5,7 @@ import './charting-terminal.css';
 type Bar = { time: number; open: number; high: number; low: number; close: number; volume?: number };
 type AssetClass = 'stocks' | 'forex' | 'crypto' | 'commodities';
 type SymbolInfo = { symbol: string; assetClass: AssetClass; label: string };
-type Study = 'ema' | 'sma' | 'bollinger' | 'vwap' | 'volume';
+type Study = 'ema' | 'sma' | 'bollinger' | 'vwap' | 'volume' | 'rsi' | 'macd';
 type Drawing = { id: string; kind: 'level'; y: number } | { id: string; kind: 'trend'; x1: number; y1: number; x2: number; y2: number };
 type DrawingTool = 'select' | 'level' | 'trend';
 type SavedWorkspace = { id: string; name: string; symbols: string[]; timeframe: string; studies: Study[]; layout: '1' | '2' | '4'; savedAt: string };
@@ -35,9 +35,29 @@ const STUDIES: { id: Study; label: string; color: string; description: string }[
   { id: 'bollinger', label: 'Bollinger Bands', color: '#f3bd72', description: 'Volatility envelope' },
   { id: 'vwap', label: 'VWAP', color: '#42d9b0', description: 'Volume-weighted average price' },
   { id: 'volume', label: 'Volume', color: '#7b91b7', description: 'Synthetic volume bars' },
+  { id: 'rsi', label: 'RSI 14', color: '#c49aff', description: 'Relative strength index · separate panel' },
+  { id: 'macd', label: 'MACD 12/26/9', color: '#55c8ff', description: 'MACD line, signal and histogram · separate panel' },
 ];
 const STORAGE_KEY = 'mevo-charting-workspaces-v2';
 
+function relativeStrengthIndex(values: number[], period = 14): (number | null)[] {
+  const result: (number | null)[] = Array(values.length).fill(null);
+  if (values.length <= period) return result;
+  let gains = 0; let losses = 0;
+  for (let i = 1; i <= period; i++) { const change = values[i] - values[i - 1]; gains += Math.max(change, 0); losses += Math.max(-change, 0); }
+  let averageGain = gains / period; let averageLoss = losses / period;
+  const score = () => averageLoss === 0 ? (averageGain === 0 ? 50 : 100) : 100 - 100 / (1 + averageGain / averageLoss);
+  result[period] = score();
+  for (let i = period + 1; i < values.length; i++) { const change = values[i] - values[i - 1]; averageGain = (averageGain * (period - 1) + Math.max(change, 0)) / period; averageLoss = (averageLoss * (period - 1) + Math.max(-change, 0)) / period; result[i] = score(); }
+  return result;
+}
+
+function exponentialNullable(values: (number | null)[], period: number): (number | null)[] {
+  const result: (number | null)[] = Array(values.length).fill(null); const alpha = 2 / (period + 1);
+  let seed: number[] = []; let previous: number | null = null;
+  values.forEach((value, index) => { if (value === null) return; if (previous === null) { seed.push(value); if (seed.length === period) { previous = seed.reduce((sum, item) => sum + item, 0) / period; result[index] = previous; } return; } previous = value * alpha + previous * (1 - alpha); result[index] = previous; });
+  return result;
+}
 function average(values: number[], period: number, exponential = false): (number | null)[] {
   const result: (number | null)[] = [];
   let previous: number | null = null;
@@ -101,7 +121,13 @@ function ChartPanel({ symbol, timeframe, studies, onSymbolChange, onTimeframeCha
     const vwap: (number | null)[] = [];
     let pv = 0; let volume = 0;
     bars.forEach((bar) => { const v = bar.volume ?? 1; pv += ((bar.high + bar.low + bar.close) / 3) * v; volume += v; vwap.push(pv / volume); });
-    return { ema, sma, middle, deviation, vwap };
+    const rsi = relativeStrengthIndex(closes, 14);
+    const fast = average(closes, 12, true);
+    const slow = average(closes, 26, true);
+    const macd = fast.map((value, i) => value === null || slow[i] === null ? null : value - (slow[i] as number));
+    const signal = exponentialNullable(macd, 9);
+    const histogram = macd.map((value, i) => value === null || signal[i] === null ? null : value - (signal[i] as number));
+    return { ema, sma, middle, deviation, vwap, rsi, macd, signal, histogram };
   }, [bars]);
 
   const plot = useMemo(() => {

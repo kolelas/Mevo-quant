@@ -15,7 +15,11 @@ export type LibraryCategory =
   | 'Volume Analysis'
   | 'Price Analysis'
   | 'Logical Components'
-  | 'Trading Conditions';
+  | 'Trading Conditions'
+  | 'Input & Data'
+  | 'Machine Learning'
+  | 'Indicators'
+  | 'Execution & Risk';
 
 export type IndicatorKind =
   | 'EMA'
@@ -59,11 +63,29 @@ export type TradingConditionKind =
   | 'STOP_LOSS_RULE'
   | 'TAKE_PROFIT_RULE';
 
+export type StrategyLabIntegrationNodeKind =
+  | 'MarketFeed'
+  | 'AlternativeData'
+  | 'SentimentAPI'
+  | 'OrderBook'
+  | 'NeuralSignalPredictor'
+  | 'RandomForestClassifier'
+  | 'XGBoostTrend'
+  | 'ReinforcementLearningPPO'
+  | 'LLMNewsParser'
+  | 'VolumeProfile'
+  | 'SmartTakeProfitStopLoss'
+  | 'TrailingATR'
+  | 'PyramidingMatrix'
+  | 'DynamicLotSizing'
+  | 'BreakevenTrigger';
+
 export type ComponentTypeId =
   | IndicatorKind
   | LogicOperatorKind
   | ComparisonOperatorKind
-  | TradingConditionKind;
+  | TradingConditionKind
+  | StrategyLabIntegrationNodeKind;
 
 export interface ParameterRangeSpec {
   min: number;

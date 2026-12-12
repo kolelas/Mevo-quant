@@ -9,6 +9,7 @@ The Charting workspace is mounted at \`/charting\` and remains isolated from Str
 - Studies: EMA 20, SMA 50, Bollinger Bands and VWAP overlays, with per-workspace visibility controls.
 - Layouts: single, two-chart and four-chart responsive grids.
 - Chart controls: symbol selection per panel and shared timeframe selection.
+- Drawing tools: per-panel horizontal price levels and two-point trendlines, with a clear-drawings control. Drawings are temporary panel annotations and are not yet included in saved workspace presets.
 - Workspace persistence: named workspaces stored in browser local storage, capped at 20.
 - Data API: \`GET /api/v1/charting/bars\`, with bounded range requests.
 - Data source: deterministic synthetic fixture only.
@@ -31,7 +32,7 @@ No external market-data provider is connected. No broker connection, real-time m
 
 This is the first MEVO-native renderer foundation, not yet a complete professional charting suite. It currently provides the core chart display, basic studies, symbol/timeframe selection, responsive multi-chart layouts and local workspace presets.
 
-Not yet implemented: drawing tools, full indicator parameter editor, indicator subpanels such as RSI/MACD, chart replay, server-synced layouts, watchlists, alerting, historical provider integration, and a verified live data service. These must be built and tested as separate stages rather than represented as already available.
+Not yet implemented: full indicator parameter editor, indicator subpanels such as RSI/MACD, chart replay, server-synced layouts, watchlists, alerting, historical provider integration, and a verified live data service. These must be built and tested as separate stages rather than represented as already available.
 
 ## Verification requirements
 

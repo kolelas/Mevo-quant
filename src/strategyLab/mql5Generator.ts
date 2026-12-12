@@ -886,12 +886,15 @@ export function generateEaOrStrategyMql5(spec: StrategySpecification): string {
   }
   lines.push(`      double slPoints = (buySlDistance > 0.0) ? (buySlDistance / _Point) : 0.0;`);
   lines.push(`      double lots = CalculatePositionLots(slPoints);`);
-  if (ea.strategyMode === 'grid' && ea.gridConfig.enabled) {
-    lines.push(`      lots = NormalizeVolume(lots * MathPow(InpGridLotMultiplier, MathMin(openCount, InpGridMaxLevels - 1)));`);
-  }
-  lines.push(`      lots = NormalizeVolume(MathMin(lots, MathMax(0.0, InpMaxExposureLots - openLots)));`);
-  lines.push(`      if(lots <= 0.0 || openLots + lots > InpMaxExposureLots) return;`);
   lines.push(`      if(lots <= 0.0) { Print("Entry skipped: configured risk sizing requires a valid stop-loss."); return; }`);
+  if (ea.strategyMode === 'grid' && ea.gridConfig.enabled) {
+    lines.push(`      lots = lots * MathPow(InpGridLotMultiplier, MathMin(openCount, InpGridMaxLevels - 1));`);
+  }
+  lines.push(`      double remainingExposure = MathMax(0.0, InpMaxExposureLots - openLots);`);
+  lines.push(`      double cappedLots = MathMin(lots, remainingExposure);`);
+  lines.push(`      if(cappedLots < SymbolInfoDouble(_Symbol, SYMBOL_VOLUME_MIN)) return;`);
+  lines.push(`      lots = NormalizeVolume(cappedLots);`);
+  lines.push(`      if(lots <= 0.0 || openLots + lots > InpMaxExposureLots) return;`);
   lines.push(`      double tp = (buyTpDistance > 0.0) ? (ask + buyTpDistance) : 0.0;`);
   lines.push(`      CheckStopsLevel(ask, buySl, tp, true);`);
   lines.push(`      trade.Buy(lots, _Symbol, ask, buySl, tp, InpTradeComment);`);
@@ -903,12 +906,15 @@ export function generateEaOrStrategyMql5(spec: StrategySpecification): string {
   }
   lines.push(`      double slPoints = (sellSlDistance > 0.0) ? (sellSlDistance / _Point) : 0.0;`);
   lines.push(`      double lots = CalculatePositionLots(slPoints);`);
-  if (ea.strategyMode === 'grid' && ea.gridConfig.enabled) {
-    lines.push(`      lots = NormalizeVolume(lots * MathPow(InpGridLotMultiplier, MathMin(openCount, InpGridMaxLevels - 1)));`);
-  }
-  lines.push(`      lots = NormalizeVolume(MathMin(lots, MathMax(0.0, InpMaxExposureLots - openLots)));`);
-  lines.push(`      if(lots <= 0.0 || openLots + lots > InpMaxExposureLots) return;`);
   lines.push(`      if(lots <= 0.0) { Print("Entry skipped: configured risk sizing requires a valid stop-loss."); return; }`);
+  if (ea.strategyMode === 'grid' && ea.gridConfig.enabled) {
+    lines.push(`      lots = lots * MathPow(InpGridLotMultiplier, MathMin(openCount, InpGridMaxLevels - 1));`);
+  }
+  lines.push(`      double remainingExposure = MathMax(0.0, InpMaxExposureLots - openLots);`);
+  lines.push(`      double cappedLots = MathMin(lots, remainingExposure);`);
+  lines.push(`      if(cappedLots < SymbolInfoDouble(_Symbol, SYMBOL_VOLUME_MIN)) return;`);
+  lines.push(`      lots = NormalizeVolume(cappedLots);`);
+  lines.push(`      if(lots <= 0.0 || openLots + lots > InpMaxExposureLots) return;`);
   lines.push(`      double tp = (sellTpDistance > 0.0) ? (bid - sellTpDistance) : 0.0;`);
   lines.push(`      CheckStopsLevel(bid, sellSl, tp, false);`);
   lines.push(`      trade.Sell(lots, _Symbol, bid, sellSl, tp, InpTradeComment);`);

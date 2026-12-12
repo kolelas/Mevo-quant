@@ -10,7 +10,8 @@ The Charting workspace is mounted at \`/charting\` and remains isolated from Str
 - Layouts: single, two-chart and four-chart responsive grids.
 - Chart controls: symbol selection per panel and shared timeframe selection.
 - Drawing tools: per-panel horizontal price levels and two-point trendlines, with a clear-drawings control. Drawings are isolated by chart panel, symbol and timeframe, and are included in saved workspace presets. Coordinates use the chart's fixed SVG viewBox so annotations remain aligned across responsive screen sizes.
-- Workspace persistence: named workspaces stored in browser local storage, capped at 20; RSI/MACD parameter settings are included in saved workspaces. Older workspace records load with default indicator settings.
+- Workspace persistence: named workspaces stored in browser local storage, capped at 20; RSI/MACD parameter settings and per-chart drawings are included in saved workspaces. Older workspace records load with default indicator settings.
+- Watchlists: create named symbol lists, select an active list, add/remove supported symbols, and load a selected symbol into a chosen visible chart. Watchlists persist in browser local storage independently of chart workspaces.
 - Data API: \`GET /api/v1/charting/bars\`, with bounded range requests.
 - Data source: deterministic synthetic fixture only.
 - Demonstration asset classes: stocks, forex, crypto and commodities.
@@ -32,7 +33,7 @@ No external market-data provider is connected. No broker connection, real-time m
 
 This is the first MEVO-native renderer foundation, not yet a complete professional charting suite. It currently provides the core chart display, basic studies, symbol/timeframe selection, responsive multi-chart layouts and local workspace presets.
 
-Not yet implemented: chart replay, server-synced layouts, watchlists, alerting, historical provider integration, and a verified live data service. These must be built and tested as separate stages rather than represented as already available.
+Not yet implemented: chart replay, server-synced layouts, alerting, historical provider integration, and a verified live data service. These must be built and tested as separate stages rather than represented as already available.
 
 ## Verification requirements
 

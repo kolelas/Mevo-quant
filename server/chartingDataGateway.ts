@@ -91,7 +91,7 @@ export function selectDataProvider(
   for (const provider of providers) {
     let reason: ProviderSkipReason | undefined;
     if (!provider.enabled) reason = 'disabled';
-    else if (provider.health !== 'healthy') reason = 'unhealthy';
+    else if (provider.health === 'offline' || provider.health === 'unknown') reason = 'unhealthy';
     else if (!provider.assetClasses.includes(request.assetClass)) reason = 'asset_class_unsupported';
     else if (!provider.modes.includes(request.mode)) reason = 'mode_unsupported';
     else if (provider.symbols && !provider.symbols.includes(request.symbol)) reason = 'symbol_unsupported';
@@ -105,7 +105,7 @@ export function selectDataProvider(
     else eligible.push(provider);
   }
 
-  eligible.sort((a, b) => a.priority - b.priority || a.id.localeCompare(b.id));
+  eligible.sort((a, b) => Number(a.health === 'degraded') - Number(b.health === 'degraded') || a.priority - b.priority || a.id.localeCompare(b.id));
   return { provider: eligible[0] ?? null, skipped };
 }
 
@@ -188,7 +188,7 @@ export class ProviderHealthMonitor {
     }
   }
 
-  recordSuccess(providerId: string): void {
+  recordProbeSuccess(providerId: string): void {\n    this.recordSuccess(providerId);\n  }\n\n  recordSuccess(providerId: string): void {
     this.states.set(providerId, {
       health: 'healthy',
       consecutiveFailures: 0,

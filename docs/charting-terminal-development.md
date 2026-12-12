@@ -6,11 +6,11 @@ The Charting workspace is mounted at \`/charting\` and remains isolated from Str
 
 - Renderer: MEVO-authored React/SVG chart renderer; no third-party chart engine is installed or embedded.
 - Chart presentation: candlesticks and close-line mode, OHLC price axis, time labels, grid, pointer crosshair and synthetic volume bars.
-- Studies: EMA 20, SMA 50, Bollinger Bands and VWAP overlays, plus RSI 14 and MACD 12/26/9 subpanels, with visibility controls.
+- Studies: EMA 20, SMA 50, Bollinger Bands and VWAP overlays, plus configurable RSI and MACD subpanels. RSI period is adjustable from 2–100; MACD fast/slow/signal periods are adjustable within validated ranges, with fast always below slow.
 - Layouts: single, two-chart and four-chart responsive grids.
 - Chart controls: symbol selection per panel and shared timeframe selection.
 - Drawing tools: per-panel horizontal price levels and two-point trendlines, with a clear-drawings control. Drawings are temporary panel annotations and are not yet included in saved workspace presets.
-- Workspace persistence: named workspaces stored in browser local storage, capped at 20.
+- Workspace persistence: named workspaces stored in browser local storage, capped at 20; RSI/MACD parameter settings are included in saved workspaces. Older workspace records load with default indicator settings.
 - Data API: \`GET /api/v1/charting/bars\`, with bounded range requests.
 - Data source: deterministic synthetic fixture only.
 - Demonstration asset classes: stocks, forex, crypto and commodities.
@@ -32,7 +32,7 @@ No external market-data provider is connected. No broker connection, real-time m
 
 This is the first MEVO-native renderer foundation, not yet a complete professional charting suite. It currently provides the core chart display, basic studies, symbol/timeframe selection, responsive multi-chart layouts and local workspace presets.
 
-Not yet implemented: full indicator parameter editor, chart replay, server-synced layouts, watchlists, alerting, historical provider integration, and a verified live data service. These must be built and tested as separate stages rather than represented as already available.
+Not yet implemented: chart replay, server-synced layouts, watchlists, alerting, historical provider integration, and a verified live data service. These must be built and tested as separate stages rather than represented as already available.
 
 ## Verification requirements
 

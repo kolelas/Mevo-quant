@@ -310,6 +310,7 @@ export const STRATEGY_SPEC_JSON_SCHEMA_2020_12 = {
       properties: {
         stopLossMode: { enum: ['NONE', 'FIXED_PIPS', 'ATR_MULTIPLE', 'SWING'] },
         stopLossValue: { type: 'number', minimum: 0 },
+        swingLookbackBars: { type: 'integer', minimum: 2, maximum: 500 },
         takeProfitMode: { enum: ['NONE', 'FIXED_PIPS', 'RISK_REWARD', 'ATR_MULTIPLE'] },
         takeProfitValue: { type: 'number', minimum: 0 },
         trailingStopEnabled: { type: 'boolean' },

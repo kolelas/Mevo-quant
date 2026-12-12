@@ -22,7 +22,12 @@ import {
   validateSpecAgainstSchema,
 } from './schema';
 import { searchComponentCatalog } from './componentCatalog';
-import { StrategySpecification } from './types';
+import { SourceFileRecord, StrategySpecification } from './types';
+import {
+  isMql5SourceInSync,
+  markMql5SourceManualEdit,
+  syncGeneratedMql5Source,
+} from './sourceSync';
 import { validateProject } from './validationEngine';
 
 function cloneSpec<T>(obj: T): T {
@@ -703,4 +708,81 @@ test('Quant Lab Export Package builds and validates contract fixture cleanly', (
   assert.equal(check.valid, true, JSON.stringify(check.errors));
   assert.equal(pkg.targetApplication, 'MEVO Quant Lab');
   assert.equal(pkg.transportState, 'fixture-validated-awaiting-quant-lab-repo');
+});
+
+
+test('MQL5 source synchronisation records the specification hash', () => {
+  const spec = buildDefaultExampleStrategySpec();
+  const files: SourceFileRecord[] = [
+    {
+      path: 'src/Main.mq5',
+      language: 'mql5',
+      content: '// old source',
+      updatedAt: '2026-12-01T00:00:00.000Z',
+    },
+  ];
+
+  const result = syncGeneratedMql5Source(
+    spec,
+    files,
+    '// generated source',
+    '2026-12-12T12:00:00.000Z'
+  );
+
+  assert.equal(result.sourceUpdated, true);
+  assert.equal(result.manualOverrideProtected, false);
+  assert.equal(result.files[0].content, '// generated source');
+  assert.equal(result.files[0].manualOverride, false);
+  assert.equal(result.spec.sourceAssociations.syncState, 'IN_SYNC');
+  assert.equal(
+    result.spec.sourceAssociations.lastSyncedSpecHash,
+    computeSpecHash(spec)
+  );
+  assert.equal(isMql5SourceInSync(result.spec, result.files), true);
+});
+
+test('manual MQL5 edits remain protected from automatic regeneration', () => {
+  const spec = buildDefaultExampleStrategySpec();
+  const files: SourceFileRecord[] = [
+    {
+      path: 'src/Main.mq5',
+      language: 'mql5',
+      content: '// generated source',
+      updatedAt: '2026-12-01T00:00:00.000Z',
+    },
+  ];
+
+  const manual = markMql5SourceManualEdit(
+    spec,
+    files,
+    'src/Main.mq5',
+    '// user-authored MQL5'
+  );
+  assert.equal(manual.files[0].manualOverride, true);
+  assert.equal(manual.spec.sourceAssociations.syncState, 'DRIFT_DETECTED');
+  assert.equal(isMql5SourceInSync(manual.spec, manual.files), false);
+
+  const protectedResult = syncGeneratedMql5Source(
+    manual.spec,
+    manual.files,
+    '// regenerated source'
+  );
+  assert.equal(protectedResult.manualOverrideProtected, true);
+  assert.equal(protectedResult.sourceUpdated, false);
+  assert.equal(protectedResult.files[0].content, '// user-authored MQL5');
+
+  const explicitlyRegenerated = syncGeneratedMql5Source(
+    manual.spec,
+    manual.files,
+    '// regenerated source',
+    new Date().toISOString(),
+    true
+  );
+  assert.equal(explicitlyRegenerated.files[0].content, '// regenerated source');
+  assert.equal(explicitlyRegenerated.files[0].manualOverride, false);
+  assert.equal(explicitlyRegenerated.spec.sourceAssociations.syncState, 'IN_SYNC');
+  assert.equal(
+    isMql5SourceInSync(explicitlyRegenerated.spec, explicitlyRegenerated.files),
+    true
+  );
 });

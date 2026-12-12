@@ -19,6 +19,11 @@ export type IndicatorDefinition = {
 
 export type IndicatorOutput = Record<string, (number | null)[]>;
 
+/** Returns every populated output line in stable calculation order. */
+export function getIndicatorSeries(output: IndicatorOutput): [string, (number | null)[]][] {
+  return Object.entries(output).filter(([, values]) => values.some((value) => value !== null));
+}
+
 export const INDICATOR_CATALOG: IndicatorDefinition[] = [
   { id: 'sma', name: 'Simple Moving Average', category: 'trend', overlay: true, description: 'Arithmetic mean of closing prices over a rolling period.', defaults: { period: 20 }, status: 'available' },
   { id: 'ema', name: 'Exponential Moving Average', category: 'trend', overlay: true, description: 'Exponentially weighted moving average.', defaults: { period: 20 }, status: 'available' },

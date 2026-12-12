@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { MEVO_BUILD_MODE } from '../../config/buildMode';
 import { ArrowLeft, ArrowRight, Layers } from 'lucide-react';
 import { ProductDefinition, ProductFamilyDefinition } from '../../types/ecosystem';
 import { StatusLabel } from '../ui/StatusLabel';
@@ -108,21 +109,21 @@ export function ProductFamilyOverviewView({
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
           <div>
             <h2 className="font-display text-xl font-bold text-[#100D18]">
-              Need central account licensing or bundle details?
+              {MEVO_BUILD_MODE ? 'All products are open during development' : 'Need central account licensing or bundle details?'}
             </h2>
             <p className="text-sm text-slate-600 mt-1">
-              Review individual licenses and multi-product package structures on our Pricing page.
+              {MEVO_BUILD_MODE
+                ? 'Open the owner workspace to access applications and the administration console.'
+                : 'Review individual licenses and multi-product package structures on our Pricing page.'}
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <Link
-              to="/pricing"
-              className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-white bg-[#100D18] hover:bg-[#241638] rounded-lg transition-colors whitespace-nowrap"
-            >
-              <Layers className="w-4 h-4" aria-hidden="true" />
-              <span>View Pricing &amp; Licensing</span>
-            </Link>
-          </div>
+          <Link
+            to={MEVO_BUILD_MODE ? '/admin' : '/pricing'}
+            className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-white bg-[#100D18] hover:bg-[#241638] rounded-lg transition-colors whitespace-nowrap"
+          >
+            <Layers className="w-4 h-4" aria-hidden="true" />
+            <span>{MEVO_BUILD_MODE ? 'Open Admin Workspace' : 'View Pricing &amp; Licensing'}</span>
+          </Link>
         </div>
       </section>
     </div>

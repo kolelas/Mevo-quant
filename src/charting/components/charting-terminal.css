@@ -306,3 +306,15 @@
 .mevo-chart-instance-style{flex:1 1 100%;margin-top:2px}
 .mevo-chart-instance-style .mevo-chart-style-controls{grid-template-columns:repeat(5,minmax(75px,1fr))}
 @media(max-width:760px){.mevo-chart-style-controls{grid-template-columns:repeat(2,minmax(100px,1fr))}.mevo-chart-instance-style .mevo-chart-style-controls{grid-template-columns:repeat(2,minmax(100px,1fr))}}
+
+
+/* On-chart indicator visibility manager */
+.mevo-chart-indicator-legend{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:7px 10px;margin:0 0 7px;border:1px solid rgba(132,148,179,.13);border-radius:8px;background:linear-gradient(110deg,rgba(16,24,41,.82),rgba(9,15,28,.72))}
+.mevo-chart-indicator-legend-title{margin-right:3px;color:#71839f;font-size:8px;font-weight:800;letter-spacing:.1em}
+.mevo-chart-indicator-legend-item{display:inline-flex;align-items:center;gap:6px;min-height:27px;padding:4px 7px;border:1px solid rgba(132,148,179,.17);border-radius:6px;background:rgba(255,255,255,.025);color:#c6d4e9;font-size:9px;cursor:pointer;transition:background .15s,border-color .15s,opacity .15s}
+.mevo-chart-indicator-legend-item:hover{border-color:rgba(181,140,255,.4);background:rgba(181,140,255,.08)}
+.mevo-chart-indicator-legend-item i{width:13px;height:3px;flex:0 0 13px;border-radius:3px;box-shadow:0 0 6px currentColor}
+.mevo-chart-indicator-legend-item span{white-space:nowrap}
+.mevo-chart-indicator-legend-item.is-hidden{color:#71809a;background:rgba(5,9,18,.35);border-style:dashed}
+.mevo-chart-indicator-legend-item.is-hidden i{box-shadow:none}
+@media(max-width:600px){.mevo-chart-indicator-legend{gap:5px;padding:6px}.mevo-chart-indicator-legend-title{width:100%}.mevo-chart-indicator-legend-item{font-size:8px;min-height:26px;padding:4px 6px}}

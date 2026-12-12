@@ -30,3 +30,35 @@ test('defaults an omitted timeframe to one hour', () => {
     timeframe: '1h',
   });
 });
+
+import express from 'express';
+import { createChartingRouter } from './chartingRoutes';
+
+test('Charting API returns clearly labelled simulated OHLCV bars', async () => {
+  const app = express();
+  app.use('/api/v1/charting', createChartingRouter());
+  const server = app.listen(0);
+  try {
+    const address = server.address();
+    assert.ok(address && typeof address !== 'string');
+    const response = await fetch(`http://127.0.0.1:${address.port}/api/v1/charting/bars?assetClass=forex&symbol=EURUSD&timeframe=1h`);
+    assert.equal(response.status, 200);
+    const payload = await response.json() as {
+      dataMode: string;
+      providerId: string;
+      notice: string;
+      bars: Array<{ timestamp: number; open: number; high: number; low: number; close: number; dataMode: string }>;
+    };
+    assert.equal(payload.dataMode, 'simulated');
+    assert.match(payload.notice, /not live or historical/);
+    assert.ok(payload.providerId);
+    assert.ok(payload.bars.length > 0);
+    assert.ok(payload.bars.every((bar) =>
+      bar.dataMode === 'simulated' &&
+      bar.high >= Math.max(bar.open, bar.close) &&
+      bar.low <= Math.min(bar.open, bar.close)
+    ));
+  } finally {
+    await new Promise<void>((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+  }
+});

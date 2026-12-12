@@ -17,6 +17,7 @@ import {
   StrategyLabProject,
   ValidationReport,
 } from '../../strategyLab/types';
+import { MetaEditorCompilerPanel } from './MetaEditorCompilerPanel';
 
 interface ValidationAndExportDrawerProps {
   project: StrategyLabProject;
@@ -209,12 +210,6 @@ export function ValidationAndExportDrawer({
             help={`Checks generated source and specification synchronisation. Source state: ${report.staticCode.specSourceInSync ? 'in sync' : 'drift detected'}.`}
           />
           <StatusRow
-            title="MetaEditor compiler"
-            status={report.compiler.connected ? 'Connected' : 'Not connected'}
-            tone={report.compiler.connected ? 'success' : 'warning'}
-            help="A real MetaEditor compile has not been run unless a compiler connection reports it. Static checks are not a substitute for native compilation."
-          />
-          <StatusRow
             title="Runtime simulation"
             status="Quant Lab"
             tone="neutral"
@@ -255,6 +250,8 @@ export function ValidationAndExportDrawer({
           <span title={report.specHash}>Spec {report.specHash.slice(0, 10) || '—'}</span>
         </div>
       </section>
+
+      <MetaEditorCompilerPanel project={project} />
 
       {/* Version history */}
       <section className="rounded-xl border border-[#2D1F4B] bg-[#130E22] p-3.5">

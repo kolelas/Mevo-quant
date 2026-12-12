@@ -1058,6 +1058,8 @@ test('EA Builder execution settings map to generated MQL5 controls and fail-safe
   assert.match(source, /InpSwingLookbackBars\s+= 12/);
   assert.match(source, /GridSpacingSatisfied\(true, ask\)/);
   assert.match(source, /GridSpacingSatisfied\(false, bid\)/);
+  assert.match(source, /buySignal = GridSpacingSatisfied\(true, SymbolInfoDouble\(_Symbol, SYMBOL_ASK\)\)/);
+  assert.match(source, /sellSignal = GridSpacingSatisfied\(false, SymbolInfoDouble\(_Symbol, SYMBOL_BID\)\)/);
   assert.match(source, /InpGridCircuitBreakerPct > 0\.0/);
   assert.match(source, /iLowest\(_Symbol, _Period, MODE_LOW, InpSwingLookbackBars, 1\)/);
   assert.match(source, /GlobalVariableCheck\(partialKey\)/);

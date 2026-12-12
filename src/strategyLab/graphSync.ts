@@ -140,6 +140,36 @@ export function isValidNodeConnection(
   return { valid: true };
 }
 
+const INDICATOR_OUTPUT_HANDLES: Record<string, Record<string, string>> = {
+  ADX: { Main: 'out-main', PlusDI: 'out-plus', MinusDI: 'out-minus' },
+  Ichimoku: {
+    Tenkan: 'out-tenkan',
+    Kijun: 'out-kijun',
+    SenkouA: 'out-senkou-a',
+    SenkouB: 'out-senkou-b',
+  },
+  MACD: { Main: 'out-main', Signal: 'out-signal' },
+  Stochastic: { Main: 'out-main', Signal: 'out-signal' },
+  BollingerBands: { Base: 'out-base', Upper: 'out-upper', Lower: 'out-lower' },
+};
+
+function bufferFromOutputHandle(componentType: string, handleId: string | undefined): string {
+  const mapping = INDICATOR_OUTPUT_HANDLES[componentType] ?? {};
+  const match = Object.entries(mapping).find(([, handle]) => handle === handleId);
+  return match?.[0] ?? 'Main';
+}
+
+function outputHandleForBuffer(componentType: string, buffer: string | undefined): string {
+  const mapping = INDICATOR_OUTPUT_HANDLES[componentType] ?? {};
+  if (buffer && mapping[buffer]) return mapping[buffer];
+
+  const catalog = getComponentCatalogItem(componentType as ComponentTypeId);
+  return catalog.outputs.find((port) => port.id === 'out-series')?.id ??
+    catalog.outputs.find((port) => port.id === 'out-main')?.id ??
+    catalog.outputs[0]?.id ??
+    'out-series';
+}
+
 function buildOperandFromSourceEdge(
   edge: VisualGraphEdge | undefined,
   nodeMap: Map<string, VisualGraphNode>,
@@ -163,7 +193,7 @@ function buildOperandFromSourceEdge(
   return {
     kind: 'indicator',
     indicatorId: srcNode.data.linkedIndicatorId ?? srcNode.id,
-    buffer: edge.sourceHandle === 'out-signal' ? 'Signal' : 'Main',
+    buffer: bufferFromOutputHandle(srcNode.data.componentType, edge.sourceHandle),
     shift: 1,
   };
 }
@@ -477,26 +507,63 @@ export function specToVisualGraph(spec: StrategySpecification): VisualGraphState
       compRow += 1;
     }
 
-    if (node.left.kind === 'indicator' && node.left.indicatorId) {
-      edges.push({
-        id: `edge-${node.left.indicatorId}-${compId}-a`,
-        source: node.left.indicatorId,
-        sourceHandle: 'out-series',
-        target: compId,
-        targetHandle: 'in-a',
-        animated: true,
-      });
-    }
-    if (node.right?.kind === 'indicator' && node.right.indicatorId) {
-      edges.push({
-        id: `edge-${node.right.indicatorId}-${compId}-b`,
-        source: node.right.indicatorId,
-        sourceHandle: 'out-series',
-        target: compId,
-        targetHandle: 'in-b',
-        animated: true,
-      });
-    }
+    const materializeOperandEdge = (
+      operand: OperandRef | undefined,
+      targetHandle: 'in-a' | 'in-b',
+      side: 'a' | 'b'
+    ) => {
+      if (!operand || node.conditionKind) return;
+
+      if (operand.kind === 'indicator' && operand.indicatorId) {
+        const indicatorNode = nodes.find((candidate) => candidate.id === operand.indicatorId);
+        if (!indicatorNode) return;
+        edges.push({
+          id: `edge-${operand.indicatorId}-${compId}-${side}`,
+          source: operand.indicatorId,
+          sourceHandle: outputHandleForBuffer(
+            indicatorNode.data.componentType,
+            operand.buffer
+          ),
+          target: compId,
+          targetHandle,
+          animated: true,
+        });
+        return;
+      }
+
+      if (operand.kind === 'price') {
+        const priceNodeId = `${compId}-price-${side}`;
+        const priceField = operand.priceField ?? 'CLOSE';
+        if (!nodes.some((candidate) => candidate.id === priceNodeId)) {
+          const priceCatalog = getComponentCatalogItem('PriceAction');
+          nodes.push({
+            id: priceNodeId,
+            type: 'strategyNode',
+            position: { x: 60, y: 60 + nodes.filter((candidate) => candidate.data.componentType === 'PriceAction').length * 125 },
+            data: {
+              componentType: 'PriceAction',
+              category: priceCatalog.category,
+              label: `${priceField} Price`,
+              params: {
+                priceField,
+                shift: operand.shift ?? 1,
+              },
+            },
+          });
+        }
+        edges.push({
+          id: `edge-${priceNodeId}-${compId}-${side}`,
+          source: priceNodeId,
+          sourceHandle: 'out-series',
+          target: compId,
+          targetHandle,
+          animated: true,
+        });
+      }
+    };
+
+    materializeOperandEdge(node.left, 'in-a', 'a');
+    materializeOperandEdge(node.right, 'in-b', 'b');
     edges.push({
       id: `edge-${compId}-${targetId}-${targetHandle}`,
       source: compId,

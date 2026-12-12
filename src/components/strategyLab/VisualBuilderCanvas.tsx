@@ -458,25 +458,25 @@ function VisualBuilderCanvasInner({
     : null;
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 h-[700px]">
+    <div className="grid h-full min-h-0 w-full grid-cols-1 overflow-hidden bg-[#F6F8FA] lg:grid-cols-[220px_minmax(0,1fr)_280px] 2xl:grid-cols-[284px_minmax(0,1fr)_332px]">
       {/* Left: AI Templates and Building Blocks */}
-      <aside className="lg:col-span-3 rounded-xl bg-[#130E22] border border-[#2D1F4B] flex flex-col overflow-hidden min-h-0">
-        <section className="shrink-0 border-b border-[#2D1F4B]">
+      <aside className="flex min-h-0 flex-col overflow-hidden border-r border-[#DDE3EA] bg-white">
+        <section className="shrink-0 border-b border-[#E8EDF2]">
           <button
             type="button"
             aria-expanded={templatesExpanded}
             onClick={() => setTemplatesExpanded((open) => !open)}
-            className="w-full flex items-center justify-between gap-2 px-3 py-2.5 bg-[#182438] text-left"
+            className="w-full flex items-center justify-between gap-2 px-4 py-3 bg-white text-left hover:bg-[#F8FAFC]"
           >
             <span className="flex items-center gap-2 text-xs font-semibold text-white">
-              <Sparkles className="w-3.5 h-3.5 text-[#AD78FF]" aria-hidden="true" />
+              <Sparkles className="w-3.5 h-3.5 text-[#7357C8]" aria-hidden="true" />
               AI Prompts &amp; Templates
             </span>
-            <ChevronDown className={`w-3.5 h-3.5 text-white/55 transition-transform ${templatesExpanded ? '' : '-rotate-90'}`} aria-hidden="true" />
+            <ChevronDown className={`w-3.5 h-3.5 text-[#8793A1] transition-transform ${templatesExpanded ? '' : '-rotate-90'}`} aria-hidden="true" />
           </button>
           {templatesExpanded && (
-            <div className="max-h-[190px] overflow-y-auto px-2.5 py-2 space-y-0.5">
-              <div className="px-1 pb-1 text-[10px] font-semibold uppercase tracking-wide text-white/40">
+            <div className="max-h-[190px] overflow-y-auto px-3 py-2 space-y-0.5">
+              <div className="px-1 pb-1 text-[9px] font-semibold uppercase tracking-[0.08em] text-[#96A1AF]">
                 Pre-configured Templates
               </div>
               {AI_PROMPT_TEMPLATES.map((template) => (
@@ -484,10 +484,10 @@ function VisualBuilderCanvasInner({
                   key={template.id}
                   type="button"
                   onClick={() => onSelectAiTemplate?.(template.id, template.prompt)}
-                  className="w-full rounded-md px-2 py-1.5 text-left text-[11px] leading-snug text-white/80 hover:bg-[#241842] hover:text-white transition-colors flex items-center justify-between gap-2"
+                  className="w-full rounded-md px-2 py-1.5 text-left text-[11px] leading-snug text-[#344253] hover:bg-[#F1F4F7] hover:text-[#1B2634] transition-colors flex items-center justify-between gap-2"
                 >
                   <span>{template.name}</span>
-                  <span className="shrink-0 text-[9px] font-mono text-[#55D8F2]">AI</span>
+                  <span className="shrink-0 text-[8px] font-semibold uppercase tracking-wide text-[#7357C8]">AI</span>
                 </button>
               ))}
             </div>
@@ -499,42 +499,42 @@ function VisualBuilderCanvasInner({
             type="button"
             aria-expanded={buildingBlocksExpanded}
             onClick={() => setBuildingBlocksExpanded((open) => !open)}
-            className="w-full shrink-0 flex items-center justify-between gap-2 px-3 py-2.5 border-b border-[#2D1F4B] bg-[#142033] text-left"
+            className="w-full shrink-0 flex items-center justify-between gap-2 px-4 py-3 border-b border-[#E8EDF2] bg-white text-left hover:bg-[#F8FAFC]"
           >
             <span className="flex items-center gap-2 text-xs font-semibold text-white">
-              <Layers className="w-3.5 h-3.5 text-[#55D8F2]" aria-hidden="true" />
+              <Layers className="w-3.5 h-3.5 text-[#697789]" aria-hidden="true" />
               Building Blocks &amp; Nodes
             </span>
             <span className="flex items-center gap-2">
-              <span className="text-[10px] font-mono text-[#55D8F2]">{filteredComponents.length}</span>
+              <span className="text-[9px] font-mono text-[#8793A1]">{filteredComponents.length}</span>
               <ChevronDown className={`w-3.5 h-3.5 text-white/55 transition-transform ${buildingBlocksExpanded ? '' : '-rotate-90'}`} aria-hidden="true" />
             </span>
           </button>
 
           {buildingBlocksExpanded && (
             <>
-              <div className="shrink-0 px-2.5 py-2 border-b border-[#2D1F4B]">
+              <div className="shrink-0 px-3 py-2 border-b border-[#E8EDF2]">
                 <div className="relative">
-                  <Search className="w-3.5 h-3.5 text-white/40 absolute left-2.5 top-2.5" aria-hidden="true" />
+                  <Search className="w-3.5 h-3.5 text-[#96A1AF] absolute left-2.5 top-2" aria-hidden="true" />
                   <input
                     type="search"
                     aria-label="Search strategy components"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search nodes and modules..."
-                    className="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg bg-[#0B0814] border border-[#352252] text-white placeholder:text-white/35 focus:border-[#8755E8] focus:outline-none"
+                    className="w-full pl-8 pr-3 py-2 text-[11px] rounded-md bg-white border border-[#DDE3EA] text-[#1B2634] placeholder:text-[#96A1AF] focus:border-[#7357C8] focus:outline-none"
                   />
                 </div>
               </div>
 
-              <div className="min-h-0 flex-1 overflow-y-auto p-2.5 space-y-1.5">
+              <div className="min-h-0 flex-1 overflow-y-auto p-3 space-y-3">
                 {PALETTE_GROUPS.map((group) => {
                   const items = filteredComponents.filter((item) => group.categories.includes(item.category));
                   if (items.length === 0) return null;
                   const isOpen = expandedPaletteGroups[group.id] ?? group.defaultOpen;
                   const GroupIcon = group.icon;
                   return (
-                    <section key={group.id} className="overflow-hidden rounded-lg border border-[#26364A] bg-[#101C2D]/70">
+                    <section key={group.id} className="overflow-hidden border-b border-[#E8EDF2] bg-white">
                       <button
                         type="button"
                         aria-expanded={isOpen}
@@ -544,45 +544,46 @@ function VisualBuilderCanvasInner({
                             [group.id]: !isOpen,
                           }))
                         }
-                        className="w-full flex items-center gap-2 px-2.5 py-2 text-left hover:bg-[#1B2A40] transition-colors"
+                        className="w-full flex items-center gap-2 px-1 py-2 text-left hover:bg-[#F8FAFC] transition-colors"
                       >
-                        <ChevronDown className={`w-3 h-3 text-white/45 transition-transform ${isOpen ? '' : '-rotate-90'}`} aria-hidden="true" />
-                        <GroupIcon className="w-3.5 h-3.5 text-[#A8C1D7]" aria-hidden="true" />
-                        <span className="flex-1 text-[11px] font-semibold text-white/85">{group.title}</span>
-                        <span className="text-[9px] font-mono text-white/35">{items.length}</span>
+                        <ChevronDown className={`w-3 h-3 text-[#8793A1] transition-transform ${isOpen ? '' : '-rotate-90'}`} aria-hidden="true" />
+                        <GroupIcon className="w-3.5 h-3.5 text-[#697789]" aria-hidden="true" />
+                        <span className="flex-1 text-[10px] font-semibold text-[#344253]">{group.title}</span>
+                        <span className="text-[9px] font-mono text-[#96A1AF]">{items.length}</span>
                       </button>
                       {isOpen && (
-                        <div className="px-2 pb-2 space-y-1">
+                        <div className="px-1 pb-2 space-y-0.5">
                           {items.map((item) => (
                             <div
                               key={item.type}
+                              title={item.description}
                               draggable
                               onDragStart={(e) => {
                                 e.dataTransfer.setData('application/mevo-component', item.type);
                                 e.dataTransfer.effectAllowed = 'move';
                               }}
-                              className="group rounded-md px-2 py-1.5 bg-[#17253A]/80 hover:bg-[#20334C] border border-[#26364A] hover:border-[#55D8F2]/35 transition-colors cursor-grab"
+                              className="group rounded-md px-2 py-1.5 bg-white hover:bg-[#F6F8FA] border border-transparent hover:border-[#DDE3EA] transition-colors cursor-grab"
                             >
                               <div className="flex items-center justify-between gap-2">
                                 <div className="min-w-0 flex-1">
-                                  <div className="text-[11px] font-medium leading-snug text-white/90">{item.name}</div>
+                                  <div className="text-[10px] font-medium leading-snug text-[#344253]">{item.name}</div>
                                   {item.implementationStatus === 'requires_integration' && (
-                                    <div className="mt-0.5 text-[9px] text-amber-300/85">Integration required</div>
+                                    <div className="mt-0.5 text-[8px] font-semibold text-[#A9782D]">Integration required</div>
                                   )}
                                   {item.implementationStatus === 'native' && (
-                                    <div className="mt-0.5 text-[9px] text-emerald-300/80">Native MQL5 settings</div>
+                                    <div className="mt-0.5 text-[8px] font-semibold text-[#1F8968]">Native MQL5 settings</div>
                                   )}
                                 </div>
                                 <button
                                   type="button"
                                   aria-label={`Add ${item.name} to canvas`}
                                   onClick={() => addComponentNode(item.type)}
-                                  className="shrink-0 inline-flex items-center justify-center w-6 h-6 rounded bg-[#8755E8]/25 hover:bg-[#8755E8] text-white transition-colors"
+                                  className="shrink-0 inline-flex items-center justify-center w-5 h-5 rounded border border-[#DDE3EA] bg-white hover:bg-[#7357C8] hover:border-[#7357C8] text-[#697789] hover:text-white transition-colors"
                                 >
                                   <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                                 </button>
                               </div>
-                              <p className="text-[10px] text-white/45 mt-1 leading-snug">{item.description}</p>
+                              
                             </div>
                           ))}
                         </div>
@@ -591,7 +592,7 @@ function VisualBuilderCanvasInner({
                   );
                 })}
                 {filteredComponents.length === 0 && (
-                  <div className="py-6 text-center text-[11px] text-white/40">No matching blocks found.</div>
+                  <div className="py-6 text-center text-[11px] text-[#8793A1]">No matching blocks found.</div>
                 )}
               </div>
             </>
@@ -600,16 +601,16 @@ function VisualBuilderCanvasInner({
       </aside>
 
       {/* Center: Visual Node Canvas */}
-      <div className="lg:col-span-6 rounded-xl bg-[#0D0916] border border-[#2D1F4B] flex flex-col overflow-hidden relative">
+      <div className="relative flex min-h-0 min-w-0 flex-col overflow-hidden border-r border-[#DDE3EA] bg-[#F6F8FA]">
         {/* Canvas Toolbar */}
-        <div className="px-3 py-2 border-b border-[#2D1F4B] bg-[#130E22] flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#DDE3EA] bg-white px-4 py-2.5">
           <div className="flex items-center gap-1.5">
             <button
               type="button"
               onClick={handleUndo}
               disabled={undoStack.length === 0}
               aria-label="Undo graph action"
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs text-white/85 bg-[#1B1330] hover:bg-[#241842] disabled:opacity-35 border border-[#352252]"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-[11px] text-[#344253] bg-white hover:bg-[#F1F4F7] disabled:opacity-35 border border-[#DDE3EA]"
             >
               <Undo2 className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Undo</span>
@@ -619,7 +620,7 @@ function VisualBuilderCanvasInner({
               onClick={handleRedo}
               disabled={redoStack.length === 0}
               aria-label="Redo graph action"
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs text-white/85 bg-[#1B1330] hover:bg-[#241842] disabled:opacity-35 border border-[#352252]"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-[11px] text-[#344253] bg-white hover:bg-[#F1F4F7] disabled:opacity-35 border border-[#DDE3EA]"
             >
               <Redo2 className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Redo</span>
@@ -629,7 +630,7 @@ function VisualBuilderCanvasInner({
               onClick={handleDuplicateSelected}
               disabled={!selectedNodeId}
               aria-label="Duplicate selected node"
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs text-white/85 bg-[#1B1330] hover:bg-[#241842] disabled:opacity-35 border border-[#352252]"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-[11px] text-[#344253] bg-white hover:bg-[#F1F4F7] disabled:opacity-35 border border-[#DDE3EA]"
             >
               <Copy className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Duplicate</span>
@@ -639,7 +640,7 @@ function VisualBuilderCanvasInner({
               onClick={() => selectedNodeId && handleDeleteNode(selectedNodeId)}
               disabled={!selectedNodeId}
               aria-label="Delete selected node"
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs text-rose-300 bg-[#1B1330] hover:bg-rose-950/60 disabled:opacity-35 border border-[#352252]"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-[11px] text-[#B65B63] bg-white hover:bg-[#FBF0F1] disabled:opacity-35 border border-[#DDE3EA]"
             >
               <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Delete</span>
@@ -652,7 +653,7 @@ function VisualBuilderCanvasInner({
               commitGraph(autoLayoutVisualGraph(graph), true);
               setTimeout(() => reactFlowRef.current?.fitView({ padding: 0.2 }), 40);
             }}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-[#55D8F2] bg-[#1B1330] hover:bg-[#241842] border border-[#352252]"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[11px] font-semibold text-[#5F46AC] bg-white hover:bg-[#F1EDFA] border border-[#DDE3EA]"
           >
             <LayoutGrid className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Auto-Layout</span>
@@ -662,7 +663,7 @@ function VisualBuilderCanvasInner({
         {connectionWarning && (
           <div
             role="alert"
-            className="px-3 py-2 bg-rose-950/90 border-b border-rose-500/40 text-xs text-rose-200 flex items-center justify-between"
+            className="px-3 py-2 bg-[#FBF0F1] border-b border-[#E8C9CC] text-xs text-[#A94752] flex items-center justify-between"
           >
             <span>{connectionWarning}</span>
             <button
@@ -678,7 +679,7 @@ function VisualBuilderCanvasInner({
         <div
           ref={canvasWrapRef}
           data-testid="visual-builder-canvas"
-          className="flex-1 w-full h-full"
+          className="min-h-0 flex-1 w-full h-full"
           onDragOver={(e) => {
             e.preventDefault();
             e.dataTransfer.dropEffect = 'move';
@@ -714,12 +715,12 @@ function VisualBuilderCanvasInner({
             fitViewOptions={{ padding: 0.16 }}
             minZoom={0.25}
           >
-            <Background color="#2D1F4B" gap={20} />
-            <Controls className="!bg-[#1B1330] !border-[#352252] [&_button]:!bg-[#1B1330] [&_button]:!border-[#352252] [&_button]:!text-white [&_svg]:!fill-white" />
+            <Background color="#E7ECF1" gap={24} />
+            <Controls className="!bg-white !border-[#DDE3EA] [&_button]:!bg-white [&_button]:!border-[#DDE3EA] [&_button]:!text-[#344253] [&_svg]:!fill-[#344253]" />
             <MiniMap
-              nodeColor={() => '#8755E8'}
-              maskColor="rgba(11, 8, 20, 0.78)"
-              style={{ width: 136, height: 88, background: '#130E22', border: '1px solid #352252', borderRadius: 8 }}
+              nodeColor={() => '#7357C8'}
+              maskColor="rgba(246, 248, 250, 0.78)"
+              style={{ width: 136, height: 88, background: '#FFFFFF', border: '1px solid #DDE3EA', borderRadius: 8 }}
             />
           </ReactFlow>
 
@@ -727,7 +728,7 @@ function VisualBuilderCanvasInner({
             <div
               role="menu"
               style={{ left: contextMenu.x, top: contextMenu.y }}
-              className="absolute z-30 w-44 rounded-lg bg-[#1B1330] border border-[#473176] shadow-2xl py-1 text-xs text-white"
+              className="absolute z-30 w-44 rounded-lg bg-white border border-[#DDE3EA] shadow-lg py-1 text-xs text-[#344253]"
             >
               <button
                 type="button"
@@ -737,14 +738,14 @@ function VisualBuilderCanvasInner({
                   if (newNodeIds[0]) setSelectedNodeId(newNodeIds[0]);
                   setContextMenu(null);
                 }}
-                className="w-full text-left px-3 py-1.5 hover:bg-[#8755E8]/30"
+                className="w-full text-left px-3 py-1.5 hover:bg-[#F1EDFA]"
               >
                 Duplicate Node
               </button>
               <button
                 type="button"
                 onClick={() => handleDeleteNode(contextMenu.nodeId)}
-                className="w-full text-left px-3 py-1.5 text-rose-300 hover:bg-rose-950/60"
+                className="w-full text-left px-3 py-1.5 text-[#B65B63] hover:bg-[#FBF0F1]"
               >
                 Delete Node
               </button>
@@ -754,41 +755,41 @@ function VisualBuilderCanvasInner({
       </div>
 
       {/* Right: Node Properties Inspector */}
-      <aside className="lg:col-span-3 rounded-xl bg-[#130E22] border border-[#2D1F4B] flex flex-col overflow-hidden">
-        <div className="p-3 border-b border-[#2D1F4B] flex items-center justify-between">
-          <h2 className="font-display text-xs font-semibold uppercase tracking-wider text-white">
+      <aside className="flex min-h-0 flex-col overflow-hidden bg-white">
+        <div className="flex items-center justify-between border-b border-[#E8EDF2] px-5 py-4">
+          <h2 className="font-display text-[13px] font-semibold text-[#1B2634]">
             Node Properties
           </h2>
-          <Layers className="w-4 h-4 text-[#AD78FF]" aria-hidden="true" />
+          <Layers className="w-4 h-4 text-[#7357C8]" aria-hidden="true" />
         </div>
 
-        <div className="flex-1 overflow-y-auto p-3.5 space-y-4">
+        <div className="min-h-0 flex-1 overflow-y-auto p-5 space-y-5">
           {!selectedNode ? (
-            <div className="text-xs text-white/55 space-y-3 py-6">
+            <div className="space-y-4 py-6 text-[11px] text-[#697789]">
               <p>Select any block on the Visual Canvas to inspect or edit its MQL5 parameters.</p>
-              <div className="rounded-lg bg-[#0B0814] border border-[#2D1F4B] p-3 space-y-1.5 text-[11px] font-mono">
-                <div className="text-[#55D8F2]">Port Legend</div>
-                <div className="text-white/75">Cyan dot: Numeric Series (Indicator / OHLC)</div>
-                <div className="text-white/75">Violet dot: Boolean Condition</div>
-                <div className="text-white/75">Emerald dot: Order Signal Flow</div>
+              <div className="rounded-md border border-[#DDE3EA] bg-[#F6F8FA] p-3 space-y-1.5 text-[10px] font-mono">
+                <div className="text-[#5F46AC]">Port Legend</div>
+                <div className="text-[#697789]">Cyan dot: Numeric Series (Indicator / OHLC)</div>
+                <div className="text-[#697789]">Violet dot: Boolean Condition</div>
+                <div className="text-[#697789]">Emerald dot: Order Signal Flow</div>
               </div>
             </div>
           ) : (
-            <div className="space-y-3.5">
+            <div className="space-y-4">
               <div>
-                <div className="text-[10px] font-mono text-[#55D8F2]">{selectedNode.data.category}</div>
-                <div className="text-xs font-mono text-white/50 mt-0.5">ID: {selectedNode.id}</div>
+                <div className="text-[9px] font-mono text-[#8793A1]">{selectedNode.data.category}</div>
+                <div className="mt-1 text-[9px] font-mono text-[#96A1AF]">ID: {selectedNode.id}</div>
               </div>
 
-              <label className="block space-y-1">
-                <span className="text-xs font-medium text-white/80">Node Display Label</span>
+              <label className="block space-y-1.5">
+                <span className="text-[10px] font-semibold text-[#697789]">Node Display Label</span>
                 <input
                   type="text"
                   value={selectedNode.data.label}
                   onChange={(e) =>
                     updateSelectedNodeData((prev) => ({ ...prev, label: e.target.value }))
                   }
-                  className="w-full px-2.5 py-1.5 text-xs rounded-lg bg-[#0B0814] border border-[#352252] text-white focus:border-[#8755E8] focus:outline-none"
+                  className="w-full rounded-md border border-[#DDE3EA] bg-white px-3 py-2 text-[11px] text-[#1B2634] focus:border-[#7357C8] focus:outline-none"
                 />
               </label>
 
@@ -796,8 +797,8 @@ function VisualBuilderCanvasInner({
                 const rawVal = selectedNode.data.params?.[param.key] ?? param.defaultValue;
                 if (param.type === 'select') {
                   return (
-                    <label key={param.key} className="block space-y-1">
-                      <span className="text-xs font-medium text-white/80">{param.label}</span>
+                    <label key={param.key} className="block space-y-1.5">
+                      <span className="text-[10px] font-semibold text-[#697789]">{param.label}</span>
                       <select
                         value={String(rawVal)}
                         onChange={(e) =>
@@ -807,7 +808,7 @@ function VisualBuilderCanvasInner({
                             params: { ...prev.params, [param.key]: e.target.value },
                           }))
                         }
-                        className="w-full px-2.5 py-1.5 text-xs rounded-lg bg-[#0B0814] border border-[#352252] text-white focus:border-[#8755E8] focus:outline-none"
+                        className="w-full rounded-md border border-[#DDE3EA] bg-white px-3 py-2 text-[11px] text-[#1B2634] focus:border-[#7357C8] focus:outline-none"
                       >
                         {param.options?.map((opt) => (
                           <option key={String(opt.value)} value={String(opt.value)}>
@@ -821,7 +822,7 @@ function VisualBuilderCanvasInner({
                 if (param.type === 'boolean') {
                   return (
                     <label key={param.key} className="flex items-center justify-between py-1">
-                      <span className="text-xs font-medium text-white/80">{param.label}</span>
+                      <span className="text-[10px] font-semibold text-[#697789]">{param.label}</span>
                       <input
                         type="checkbox"
                         checked={Boolean(rawVal)}
@@ -831,14 +832,14 @@ function VisualBuilderCanvasInner({
                             params: { ...prev.params, [param.key]: e.target.checked },
                           }))
                         }
-                        className="rounded border-[#352252] accent-[#8755E8]"
+                        className="rounded border-[#DDE3EA] accent-[#7357C8]"
                       />
                     </label>
                   );
                 }
                 return (
-                  <label key={param.key} className="block space-y-1">
-                    <span className="text-xs font-medium text-white/80">{param.label}</span>
+                  <label key={param.key} className="block space-y-1.5">
+                    <span className="text-[10px] font-semibold text-[#697789]">{param.label}</span>
                     <input
                       type="number"
                       min={param.min}
@@ -851,7 +852,7 @@ function VisualBuilderCanvasInner({
                           params: { ...prev.params, [param.key]: Number(e.target.value) },
                         }))
                       }
-                      className="w-full px-2.5 py-1.5 text-xs font-mono rounded-lg bg-[#0B0814] border border-[#352252] text-white focus:border-[#8755E8] focus:outline-none"
+                      className="w-full rounded-md border border-[#DDE3EA] bg-white px-3 py-2 text-[11px] font-mono text-[#1B2634] focus:border-[#7357C8] focus:outline-none"
                     />
                   </label>
                 );

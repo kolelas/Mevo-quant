@@ -154,6 +154,8 @@ export const COMPONENT_CATALOG: ComponentCatalogItem[] = [
     outputs: [
       { id: 'out-tenkan', label: 'Tenkan-sen', dataType: 'series' },
       { id: 'out-kijun', label: 'Kijun-sen', dataType: 'series' },
+      { id: 'out-senkou-a', label: 'Senkou Span A', dataType: 'series' },
+      { id: 'out-senkou-b', label: 'Senkou Span B', dataType: 'series' },
     ],
     params: [
       { key: 'tenkan', label: 'Tenkan-sen', type: 'number', defaultValue: 9, min: 1, max: 100, step: 1 },

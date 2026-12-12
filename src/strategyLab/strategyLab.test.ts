@@ -22,7 +22,7 @@ import {
   validateSpecAgainstSchema,
 } from './schema';
 import { searchComponentCatalog } from './componentCatalog';
-import { SourceFileRecord, StrategySpecification } from './types';
+import { SourceFileRecord, StrategySpecification, VisualGraphState } from './types';
 import {
   isMql5SourceInSync,
   markMql5SourceManualEdit,
@@ -785,4 +785,142 @@ test('manual MQL5 edits remain protected from automatic regeneration', () => {
     isMql5SourceInSync(explicitlyRegenerated.spec, explicitlyRegenerated.files),
     true
   );
+});
+
+
+test('Visual Builder preserves native candlestick pattern and Donchian breakout semantics', () => {
+  const baseSpec = buildDefaultExampleStrategySpec('native-conditions', 'Native Conditions');
+  const graph: VisualGraphState = {
+    nodes: [
+      {
+        id: 'candle-condition',
+        type: 'strategyNode',
+        position: { x: 250, y: 80 },
+        data: {
+          componentType: 'CandleCondition',
+          category: 'Price Analysis',
+          label: 'Bearish Engulfing',
+          params: { pattern: 'BEARISH_ENGULFING' },
+        },
+      },
+      {
+        id: 'breakout-condition',
+        type: 'strategyNode',
+        position: { x: 250, y: 240 },
+        data: {
+          componentType: 'BreakoutCondition',
+          category: 'Price Analysis',
+          label: '35-bar Lower Breakout',
+          params: { lookbackBars: 35, direction: 'LOW_BREAK' },
+        },
+      },
+      {
+        id: 'conditions-and',
+        type: 'strategyNode',
+        position: { x: 520, y: 160 },
+        data: {
+          componentType: 'AND',
+          category: 'Logical Components',
+          label: 'Pattern and Breakout',
+          params: {},
+        },
+      },
+      {
+        id: 'action-buy',
+        type: 'strategyNode',
+        position: { x: 800, y: 160 },
+        data: {
+          componentType: 'BUY_SIGNAL',
+          category: 'Trading Conditions',
+          label: 'BUY Entry',
+          params: { riskLots: 0.1 },
+        },
+      },
+    ],
+    edges: [
+      {
+        id: 'candle-to-and',
+        source: 'candle-condition',
+        sourceHandle: 'out-bool',
+        target: 'conditions-and',
+        targetHandle: 'in-1',
+      },
+      {
+        id: 'breakout-to-and',
+        source: 'breakout-condition',
+        sourceHandle: 'out-bool',
+        target: 'conditions-and',
+        targetHandle: 'in-2',
+      },
+      {
+        id: 'and-to-buy',
+        source: 'conditions-and',
+        sourceHandle: 'out-bool',
+        target: 'action-buy',
+        targetHandle: 'in-trigger',
+      },
+    ],
+  };
+
+  const spec = visualGraphToSpec(baseSpec, graph);
+  assert.equal(spec.buyEntryRules.children.length, 2);
+  const candle = spec.buyEntryRules.children.find(
+    (rule) => rule.nodeType === 'comparison' && rule.conditionKind === 'CANDLE_PATTERN'
+  );
+  const breakout = spec.buyEntryRules.children.find(
+    (rule) => rule.nodeType === 'comparison' && rule.conditionKind === 'DONCHIAN_BREAKOUT'
+  );
+  assert.ok(candle && candle.nodeType === 'comparison');
+  assert.ok(breakout && breakout.nodeType === 'comparison');
+  assert.equal(candle.conditionParams?.pattern, 'BEARISH_ENGULFING');
+  assert.equal(breakout.conditionParams?.lookbackBars, 35);
+  assert.equal(breakout.conditionParams?.direction, 'LOW_BREAK');
+  assert.equal(validateSpecAgainstSchema(spec).valid, true);
+
+  const rebuilt = specToVisualGraph(spec);
+  const rebuiltCandle = rebuilt.nodes.find((node) => node.id === 'candle-condition');
+  const rebuiltBreakout = rebuilt.nodes.find((node) => node.id === 'breakout-condition');
+  assert.equal(rebuiltCandle?.data.componentType, 'CandleCondition');
+  assert.equal(rebuiltCandle?.data.params.pattern, 'BEARISH_ENGULFING');
+  assert.equal(rebuiltBreakout?.data.componentType, 'BreakoutCondition');
+  assert.equal(rebuiltBreakout?.data.params.lookbackBars, 35);
+  assert.equal(rebuiltBreakout?.data.params.direction, 'LOW_BREAK');
+
+  const source = generateMql5FromSpec(spec);
+  assert.match(source, /iClose\(_Symbol, _Period, 1\) < iOpen\(_Symbol, _Period, 1\)/);
+  assert.match(source, /MevoDonchianBreakout\(false, 35\)/);
+  assert.match(source, /iLowest\(_Symbol, _Period, MODE_LOW, lookbackBars, 2\)/);
+});
+
+test('Specification validation rejects unsupported native candle and breakout parameters', () => {
+  const baseSpec = buildDefaultExampleStrategySpec();
+  const invalidCandle = cloneSpec(baseSpec);
+  invalidCandle.buyEntryRules.children = [
+    {
+      id: 'invalid-pattern',
+      nodeType: 'comparison',
+      operator: 'GT',
+      label: 'Invalid candle pattern',
+      left: { kind: 'price', priceField: 'CLOSE', shift: 1 },
+      right: { kind: 'price', priceField: 'OPEN', shift: 1 },
+      conditionKind: 'CANDLE_PATTERN',
+      conditionParams: { pattern: 'DOJI_THAT_DOES_NOT_EXIST' },
+    },
+  ];
+  assert.equal(validateSpecAgainstSchema(invalidCandle).valid, false);
+
+  const invalidBreakout = cloneSpec(baseSpec);
+  invalidBreakout.buyEntryRules.children = [
+    {
+      id: 'invalid-breakout',
+      nodeType: 'comparison',
+      operator: 'GT',
+      label: 'Invalid breakout lookback',
+      left: { kind: 'price', priceField: 'CLOSE', shift: 1 },
+      right: { kind: 'price', priceField: 'OPEN', shift: 1 },
+      conditionKind: 'DONCHIAN_BREAKOUT',
+      conditionParams: { lookbackBars: 0, direction: 'SIDEWAYS' },
+    },
+  ];
+  assert.equal(validateSpecAgainstSchema(invalidBreakout).valid, false);
 });

@@ -1,0 +1,112 @@
+/* MEVO shared design tokens — scoped so existing products keep their own themes. */
+.mevo-design-system {
+  --mevo-canvas: #F7F5FA;
+  --mevo-surface: #FFFFFF;
+  --mevo-surface-muted: #F1EDF7;
+  --mevo-text: #251A30;
+  --mevo-text-secondary: #51465E;
+  --mevo-text-muted: #756B80;
+  --mevo-text-subtle: #90869B;
+  --mevo-border: #E5DFEC;
+  --mevo-border-soft: #EEE9F2;
+  --mevo-border-strong: #CEC1DF;
+  --mevo-primary: #7350B5;
+  --mevo-primary-hover: #604095;
+  --mevo-primary-soft: #EEE8F7;
+  --mevo-gradient-light: #A985E6;
+  --mevo-focus-ring: rgba(115, 80, 181, 0.22);
+  --mevo-brand-gradient: linear-gradient(105deg, #A985E6 0%, #7350B5 56%, #49316E 100%);
+  --mevo-hover: #F1EDF6;
+
+  --mevo-dark-canvas: #17131D;
+  --mevo-dark-surface: #211B2B;
+  --mevo-dark-raised: #2B2436;
+  --mevo-dark-border: #403649;
+  --mevo-dark-text: #F5F0F8;
+  --mevo-dark-muted: #B7AFC2;
+
+  --mevo-positive: #168A68;
+  --mevo-negative: #D3546C;
+  --mevo-warning: #B67D2D;
+  --mevo-info: #657DB6;
+
+  --mevo-chart-primary: #9270D0;
+  --mevo-chart-secondary: #7C91B5;
+  --mevo-chart-reference: #B7AFC2;
+  --mevo-chart-warning: #C18A3A;
+
+  color: var(--mevo-text);
+  background: var(--mevo-canvas);
+  font-family: "Manrope", ui-sans-serif, system-ui, sans-serif;
+}
+
+.mevo-design-system .font-display,
+.mevo-design-system h1,
+.mevo-design-system h2,
+.mevo-design-system h3,
+.mevo-design-system h4 {
+  font-family: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+}
+
+.mevo-design-system .font-mono,
+.mevo-design-system code,
+.mevo-design-system pre,
+.mevo-design-system .tabular-nums {
+  font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+.mevo-design-system .tabular-nums {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.mevo-design-system .mevo-nav-rail {
+  background: var(--mevo-dark-canvas);
+  color: var(--mevo-dark-muted);
+}
+
+.mevo-design-system .mevo-brand-mark {
+  background: var(--mevo-brand-gradient);
+}
+
+.mevo-design-system .mevo-primary-action {
+  background: var(--mevo-brand-gradient);
+  color: #FFFFFF;
+  border: 1px solid rgba(115, 80, 181, 0.28);
+  transition: filter 160ms ease, transform 160ms ease, box-shadow 160ms ease;
+}
+
+.mevo-design-system .mevo-primary-action:hover:not(:disabled) {
+  filter: brightness(1.06);
+  box-shadow: 0 5px 14px -8px rgba(73, 49, 110, 0.62);
+}
+
+.mevo-design-system .mevo-primary-action:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.mevo-design-system .mevo-primary-action:disabled {
+  cursor: not-allowed;
+  opacity: 0.52;
+}
+
+.mevo-design-system[data-theme="dark"] {
+  color-scheme: dark;
+  --mevo-canvas: #17131D;
+  --mevo-surface: #211B2B;
+  --mevo-surface-muted: #2B2436;
+  --mevo-text: #F5F0F8;
+  --mevo-text-secondary: #D1C8DA;
+  --mevo-text-muted: #B7AFC2;
+  --mevo-text-subtle: #978DA2;
+  --mevo-border: #403649;
+  --mevo-border-soft: #352D40;
+  --mevo-border-strong: #594A68;
+  --mevo-primary-soft: #38294D;
+  --mevo-hover: #30283B;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mevo-design-system .mevo-primary-action {
+    transition: none;
+  }
+}

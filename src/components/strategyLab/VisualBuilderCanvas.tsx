@@ -208,7 +208,7 @@ function VisualBuilderCanvasInner({
     () =>
       graph.edges.map((e) => ({
         ...e,
-        style: { stroke: '#AD78FF', strokeWidth: 2 },
+        style: { stroke: 'var(--mevo-chart-primary)', strokeWidth: 2 },
       })),
     [graph.edges]
   );

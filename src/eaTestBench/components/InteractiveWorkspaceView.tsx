@@ -247,6 +247,8 @@ export const InteractiveWorkspaceView: React.FC<InteractiveWorkspaceViewProps> =
   // Active execution, manual comparison, IS/OOS splits & sweep results
   const [activeResult, setActiveResult] = useState<BacktestResult | null>(null);
   const [previousManualResult, setPreviousManualResult] = useState<BacktestResult | null>(null);
+  const [manualPreviewEnabled, setManualPreviewEnabled] = useState(false);
+  const [manualPreviewStatus, setManualPreviewStatus] = useState<'idle' | 'updating' | 'ready' | 'unavailable'>('idle');
   const [inSampleResult, setInSampleResult] = useState<BacktestResult | null>(null);
   const [outOfSampleResult, setOutOfSampleResult] = useState<BacktestResult | null>(null);
   const [optimisationSummary, setOptimisationSummary] = useState<OptimisationSearchSummary | null>(
@@ -300,6 +302,7 @@ export const InteractiveWorkspaceView: React.FC<InteractiveWorkspaceViewProps> =
   const pauseRequestedRef = useRef<boolean>(false);
   const cancelRequestedRef = useRef<boolean>(false);
   const lastHandledTriggerRef = useRef<number>(0);
+  const lastManualPreviewFingerprintRef = useRef<string | null>(null);
   const lastSyncedSavedSummaryRef = useRef<OptimisationSearchSummary | null>(savedSummary);
   const settingsHydratedRef = useRef<boolean>(false);
   const hydratedStrategyKeyRef = useRef<string | null>(null);
@@ -802,6 +805,11 @@ export const InteractiveWorkspaceView: React.FC<InteractiveWorkspaceViewProps> =
 
     try {
       const { fullRes, oosRes } = evaluateFullWithIsOos(nextParams, resolved.ticks, runCfg);
+      lastManualPreviewFingerprintRef.current = computeConfigFingerprint(runCfg, strategy.id);
+      if (fullRes.executed) {
+        setManualPreviewEnabled(true);
+        setManualPreviewStatus('ready');
+      }
       if (prevSnapshot) {
         setPreviousManualResult(prevSnapshot);
       } else if (options?.skipPreviousCapture) {
@@ -834,6 +842,61 @@ export const InteractiveWorkspaceView: React.FC<InteractiveWorkspaceViewProps> =
       });
     }
   };
+
+  // Once a manual run has established a baseline, recalculate the offline preview after draft edits.
+  // Debouncing keeps numeric inputs responsive and avoids running the simulator on every keystroke.
+  useEffect(() => {
+    if (!manualPreviewEnabled || planMode !== 'manual' || isLoopBusy) return;
+    if (lastManualPreviewFingerprintRef.current === currentFingerprint) return;
+
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      setManualPreviewStatus('updating');
+      const resolved = await resolveTicksForExecution();
+      if (cancelled) return;
+      if (resolved.error) {
+        setManualPreviewStatus('unavailable');
+        setStatusMessage({ ok: false, text: resolved.error });
+        return;
+      }
+
+      const nextParams = sanitizeParamsToStrategy(strategy, draftParams);
+      const runCfg: BacktestConfig = { ...draftConfig, params: nextParams };
+      const validation = validateBacktestInputs(strategy, activeDataset, resolved.ticks, runCfg);
+      if (!validation.valid) {
+        setManualPreviewStatus('unavailable');
+        setStatusMessage({ ok: false, text: validation.error || 'Manual preview configuration is invalid.' });
+        return;
+      }
+
+      lastManualPreviewFingerprintRef.current = currentFingerprint;
+      setSelectedRun(null);
+      const { fullRes, oosRes } = evaluateFullWithIsOos(nextParams, resolved.ticks, runCfg);
+      setManualPreviewStatus(fullRes.executed ? 'ready' : 'unavailable');
+      setStatusMessage({
+        ok: fullRes.executed,
+        text: fullRes.executed
+          ? `Manual preview refreshed (${currentFingerprint}). Net Profit: ${fullRes.analytics.netProfit >= 0 ? '+' : '-'}${Math.abs(fullRes.analytics.netProfit).toFixed(2)} across ${fullRes.analytics.totalTrades} trades${oosRes ? ` · OOS: ${oosRes.analytics.netProfit.toFixed(2)}` : ''}.`
+          : `Preview not performed: ${fullRes.nonExecutionReason || 'unknown reason'}.`,
+      });
+    }, 400);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [
+    manualPreviewEnabled,
+    planMode,
+    isLoopBusy,
+    currentFingerprint,
+    draftParams,
+    draftConfig,
+    strategy,
+    activeDataset,
+    resolveTicksForExecution,
+    evaluateFullWithIsOos,
+  ]);
 
   // Request AI Axis Plan from Gemini backend
   const handleRequestGeminiPlan = async (
@@ -2351,7 +2414,20 @@ export const InteractiveWorkspaceView: React.FC<InteractiveWorkspaceViewProps> =
                 /* Manual Parameter Inputs */
                 <div className="bg-[#091829] border border-cyan-400/20 rounded-xl p-3 space-y-2.5">
                   <div className="flex items-center justify-between">
-                    <span className="font-semibold text-white">Strategy Inputs ({strategy.params.length})</span>
+                    <div className="min-w-0">
+                      <span className="font-semibold text-white">Strategy Inputs ({strategy.params.length})</span>
+                      <div className="text-[10px] text-slate-400 mt-0.5" role="status" aria-live="polite">
+                        {manualPreviewStatus === 'updating'
+                          ? 'Refreshing offline preview…'
+                          : manualPreviewStatus === 'ready'
+                            ? 'Live preview active · updates after edits'
+                            : manualPreviewStatus === 'unavailable'
+                              ? 'Preview unavailable · check data and settings'
+                              : manualPreviewEnabled
+                                ? 'Preview will refresh after the next edit'
+                                : 'Run once to enable automatic preview after edits'}
+                      </div>
+                    </div>
                     <button
                       type="button"
                       onClick={() =>

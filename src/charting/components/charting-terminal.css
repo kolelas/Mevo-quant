@@ -318,3 +318,16 @@
 .mevo-chart-indicator-legend-item.is-hidden{color:#71809a;background:rgba(5,9,18,.35);border-style:dashed}
 .mevo-chart-indicator-legend-item.is-hidden i{box-shadow:none}
 @media(max-width:600px){.mevo-chart-indicator-legend{gap:5px;padding:6px}.mevo-chart-indicator-legend-title{width:100%}.mevo-chart-indicator-legend-item{font-size:8px;min-height:26px;padding:4px 6px}}
+
+.mevo-chart-quick-studies { scroll-margin-top: 18px; }
+.mevo-chart-quick-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; padding:14px; }
+.mevo-chart-quick-grid button { display:flex; flex-direction:column; align-items:flex-start; gap:7px; min-height:112px; padding:13px; border:1px solid rgba(115,139,181,.2); border-radius:9px; color:#e8efff; background:linear-gradient(145deg,rgba(54,185,255,.08),rgba(156,101,255,.08)); text-align:left; cursor:pointer; }
+.mevo-chart-quick-grid button:hover { border-color:var(--chart-blue); background:linear-gradient(145deg,rgba(54,185,255,.15),rgba(156,101,255,.14)); }
+.mevo-chart-quick-grid strong { font-size:12px; }
+.mevo-chart-quick-grid span { color:#b8c9e4; font-size:10px; font-weight:700; }
+.mevo-chart-quick-grid small { color:#8093b2; font-size:9px; line-height:1.5; }
+.mevo-chart-quick-footer { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:0 14px 13px; color:#8295b3; font-size:10px; }
+.mevo-chart-quick-footer button { padding:6px 10px; border:1px solid rgba(115,139,181,.25); border-radius:6px; color:#c8d5ea; background:#0a1429; font-size:10px; cursor:pointer; }
+#saved-workspaces { scroll-margin-top:18px; }
+@media(max-width:760px) { .mevo-chart-quick-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:420px) { .mevo-chart-quick-grid { grid-template-columns:1fr; } .mevo-chart-quick-grid button { min-height:88px; } }

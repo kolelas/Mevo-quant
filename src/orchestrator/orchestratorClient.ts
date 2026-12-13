@@ -1,4 +1,4 @@
-import type { MevoProjectRecord, ProjectAutonomyMode, ProjectEvent, TerminalId } from './types';
+import type { MevoProjectRecord, ProjectAutonomyMode, ProjectEvent, ProjectPlan, TerminalId } from './types';
 import type { ProjectAction } from './autonomyPolicy';
 import type { ProjectSetupPayload } from './projectSetup';
 
@@ -57,6 +57,18 @@ export const orchestratorClient = {
     return requestJson<{ project: MevoProjectRecord }>('/projects/' + encodeURIComponent(projectId) + '/assessment', {
       method: 'POST', body: JSON.stringify(input),
     });
+  },
+  generatePlan(projectId: string, input: { prompt: string; context?: string }) {
+    return requestJson<{ plan: ProjectPlan; event: ProjectEvent; project: MevoProjectRecord }>(
+      '/projects/' + encodeURIComponent(projectId) + '/plan',
+      { method: 'POST', body: JSON.stringify(input) },
+    );
+  },
+  decidePlan(projectId: string, planId: string, decision: 'accepted' | 'rejected') {
+    return requestJson<{ event: ProjectEvent; project: MevoProjectRecord }>(
+      '/projects/' + encodeURIComponent(projectId) + '/plans/' + encodeURIComponent(planId) + '/decision',
+      { method: 'POST', body: JSON.stringify({ decision }) },
+    );
   },
   getTimeline(projectId: string) {
     return requestJson<{ events: ProjectEvent[] }>('/projects/' + encodeURIComponent(projectId) + '/timeline');

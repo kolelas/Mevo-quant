@@ -220,6 +220,20 @@ export function createOrchestratorRouter(
     }
   });
 
+  router.post('/projects/:projectId/plans/:planId/decision', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const body = req.body as Record<string, unknown>;
+      if (!isRecord(body) || (body.decision !== 'accepted' && body.decision !== 'rejected')) {
+        res.status(400).json({ error: 'INVALID_PLAN_DECISION', message: 'Choose accept or reject for this plan.' });
+        return;
+      }
+      const result = await service.decideProjectPlan(
+        req.params.projectId, req.params.planId, body.decision, actor(req),
+      );
+      res.json(result);
+    } catch (error) { sendError(res, error); }
+  });
+
   router.get('/projects/:projectId/timeline', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
     try {
       res.json({ events: await service.getProjectTimeline(req.params.projectId, actor(req)) });

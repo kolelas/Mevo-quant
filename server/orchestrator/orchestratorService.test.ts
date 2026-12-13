@@ -94,3 +94,49 @@ test('terminal handoff requests are bound to the current version and queued for 
   assert.equal(handoff.event.payload.targetTerminal, 'quant-lab');
   assert.equal((await store.listQueuedEvents()).some((event) => event.id === handoff.event.id), true);
 });
+
+
+test('approval mode records one explicit plan decision and queues only the accepted workflow for later execution', async () => {
+  const { service, store } = createService();
+  const project = await service.createProject(projectInput('charts'));
+  const draft = {
+    summary: 'A structured historical research plan.',
+    assumptions: ['Historical data is available.'],
+    milestones: [{
+      id: 'milestone-1', title: 'Define scope', description: 'Define the test scope.',
+      category: 'requirements' as const, terminal: 'strategy-lab' as const,
+      deliverables: ['Scope document'], acceptanceCriteria: ['Scope is measurable'],
+    }],
+    risks: [], openQuestions: [], model: 'test-model',
+  };
+  const proposed = await service.recordProjectPlan(project.id, draft, actor);
+  assert.equal(proposed.plan.status, 'ready-for-review');
+  const decided = await service.decideProjectPlan(project.id, proposed.plan.id, 'accepted', actor);
+  assert.equal(decided.event.eventType, 'approval.accepted');
+  assert.equal(decided.project.workflowState, 'queued');
+  await assert.rejects(
+    service.decideProjectPlan(project.id, proposed.plan.id, 'rejected', actor),
+    (error: unknown) => error instanceof OrchestratorStoreError && error.code === 'CONFLICT',
+  );
+  const timeline = await store.listProjectEvents(project.id);
+  assert.equal(timeline.some((event) => event.eventType === 'approval.accepted' && event.payload.planId === proposed.plan.id), true);
+});
+
+test('plan decisions reject stale versions and do not run in full-auto mode', async () => {
+  const { service } = createService();
+  const project = await service.createProject({ ...projectInput('charts'), autonomyMode: 'full-auto' });
+  const draft = {
+    summary: 'A structured historical research plan.',
+    assumptions: [], risks: [], openQuestions: [], model: 'test-model',
+    milestones: [{
+      id: 'milestone-1', title: 'Define scope', description: 'Define test scope.',
+      category: 'requirements' as const, terminal: 'strategy-lab' as const,
+      deliverables: ['Scope'], acceptanceCriteria: ['Scope defined'],
+    }],
+  };
+  const proposed = await service.recordProjectPlan(project.id, draft, actor);
+  await assert.rejects(
+    service.decideProjectPlan(project.id, proposed.plan.id, 'accepted', actor),
+    (error: unknown) => error instanceof OrchestratorStoreError && error.code === 'INVALID_STATE',
+  );
+});

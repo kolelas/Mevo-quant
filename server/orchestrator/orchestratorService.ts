@@ -260,6 +260,51 @@ export class OrchestratorService {
     return { plan, event: appended.event, project: updated };
   }
 
+  async decideProjectPlan(
+    projectId: string,
+    planId: string,
+    decision: 'accepted' | 'rejected',
+    actor: ProjectActor,
+  ): Promise<{ event: ProjectEvent; project: MevoProjectRecord }> {
+    const project = await this.requireProject(projectId, actor);
+    if (project.autonomyMode !== 'approval-required') {
+      throw new OrchestratorStoreError('INVALID_STATE', 'Plan decisions are only available in Approval Mode.');
+    }
+    const events = await this.store.listProjectEvents(projectId, 200);
+    const planEvent = events.find((event) => event.eventType === 'project.plan.proposed'
+      && (event.payload.plan as ProjectPlan | undefined)?.id === planId);
+    const plan = planEvent?.payload.plan as ProjectPlan | undefined;
+    if (!plan || plan.projectVersionId !== project.currentVersionId) {
+      throw new OrchestratorStoreError('VERSION_CONFLICT', 'The plan is missing or belongs to an older project version.');
+    }
+    if (plan.status !== 'ready-for-review') {
+      throw new OrchestratorStoreError('INVALID_STATE', 'This plan is not awaiting approval.');
+    }
+    const priorDecision = events.find((event) =>
+      (event.eventType === 'approval.accepted' || event.eventType === 'approval.rejected')
+      && event.payload.planId === planId);
+    if (priorDecision) throw new OrchestratorStoreError('CONFLICT', 'A decision has already been recorded for this plan.');
+
+    const now = this.now().toISOString();
+    const eventType = decision === 'accepted' ? 'approval.accepted' : 'approval.rejected';
+    const appended = await this.store.appendEvent({
+      id: this.createId('event'),
+      projectId,
+      projectVersionId: project.currentVersionId,
+      eventType,
+      payload: { planId, decision, scope: 'plan-review-only' },
+      status: 'completed',
+      idempotencyKey: `${projectId}:${project.currentVersionId}:plan:${planId}:${decision}`,
+      attempt: 0,
+      createdAt: now,
+      processedAt: now,
+    });
+    const updated = project.workflowState === 'queued'
+      ? project
+      : await this.store.updateProject(projectId, actor.id, project.revision, { workflowState: 'queued' });
+    return { event: appended.event, project: updated };
+  }
+
   async getProjectTimeline(projectId: string, actor: ProjectActor): Promise<ProjectEvent[]> {
     await this.requireProject(projectId, actor);
     return this.store.listProjectEvents(projectId, 200);

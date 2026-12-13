@@ -797,8 +797,18 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
       return;
     }
 
+    if (projectLifecycleLockRef.current) {
+      showToast('Another project operation is already in progress. Try the import again shortly.');
+      return;
+    }
+    projectLifecycleLockRef.current = true;
+    const sourceProject = currentProject;
     setSaving(true);
     try {
+      if (sourceProject && pendingSavesByProjectRef.current.has(sourceProject.id)) {
+        await flushCurrentProject(sourceProject);
+      }
+      if (sourceProject && activeProjectIdRef.current !== sourceProject.id) return;
       const raw = await file.text();
       const result = parseStrategyProjectFile(raw);
       if (!result.valid) {
@@ -860,12 +870,20 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
       setSaveState(created.id.startsWith('proj-local-') ? 'error' : 'saved');
       setSaveError(created.id.startsWith('proj-local-') ? 'Imported project is local-only until the Strategy Lab service is available.' : null);
       pendingSaveRef.current = created.id.startsWith('proj-local-') ? created : null;
+      if (created.id.startsWith('proj-local-')) {
+        pendingSavesByProjectRef.current.set(created.id, created);
+        saveStrategyProjectRecoveryDraft(created);
+      } else {
+        pendingSavesByProjectRef.current.delete(created.id);
+      }
+      setRecoveryCandidate(null);
       navigate(`/strategy-lab/${created.id}`);
       showToast(`Imported "${created.name}" as a separate project. Your open project was not overwritten.`);
     } catch (error) {
       showToast(error instanceof Error ? `Import failed: ${error.message}` : 'Project import failed.');
     } finally {
       setSaving(false);
+      projectLifecycleLockRef.current = false;
     }
   };
 

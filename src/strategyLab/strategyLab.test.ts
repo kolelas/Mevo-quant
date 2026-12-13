@@ -1552,9 +1552,10 @@ test('Strategy Lab end-to-end offline workflow preserves graph, generated source
   const imported = parseStrategyProjectFile(portable);
   assert.equal(imported.valid, true);
   if (!imported.valid) return;
-  assert.deepEqual(imported.project.spec, restored.spec);
-  assert.deepEqual(imported.project.visualGraph, restored.visualGraph);
-  assert.deepEqual(imported.project.files, restored.files);
+  // JSON export intentionally omits undefined optional fields; compare the portable form.
+  assert.deepEqual(imported.project.spec, JSON.parse(JSON.stringify(restored.spec)));
+  assert.deepEqual(imported.project.visualGraph, JSON.parse(JSON.stringify(restored.visualGraph)));
+  assert.deepEqual(imported.project.files, JSON.parse(JSON.stringify(restored.files)));
 
   // Quant Lab package is built from the same restored project and must validate.
   const packageResult = buildQuantLabExportPackage(restored);

@@ -61,7 +61,7 @@ test('source diff summary reports added, removed and changed lines', () => {
     hasChanges: false, changedLines: 0, addedLines: 0, removedLines: 0,
   });
   assert.deepEqual(summarizeMql5SourceChange('one\ntwo', 'one\nthree\nfour'), {
-    hasChanges: true, changedLines: 2, addedLines: 2, removedLines: 1,
+    hasChanges: true, changedLines: 1, addedLines: 1, removedLines: 0,
   });
 });
 

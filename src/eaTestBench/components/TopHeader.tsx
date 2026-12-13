@@ -1,5 +1,6 @@
 import React from 'react';
-import { Activity, LogOut, Menu, Play, Shield, User as UserIcon, X } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Activity, ArrowLeft, LogOut, Menu, Play, Shield, User as UserIcon, X } from 'lucide-react';
 import { AppSection, AuthUserProfile, ModellingMode, SimulationMode } from '../types/quant';
 import { getModellingLabel, resolveModellingMode } from '../engine/mt5Bridge';
 import { getVisibleNavSections } from '../engine/accessControl';
@@ -60,6 +61,19 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
       <div className="flex items-center justify-between gap-3">
         {/* Left: Brand Mark */}
         <div className="flex items-center gap-3 min-w-0 shrink-0">
+          <Link
+            to="/"
+            aria-label="Return to the main MEVO website"
+            title="Return to the main MEVO website"
+            className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-2 text-[11px] font-semibold whitespace-nowrap transition-colors ${
+              isLightHeader
+                ? 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                : 'border-white/15 bg-white/[0.04] text-slate-300 hover:bg-white/10 hover:text-white'
+            }`}
+          >
+            <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+            <span className="hidden sm:inline">Website</span>
+          </Link>
           <button
             type="button"
             onClick={onToggleMobileMenu}

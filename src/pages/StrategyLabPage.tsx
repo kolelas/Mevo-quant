@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { BUILD_ADMIN_USER, MEVO_BUILD_MODE } from '../config/buildMode';
 import { StrategyLabMarketing } from '../components/strategyLab/StrategyLabMarketing';
 import { StrategyLabWorkspace } from '../components/strategyLab/StrategyLabWorkspace';
+import { OrchestratorLauncher } from '../components/orchestrator/OrchestratorLauncher';
 
 export function StrategyLabPage() {
   const { user, loading } = useAuth();
@@ -12,6 +13,7 @@ export function StrategyLabPage() {
   if (buildPreviewEnabled) {
     return (
       <section aria-label="MEVO Strategy Lab Build Preview" className="w-full">
+        <div className="fixed bottom-5 right-5 z-[100]"><OrchestratorLauncher initialTerminal="strategy-lab" compact /></div>
         <ErrorBoundary>
           <Suspense fallback={<div className="min-h-screen bg-[#07040F] text-slate-200 flex items-center justify-center">Loading Strategy Lab workspace...</div>}>
             <StrategyLabWorkspace sessionUser={user ?? BUILD_ADMIN_USER} />
@@ -31,6 +33,7 @@ export function StrategyLabPage() {
 
   return (
     <section aria-label="MEVO Strategy Lab Workspace" className="w-full">
+      <div className="fixed bottom-5 right-5 z-[100]"><OrchestratorLauncher initialTerminal="strategy-lab" compact /></div>
       <ErrorBoundary>
         <Suspense fallback={<div className="min-h-screen bg-[#07040F] text-slate-200 flex items-center justify-center">Loading Strategy Lab workspace...</div>}>
           <StrategyLabWorkspace sessionUser={user} />

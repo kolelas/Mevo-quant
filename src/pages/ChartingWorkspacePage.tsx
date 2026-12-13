@@ -2,6 +2,7 @@ import { ArrowLeft, CalendarDays, ChartCandlestick, CircleHelp, Layers3, Sparkle
 import { Link } from 'react-router-dom';
 import '../charting/styles/charting-theme.css';
 import { ChartingTerminal } from '../charting/components/ChartingTerminal';
+import { OrchestratorLauncher } from '../components/orchestrator/OrchestratorLauncher';
 
 export function ChartingWorkspacePage() {
   return (
@@ -34,6 +35,9 @@ export function ChartingWorkspacePage() {
               <Link className="mevo-charting-nav-item" to="/charting#saved-workspaces">
                 <Layers3 size={15} /> Saved layouts
               </Link>
+              <div style={{ marginTop: 10 }}>
+                <OrchestratorLauncher initialTerminal="charts" compact />
+              </div>
             </div>
           </nav>
 
@@ -87,8 +91,8 @@ export function ChartingWorkspacePage() {
                 </div>
                 <div className="mevo-charting-module-list">
                   <div className="mevo-charting-module">
-                    <strong><Sparkles size={13} style={{ display: 'inline', marginRight: 6, color: '#9c65ff' }} />AI Chart Assistant</strong>
-                    <span>Educational chart explanations, indicator interpretation and alternative chart scenarios.</span>
+                    <strong><Sparkles size={13} style={{ display: 'inline', marginRight: 6, color: '#9c65ff' }} />Optional AI Builder</strong>
+                    <span>Start a strategy, Expert Advisor or indicator project. The central orchestrator coordinates Strategy Lab and Quant Lab while you remain in Charts.</span>
                   </div>
                   <div className="mevo-charting-module">
                     <strong><CalendarDays size={13} style={{ display: 'inline', marginRight: 6, color: '#36b9ff' }} />Free News Calendar</strong>

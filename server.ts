@@ -6,6 +6,9 @@ import { RESOURCES } from './src/data/resources';
 import { getProductBySlug, validateContactInquiry } from './src/utils/catalog';
 import { createStrategyLabRouter } from './server/strategyLabRoutes';
 import { createChartingRouter } from './server/chartingRoutes';
+import { createOrchestratorRouter } from './server/orchestrator/orchestratorRoutes';
+import { createFirestoreOrchestratorStore } from './server/orchestrator/firestoreOrchestratorStore';
+import { OrchestratorService } from './server/orchestrator/orchestratorService';
 import { StrategyLabStore } from './server/strategyLabStore';
 import { registerEaTestBenchRoutes } from './server/eaTestBenchRoutes';
 import {
@@ -171,6 +174,9 @@ async function startServer() {
 
   const strategyLabStore = new StrategyLabStore();
   app.use('/api/v1/strategy-lab', createStrategyLabRouter(strategyLabStore, resolveCentralUser));
+  const orchestratorStore = createFirestoreOrchestratorStore();
+  const orchestratorService = new OrchestratorService(orchestratorStore);
+  app.use('/api/v1/orchestrator', createOrchestratorRouter(orchestratorStore, orchestratorService, resolveCentralUser));
   app.use('/api/v1/charting', createChartingRouter());
 
   // Health & Readiness

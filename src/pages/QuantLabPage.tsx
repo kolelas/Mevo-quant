@@ -1,12 +1,14 @@
 import { lazy, Suspense } from 'react';
 import { ErrorBoundary } from '../eaTestBench/components/ErrorBoundary';
 import { ModuleAccessGate } from '../components/auth/ModuleAccessGate';
+import { OrchestratorLauncher } from '../components/orchestrator/OrchestratorLauncher';
 
 const EaTestBenchApp = lazy(() => import('../eaTestBench/EaTestBenchApp'));
 
 export function QuantLabPage() {
   return (
     <section aria-label="MEVO Quant Lab Workspace" className="w-full">
+      <div className="fixed bottom-5 right-5 z-[100]"><OrchestratorLauncher initialTerminal="quant-lab" compact /></div>
       <ModuleAccessGate
         moduleSlug="quant-lab"
         moduleName="Quant Lab"

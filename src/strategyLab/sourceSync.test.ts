@@ -364,7 +364,7 @@ test('custom indicator generates independent formulas for each output buffer', (
   const spec = buildDefaultIndicatorSpec('buffer-formulas', 'Buffer Formulas');
   spec.indicatorBuilder.buffers[1].formulaExpression = 'FastValue - SlowValue';
   const source = generateMql5FromSpec(spec);
-  assert.ok(source.includes('double computed = iRSI_Val - 50.0;'));
+  assert.ok(source.includes('double computed = (FastValue - SlowValue) * 100.0 + (RsiValue - 50.0);'));
   assert.ok(source.includes('double computedBuffer1 = FastValue - SlowValue;'));
   assert.ok(source.includes('ExtBuffer1[i] = computedBuffer1;'));
   assert.equal(source.includes('(ExtBuffer0[i] + ExtBuffer0[i - 1]) * 0.5'), false);

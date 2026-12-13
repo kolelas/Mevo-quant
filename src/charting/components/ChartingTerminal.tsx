@@ -6,6 +6,7 @@ import { cloneWorkspaceSnapshot } from './workspaceSnapshot';
 import { calculateIndicator, getIndicatorSeries, INDICATOR_CATALOG, type IndicatorId } from '../indicators/indicatorEngine';
 import { buildIndicatorBandPaths } from '../indicators/indicatorRendering';
 import { toggleIndicatorVisibility } from '../indicators/indicatorVisibility';
+import { createSimulatedBars } from '../data/createSimulatedBars';
 
 type Bar = { time: number; open: number; high: number; low: number; close: number; volume?: number };
 type AssetClass = 'stocks' | 'forex' | 'crypto' | 'commodities';
@@ -359,7 +360,17 @@ function ChartPanel({ symbol, timeframe, studies, indicatorSettings, indicatorPa
         if (!Array.isArray(payload.bars) || payload.bars.length === 0) throw new Error('No demonstration bars are available for this selection.');
         if (active) { setBars(payload.bars); setVisibleRange({ start: Math.max(0, payload.bars.length - 120), end: payload.bars.length }); }
       })
-      .catch((reason: unknown) => { if (active) setError(reason instanceof Error ? reason.message : 'Chart data could not be loaded.'); })
+      .catch((reason: unknown) => {
+        if (!active) return;
+        try {
+          const fallbackBars = createSimulatedBars(symbol, timeframe, 180);
+          setBars(fallbackBars);
+          setVisibleRange({ start: Math.max(0, fallbackBars.length - 120), end: fallbackBars.length });
+          setError('');
+        } catch {
+          setError(reason instanceof Error ? reason.message : 'Chart data could not be loaded.');
+        }
+      })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [symbol, timeframe, selected.assetClass]);

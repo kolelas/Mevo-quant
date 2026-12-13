@@ -78,6 +78,7 @@ function validateGraph(value: unknown): value is VisualGraphState {
       !isRecord(value.viewport) ||
       !Number.isFinite(value.viewport.x) ||
       !Number.isFinite(value.viewport.y) ||
+      typeof value.viewport.zoom !== 'number' ||
       !Number.isFinite(value.viewport.zoom) ||
       value.viewport.zoom <= 0
     ) return false;
@@ -166,7 +167,7 @@ export function parseStrategyProjectFile(
   const specCheck = validateSpecAgainstSchema(project.spec);
   if (!specCheck.valid) {
     errors.push(...specCheck.errors.slice(0, 12).map((issue) => `Specification invalid (${issue.path}): ${issue.message}`));
-  } else if (project.spec.projectType !== project.projectType) {
+  } else if ((project.spec as StrategySpecification).projectType !== project.projectType) {
     errors.push('Project type does not match the embedded strategy specification.');
   }
 

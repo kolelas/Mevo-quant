@@ -73,7 +73,7 @@ export function validateQuantLabPackage(pkg: unknown): { valid: boolean; errors:
   const specCheck = validateSpecAgainstSchema(p.strategySpecification);
   if (!specCheck.valid) {
     errors.push(...specCheck.errors.map((e) => `Specification invalid (${e.path}): ${e.message}`));
-  } else {
+  } else if (p.strategySpecification) {
     const spec = p.strategySpecification;
 
     if (p.projectType !== spec.projectType) {

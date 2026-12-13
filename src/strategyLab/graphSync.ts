@@ -139,6 +139,20 @@ export function isValidNodeConnection(
       reason: `Incompatible ports: cannot connect "${outType}" output to "${inType}" input.`,
     };
   }
+
+  // Each declared input is a single connection slot. Without this guard,
+  // a second edge can silently overwrite or be ignored during graph-to-spec mapping.
+  const targetCatalog = getComponentCatalogItem(targetNode.data.componentType);
+  const targetHandle = connection.targetHandle ?? targetCatalog.inputs[0]?.id;
+  if (targetHandle && edges.some(
+    (edge) => edge.target === connection.target && edge.targetHandle === targetHandle
+  )) {
+    return {
+      valid: false,
+      reason: 'This input is already connected. Remove its existing connection before adding another.',
+    };
+  }
+
   if (wouldCreateCycle(edges, connection.source, connection.target)) {
     return { valid: false, reason: 'Connection would introduce a directed feedback cycle.' };
   }

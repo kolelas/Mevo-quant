@@ -723,6 +723,44 @@ test('Visual builder enforces typed port compatibility and blocks cycles', () =>
   assert.equal(cycleAttempt.valid, false);
 });
 
+test('Visual builder rejects a second connection to an occupied input port', () => {
+  const project = createStarterProjectData({
+    id: 'test-single-input-slot',
+    ownerId: 'u-1',
+    name: 'Single Input Slot',
+    projectType: 'expert-advisor',
+    mql5Generator: generateMql5FromSpec,
+  });
+  const existing = project.visualGraph.edges[0];
+  assert.ok(existing);
+
+  const duplicate = isValidNodeConnection(project.visualGraph.nodes, project.visualGraph.edges, {
+    source: existing.source,
+    sourceHandle: existing.sourceHandle,
+    target: existing.target,
+    targetHandle: existing.targetHandle,
+  });
+  assert.equal(duplicate.valid, false);
+  assert.match(duplicate.reason ?? '', /already connected/i);
+
+  const extraSource = {
+    ...project.visualGraph.nodes.find((node) => node.id === existing.source)!,
+    id: 'extra-source-for-occupied-input',
+  };
+  const occupiedSlot = isValidNodeConnection(
+    [...project.visualGraph.nodes, extraSource],
+    project.visualGraph.edges,
+    {
+      source: extraSource.id,
+      sourceHandle: existing.sourceHandle,
+      target: existing.target,
+      targetHandle: existing.targetHandle,
+    }
+  );
+  assert.equal(occupiedSlot.valid, false);
+  assert.match(occupiedSlot.reason ?? '', /already connected/i);
+});
+
 test('Visual graph removals clear stale sell and confirmation rules', () => {
   const project = createStarterProjectData({
     id: 'graph-removal-sync',

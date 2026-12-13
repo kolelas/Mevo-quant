@@ -47,6 +47,7 @@ import {
   getPrimaryMql5File,
   isMql5SourceInSync,
   markMql5SourceManualEdit,
+  summarizeMql5SourceChange,
   syncGeneratedMql5Source,
 } from '../../strategyLab/sourceSync';
 import { getCentralSessionToken } from '../../utils/centralSession';
@@ -682,16 +683,23 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
       return;
     }
 
-    if (
-      primaryFile.manualOverride &&
-      !window.confirm(
-        'This will replace your manual MQL5 edits with newly generated source. Continue?'
-      )
-    ) {
+    const mql5Code = generateMql5FromSpec(currentProject.spec);
+    const change = summarizeMql5SourceChange(primaryFile.content, mql5Code);
+    if (!change.hasChanges && !primaryFile.manualOverride && isMql5SourceInSync(currentProject.spec, currentProject.files)) {
+      showToast('MQL5 source is already up to date.');
       return;
     }
 
-    const mql5Code = generateMql5FromSpec(currentProject.spec);
+    const overwriteWarning = primaryFile.manualOverride
+      ? 'This source contains manual edits that will be replaced.'
+      : 'This will replace the current source with the generated version.';
+    const diffSummary = change.hasChanges
+      ? `Estimated line changes: ${change.changedLines} changed, ${change.addedLines} added, ${change.removedLines} removed.`
+      : 'The source text is unchanged, but its sync metadata will be refreshed.';
+    if (!window.confirm(`Regenerate MQL5 from the current Strategy Specification?\\n\\n${overwriteWarning}\\n${diffSummary}\\n\\nContinue?`)) {
+      return;
+    }
+
     const sourceSync = syncGeneratedMql5Source(
       currentProject.spec,
       currentProject.files,

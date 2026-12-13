@@ -209,7 +209,7 @@ export function CodeEditorPanel({
 
         <div className="p-3 border-t border-[#2D1F4B] space-y-2 bg-[#0E0A18]">
           <p className="text-[11px] text-white/60 leading-relaxed">
-            Editing <code className="text-[#55D8F2]">src/Main.mq5</code> manually is preserved until you regenerate from the Strategy Specification.
+            Manual MQL5 edits are saved and protected when the visual builder or specification changes. Regeneration requires explicit confirmation and replaces the primary source file.
           </p>
         </div>
       </aside>

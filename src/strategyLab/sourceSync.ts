@@ -1,6 +1,13 @@
 import { computeSpecHash } from './schema';
 import { SourceFileRecord, StrategySpecification } from './types';
 
+export interface Mql5SourceDiffSummary {
+  hasChanges: boolean;
+  changedLines: number;
+  addedLines: number;
+  removedLines: number;
+}
+
 export interface Mql5SourceSyncResult {
   spec: StrategySpecification;
   files: SourceFileRecord[];
@@ -16,6 +23,37 @@ export function getPrimaryMql5File(
     files.find((file) => file.language === 'mql5') ??
     files.find((file) => /\.mq5$/i.test(file.path))
   );
+}
+
+export function summarizeMql5SourceChange(
+  currentContent: string,
+  generatedContent: string
+): Mql5SourceDiffSummary {
+  if (currentContent === generatedContent) {
+    return { hasChanges: false, changedLines: 0, addedLines: 0, removedLines: 0 };
+  }
+
+  const currentLines = currentContent.split(/\\r?\\n/);
+  const generatedLines = generatedContent.split(/\\r?\\n/);
+  const lineCount = Math.max(currentLines.length, generatedLines.length);
+  let changedLines = 0;
+  let addedLines = 0;
+  let removedLines = 0;
+
+  for (let index = 0; index < lineCount; index += 1) {
+    const currentLine = currentLines[index];
+    const generatedLine = generatedLines[index];
+    if (currentLine === generatedLine) continue;
+    changedLines += 1;
+    if (currentLine === undefined) addedLines += 1;
+    else if (generatedLine === undefined) removedLines += 1;
+    else {
+      addedLines += 1;
+      removedLines += 1;
+    }
+  }
+
+  return { hasChanges: true, changedLines, addedLines, removedLines };
 }
 
 export function hasManualMql5Override(files: SourceFileRecord[]): boolean {

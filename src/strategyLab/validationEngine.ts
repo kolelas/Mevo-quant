@@ -380,7 +380,13 @@ export function validateProject(project: StrategyLabProject): ValidationReport {
         },
       ];
 
-  const specHashMatch = entryFile?.content.includes(`MEVO_SPEC_HASH: ${specHash}`) ?? false;
+  const specHashMatch =
+    Boolean(entryFile) &&
+    !entryFile?.manualOverride &&
+    (entryFile?.content.includes(`MEVO_SPEC_HASH: ${specHash}`) ?? false) &&
+    project.spec.sourceAssociations.lastSyncedSpecHash === specHash &&
+    project.spec.sourceAssociations.syncState !== 'DRIFT_DETECTED' &&
+    project.spec.sourceAssociations.syncState !== 'UNGENERATED';
   if (!specHashMatch) {
     staticIssues.push({
       id: 'spec-source-drift',

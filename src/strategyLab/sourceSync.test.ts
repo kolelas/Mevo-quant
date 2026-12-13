@@ -1,0 +1,75 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createStarterProjectData } from './defaults';
+import { generateMql5FromSpec } from './mql5Generator';
+import { validateProject } from './validationEngine';
+import {
+  getPrimaryMql5File,
+  isMql5SourceInSync,
+  markMql5SourceManualEdit,
+  summarizeMql5SourceChange,
+  syncGeneratedMql5Source,
+} from './sourceSync';
+
+function makeProject() {
+  return createStarterProjectData({
+    id: 'source-sync-test',
+    ownerId: 'test-user',
+    name: 'Source Sync Test',
+    projectType: 'expert-advisor',
+    mql5Generator: generateMql5FromSpec,
+  });
+}
+
+test('manual MQL5 edits are retained when the specification changes', () => {
+  const project = makeProject();
+  const source = getPrimaryMql5File(project.files);
+  assert.ok(source);
+  const manualContent = `${source.content}\\n// preserved manual note\\n`;
+  const manual = markMql5SourceManualEdit(project.spec, project.files, source.path, manualContent);
+  const changedSpec = { ...manual.spec, name: 'Changed Strategy Name' };
+  const generated = generateMql5FromSpec(changedSpec);
+  const result = syncGeneratedMql5Source(changedSpec, manual.files, generated);
+
+  assert.equal(result.manualOverrideProtected, true);
+  assert.equal(result.sourceUpdated, false);
+  assert.equal(getPrimaryMql5File(result.files)?.content, manualContent);
+  assert.equal(getPrimaryMql5File(result.files)?.manualOverride, true);
+  assert.equal(result.spec.sourceAssociations.syncState, 'DRIFT_DETECTED');
+  assert.equal(isMql5SourceInSync(result.spec, result.files), false);
+});
+
+test('regeneration explicitly replaces manual source and restores sync metadata', () => {
+  const project = makeProject();
+  const source = getPrimaryMql5File(project.files);
+  assert.ok(source);
+  const manual = markMql5SourceManualEdit(project.spec, project.files, source.path, `${source.content}\\n// custom edit\\n`);
+  const generated = generateMql5FromSpec(manual.spec);
+  const result = syncGeneratedMql5Source(manual.spec, manual.files, generated, '2026-12-13T12:00:00.000Z', true);
+
+  assert.equal(result.sourceUpdated, true);
+  assert.equal(result.manualOverrideProtected, false);
+  assert.equal(getPrimaryMql5File(result.files)?.content, generated);
+  assert.equal(getPrimaryMql5File(result.files)?.manualOverride, false);
+  assert.equal(result.spec.sourceAssociations.syncState, 'IN_SYNC');
+  assert.equal(isMql5SourceInSync(result.spec, result.files), true);
+});
+
+test('source diff summary reports added, removed and changed lines', () => {
+  assert.deepEqual(summarizeMql5SourceChange('one\\ntwo', 'one\\ntwo'), {
+    hasChanges: false, changedLines: 0, addedLines: 0, removedLines: 0,
+  });
+  assert.deepEqual(summarizeMql5SourceChange('one\\ntwo', 'one\\nthree\\nfour'), {
+    hasChanges: true, changedLines: 2, addedLines: 2, removedLines: 1,
+  });
+});
+
+test('validation flags manual edits even when the old spec hash comment remains', () => {
+  const project = makeProject();
+  const source = getPrimaryMql5File(project.files);
+  assert.ok(source);
+  const manual = markMql5SourceManualEdit(project.spec, project.files, source.path, `${source.content}\\n// manual edit\\n`);
+  const report = validateProject({ ...project, spec: manual.spec, files: manual.files });
+  assert.equal(report.staticCode.specSourceInSync, false);
+  assert.ok(report.staticCode.issues.some((issue) => issue.code === 'SPEC_SOURCE_DRIFT'));
+});

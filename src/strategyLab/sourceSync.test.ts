@@ -82,18 +82,18 @@ test('source status distinguishes missing, manual, stale and synchronised files'
   assert.equal(getMql5SourceStatus(project.spec, []), 'NOT_GENERATED');
   assert.equal(getMql5SourceStatus(project.spec, project.files), 'SYNCED');
 
-  const manual = markMql5SourceManualEdit(project.spec, project.files, source.path, `${source.content}\\n// manual\\n`);
+  const manual = markMql5SourceManualEdit(project.spec, project.files, source.path, `${source.content}\n// manual\n`);
   assert.equal(getMql5SourceStatus(manual.spec, manual.files), 'MANUAL_EDITS');
 
-  const changedSpec = { ...project.spec, name: 'Renamed Strategy' };
+  const changedSpec = { ...project.spec, direction: project.spec.direction === 'BOTH' ? 'LONG_ONLY' as const : 'BOTH' as const };
   assert.equal(getMql5SourceStatus(changedSpec, project.files), 'OUT_OF_SYNC');
 });
 
 test('line diff counts additions and removals when edits shift subsequent lines', () => {
-  assert.deepEqual(summarizeMql5SourceChange('alpha\\nbeta\\ngamma', 'alpha\\ngamma'), {
+  assert.deepEqual(summarizeMql5SourceChange('alpha\nbeta\ngamma', 'alpha\ngamma'), {
     hasChanges: true, changedLines: 2, addedLines: 0, removedLines: 1,
   });
-  assert.deepEqual(summarizeMql5SourceChange('alpha\\ngamma', 'alpha\\nbeta\\ngamma'), {
+  assert.deepEqual(summarizeMql5SourceChange('alpha\ngamma', 'alpha\nbeta\ngamma'), {
     hasChanges: true, changedLines: 2, addedLines: 1, removedLines: 0,
   });
 });

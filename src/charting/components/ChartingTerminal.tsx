@@ -311,6 +311,36 @@ function ChartPanel({ symbol, timeframe, studies, indicatorSettings, indicatorPa
     : drawingTool === 'ray' ? 'Ray · Click the start point, then the direction point · Esc to cancel'
     : 'Trendline · Click the first point, then the second point · Esc to cancel';
 
+  const nudgeDrawingAnchor = (event: React.KeyboardEvent<SVGCircleElement>, drawing: Drawing, mode: 'start' | 'end') => {
+    if (drawing.locked || !plot || drawing.kind === 'level') return;
+    const key = event.key;
+    if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(key)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const isStart = mode === 'start';
+    const oldTime = isStart ? drawing.time1 : drawing.time2;
+    const oldPrice = isStart ? drawing.price1 : drawing.price2;
+    const oldX = isStart ? drawing.x1 : drawing.x2;
+    const oldY = isStart ? drawing.y1 : drawing.y2;
+    let oldIndex = oldTime === undefined ? Math.round((oldX - plot.left) / plot.xStep + plot.start - .5) : 0;
+    if (oldTime !== undefined) {
+      for (let i = 1; i < bars.length; i++) if (Math.abs(bars[i].time - oldTime) < Math.abs(bars[oldIndex].time - oldTime)) oldIndex = i;
+    }
+    const timeStep = key === 'ArrowLeft' ? -1 : key === 'ArrowRight' ? 1 : 0;
+    const priceStep = (plot.high - plot.low) / 200;
+    const priceDirection = key === 'ArrowUp' ? 1 : key === 'ArrowDown' ? -1 : 0;
+    const nextIndex = Math.max(0, Math.min(bars.length - 1, oldIndex + timeStep));
+    const basePrice = oldPrice ?? plot.high - ((oldY - plot.top) / (plot.height - plot.top - plot.bottom)) * (plot.high - plot.low);
+    const nextPrice = drawing.kind === 'vertical' ? basePrice : basePrice + priceDirection * priceStep;
+    const patch = isStart
+      ? { time1: bars[nextIndex]?.time ?? oldTime, price1: nextPrice, x1: plot.x(nextIndex), y1: plot.y(nextPrice) }
+      : { time2: bars[nextIndex]?.time ?? oldTime, price2: nextPrice, x2: plot.x(nextIndex), y2: plot.y(nextPrice) };
+    const updated = drawings.map(item => item.id === drawing.id ? { ...item, ...patch } as Drawing : item);
+    setDrawingHistory(history => ({ past: [...history.past.slice(-39), drawings], future: [] }));
+    onDrawingsChange(updated);
+    setSelectedDrawingId(drawing.id);
+  };
+
   const beginAnchorDrag = (event: React.PointerEvent<SVGCircleElement>, drawing: Drawing, mode: 'start' | 'end') => {
     if (drawing.locked || !plot) return;
     event.stopPropagation();
@@ -432,10 +462,15 @@ function ChartPanel({ symbol, timeframe, studies, indicatorSettings, indicatorPa
               const bx=drawing.time2===undefined?drawing.x2:plot.x(nearest(drawing.time2,drawing.x2));
               const ay=drawing.price1===undefined?drawing.y1:plot.y(drawing.price1);
               const by=drawing.price2===undefined?drawing.y2:plot.y(drawing.price2);
+              const handle = (x:number,y:number,which:'start'|'end',label:string) => <g key={which}>
+                <circle cx={x} cy={y} r="13" fill="transparent" className="mevo-chart-anchor-hitarea" role="slider" tabIndex={drawing.locked ? -1 : 0} aria-label={label} aria-valuetext="Use arrow keys to adjust one bar or one price step" onPointerDown={(event)=>beginAnchorDrag(event,drawing,which)} onKeyDown={(event)=>nudgeDrawingAnchor(event,drawing,which)}/>
+                <circle cx={x} cy={y} r="5" className="mevo-chart-anchor-handle-visual" pointerEvents="none"/>
+              </g>;
               return <g key={'handles-'+drawing.id} className="mevo-chart-anchor-handles">
-                {drawing.kind==='vertical' ? <circle cx={ax} cy={(plot.top+plot.height-plot.bottom)/2} r="7" className="mevo-chart-anchor-handle" role="button" aria-label="Adjust vertical marker position" onPointerDown={(event)=>beginAnchorDrag(event,drawing,'start')}/> : <>
-                  <circle cx={ax} cy={ay} r="7" className="mevo-chart-anchor-handle" role="button" aria-label="Adjust first drawing anchor" onPointerDown={(event)=>beginAnchorDrag(event,drawing,'start')}/>
-                  {drawing.kind!=='text' && <circle cx={bx} cy={by} r="7" className="mevo-chart-anchor-handle" role="button" aria-label="Adjust second drawing anchor" onPointerDown={(event)=>beginAnchorDrag(event,drawing,'end')}/>}</>}
+                {drawing.kind==='vertical' ? handle(ax,(plot.top+plot.height-plot.bottom)/2,'start','Adjust vertical marker position') : <>
+                  {handle(ax,ay,'start','Adjust first drawing anchor')}
+                  {drawing.kind!=='text' && handle(bx,by,'end','Adjust second drawing anchor')}
+                </>}
               </g>;
             })}
             {pendingTrendPoint && <circle cx={pendingTrendPoint.x} cy={pendingTrendPoint.y} r="4" className="mevo-chart-drawing-point" />}

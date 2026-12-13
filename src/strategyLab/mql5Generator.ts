@@ -366,7 +366,7 @@ export function generateIndicatorMql5(spec: StrategySpecification): string {
   lines.push(`      double FastValue = close[i];`);
   lines.push(`      double SlowValue = (i > 0) ? close[i - 1] : close[i];`);
   lines.push(`      double iRSI_Val = baseSeries[i];`);
-  lines.push(`      // Formula definition: ${ib.formulaExpression}`);
+  lines.push(`      // Formula definition: ${safeMql5Comment(ib.formulaExpression)}`);
   lines.push(`      double computed = ${ib.formulaExpression.trim() || 'baseSeries[i]'};`);
   lines.push(`      ExtBuffer0[i] = computed;`);
   if (buffers.length > 1) {

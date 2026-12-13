@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test": "tsx --test src/strategyLab/strategyLab.test.ts server/strategyLabServer.test.ts server/centralAuthStore.test.ts src/utils/catalog.test.ts server/chartingDataGateway.test.ts server/chartingSimulatedProvider.test.ts server/chartingRoutes.test.ts src/charting/data/MevoSimulatedProvider.test.ts src/charting/indicators/indicatorEngine.test.ts src/charting/components/drawingHistory.test.ts src/charting/components/workspaceSnapshot.test.ts"
+    "test": "tsx --test src/strategyLab/strategyLab.test.ts server/strategyLabServer.test.ts server/centralAuthStore.test.ts src/utils/catalog.test.ts server/chartingDataGateway.test.ts server/chartingSimulatedProvider.test.ts server/chartingRoutes.test.ts src/charting/data/MevoSimulatedProvider.test.ts src/charting/data/createSimulatedBars.test.ts src/charting/indicators/indicatorEngine.test.ts src/charting/components/drawingHistory.test.ts src/charting/components/workspaceSnapshot.test.ts"
   },
   "dependencies": {
     "@google/genai": "^3.9.0",

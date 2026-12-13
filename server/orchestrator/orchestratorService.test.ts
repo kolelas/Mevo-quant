@@ -98,7 +98,7 @@ test('terminal handoff requests are bound to the current version and queued for 
 
 test('approval mode records one explicit plan decision and queues only the accepted workflow for later execution', async () => {
   const { service, store } = createService();
-  const project = await service.createProject(projectInput('charts'));
+  const project = await service.createProject(projectInput('charts'), actor);
   const draft = {
     summary: 'A structured historical research plan.',
     assumptions: ['Historical data is available.'],
@@ -124,7 +124,7 @@ test('approval mode records one explicit plan decision and queues only the accep
 
 test('plan decisions reject stale versions and do not run in full-auto mode', async () => {
   const { service } = createService();
-  const project = await service.createProject({ ...projectInput('charts'), autonomyMode: 'full-auto' });
+  const project = await service.createProject({ ...projectInput('charts'), autonomyMode: 'full-auto' }, actor);
   const draft = {
     summary: 'A structured historical research plan.',
     assumptions: [], risks: [], openQuestions: [], model: 'test-model',

@@ -272,7 +272,8 @@ export function generateIndicatorMql5(spec: StrategySpecification): string {
   });
 
   lines.push(`//--- Input Parameters`);
-  const inputIdentifiers = uniqueInputIdentifiers(spec.inputParameters);\n  for (const [paramIndex, param] of spec.inputParameters.entries()) {
+  const inputIdentifiers = uniqueInputIdentifiers(spec.inputParameters);
+  for (const [paramIndex, param] of spec.inputParameters.entries()) {
     const mqlType =
       param.type === 'int'
         ? 'int'

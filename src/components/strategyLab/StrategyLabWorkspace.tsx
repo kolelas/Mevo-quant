@@ -48,6 +48,7 @@ import {
 import { getCentralSessionToken } from '../../utils/centralSession';
 import { CentralUser } from '../../context/AuthContext';
 import { strategyLabApi } from './strategyLabClient';
+import { createLocalStarterProject, readLocalProjects, saveLocalProject } from './localProjectStore';
 import { VisualBuilderCanvas } from './VisualBuilderCanvas';
 import { EaBuilderPanel } from './EaBuilderPanel';
 import { IndicatorBuilderPanel } from './IndicatorBuilderPanel';
@@ -73,6 +74,7 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
   const [saving, setSaving] = useState(false);
   const [saveState, setSaveState] = useState<'saved' | 'unsaved' | 'saving' | 'error'>('saved');
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [localStorageMode, setLocalStorageMode] = useState(false);
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('visual');
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [exportPackage, setExportPackage] = useState<QuantLabExportPackage | null>(null);
@@ -161,19 +163,23 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
         navigate(`/strategy-lab/${found.id}`, { replace: true });
       }
     } catch {
-      // Fallback local memory project if offline. Do not report these changes as server-saved.
-      setSaveState('error');
-      setSaveError('The Strategy Lab service is unavailable. This starter project is currently local-only.');
-      const fallbackProject = createStarterProjectData({
-        id: 'proj-local-starter',
-        ownerId: sessionUser.id,
-        name: 'MEVO Alpha Trend EA (Local)',
-        projectType: 'expert-advisor',
-        mql5Generator: generateMql5FromSpec,
-      });
-      setProjects([fallbackProject]);
-      setCurrentProject(fallbackProject);
-      setCurrentProjectId(fallbackProject.id);
+      // Vercel currently serves the Strategy Lab UI without its Express API.
+      // Keep the workspace usable and persist projects in this browser, per user.
+      const localProjects = readLocalProjects(sessionUser.id);
+      const list = localProjects.length > 0
+        ? localProjects
+        : [createLocalStarterProject(sessionUser.id)];
+      setLocalStorageMode(true);
+      setSaveState('saved');
+      setSaveError('Saved in this browser only. Server-side Strategy Lab storage is not connected yet.');
+      setProjects(list);
+      const targetId = urlProjectId || list[0]?.id;
+      const found = list.find((project) => project.id === targetId) || list[0] || null;
+      setCurrentProject(found);
+      setCurrentProjectId(found ? found.id : null);
+      if (found && (!urlProjectId || urlProjectId !== found.id)) {
+        navigate(`/strategy-lab/${found.id}`, { replace: true });
+      }
     } finally {
       setLoading(false);
     }
@@ -228,18 +234,25 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
 
       try {
         await request;
+        setLocalStorageMode(false);
         if (saveRevisionRef.current === revision) {
           pendingSaveRef.current = null;
           setSaveState('saved');
         }
       } catch (error) {
-        if (saveRevisionRef.current === revision) {
+        // Local-first safety net: a missing API must never discard builder edits.
+        const localSaved = saveLocalProject(project);
+        if (localSaved) {
+          setLocalStorageMode(true);
+          if (saveRevisionRef.current === revision) {
+            pendingSaveRef.current = null;
+            setSaveState('saved');
+            setSaveError('Saved in this browser only. Server-side Strategy Lab storage is not connected yet.');
+          }
+        } else if (saveRevisionRef.current === revision) {
           setSaveState('error');
-          setSaveError(
-            error instanceof Error ? error.message : 'The project could not be saved.'
-          );
+          setSaveError(error instanceof Error ? error.message : 'The project could not be saved locally.');
         }
-        throw error;
       } finally {
         setSaving(false);
       }
@@ -720,25 +733,15 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
                 : saveState === 'unsaved'
                   ? 'Unsaved changes'
                   : saveState === 'error'
-                    ? currentProject.id.startsWith('proj-local-')
-                      ? 'Local-only · not saved'
-                      : 'Save failed'
+                    ? 'Save failed'
                     : saving
                       ? 'Working'
-                      : 'All changes saved'}
+                      : localStorageMode
+                        ? 'Saved in this browser'
+                        : 'All changes saved'}
             </span>
             {saveState === 'error' && (
-              <>
-                {currentProject.id.startsWith('proj-local-') && (
-                  <span
-                    className="hidden max-w-[190px] truncate text-[9px] font-medium text-[#A94752] xl:inline"
-                    title="This starter project is held in memory only. Refreshing the page will discard unsaved changes."
-                  >
-                    Session only · refresh discards changes
-                  </span>
-                )}
-                <button type="button" onClick={() => void handleRetrySave()} className="font-semibold text-[var(--mevo-primary)] underline underline-offset-2" title={saveError ?? 'Retry project save'}>Retry</button>
-              </>
+              <button type="button" onClick={() => void handleRetrySave()} className="font-semibold text-[var(--mevo-primary)] underline underline-offset-2" title={saveError ?? 'Retry project save'}>Retry</button>
             )}
           </div>
           <span className="hidden rounded-md border border-[var(--mevo-border)] bg-[var(--mevo-canvas)] px-2.5 py-1.5 text-[9px] font-semibold tracking-wide text-[var(--mevo-text-secondary)] lg:inline-flex">MT5 / MQL5</span>

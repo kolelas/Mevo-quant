@@ -957,6 +957,20 @@ export function validateSpecAgainstSchema(spec: unknown): SchemaValidationResult
       }
 
       if (isPlainObject(param.range)) {
+        const { min, max, step } = param.range;
+        if (
+          typeof min === 'number' && typeof max === 'number' &&
+          typeof step === 'number' && step > 0 && min <= max &&
+          typeof param.value === 'number' && Number.isFinite(param.value)
+        ) {
+          const stepsFromMin = (param.value - min) / step;
+          if (Math.abs(stepsFromMin - Math.round(stepsFromMin)) > 1e-8) {
+            errors.push({
+              path: `$.inputParameters[${idx}].value`,
+              message: `Parameter "${param.name}" value must align with range step ${step} from minimum ${min}.`,
+            });
+          }
+        }
         if (typeof param.range.min === 'number' && typeof param.range.max === 'number' && param.range.min > param.range.max) {
           errors.push({
             path: `$.inputParameters[${idx}].range`,
@@ -989,6 +1003,60 @@ export function validateSpecAgainstSchema(spec: unknown): SchemaValidationResult
       indicatorMap.set(ind.id, ind);
       validateIndicatorParameters(ind, idx, errors);
     });
+  }
+
+  // Indicator-builder consistency: generated MQL5 maps buffers by array position,
+  // so the stored index must match the emitted SetIndexBuffer/plot index.
+  if (isPlainObject(typed.indicatorBuilder)) {
+    const builder = typed.indicatorBuilder;
+    const nativeHandleKinds = new Set([
+      'EMA', 'SMA', 'WMA', 'ADX', 'Ichimoku', 'RSI', 'CCI',
+      'MACD', 'Stochastic', 'ATR', 'BollingerBands',
+    ]);
+    if (typeof builder.baseSourceKind === 'string' && !nativeHandleKinds.has(builder.baseSourceKind)) {
+      errors.push({
+        path: '$.indicatorBuilder.baseSourceKind',
+        message: `Base source "${builder.baseSourceKind}" is not yet supported by the generated native indicator-handle path. Choose a supported native indicator source.`,
+      });
+    }
+    if (Array.isArray(builder.buffers)) {
+      if (builder.buffers.length < 1) {
+        errors.push({
+          path: '$.indicatorBuilder.buffers',
+          message: 'At least one indicator output buffer is required.',
+        });
+      }
+      const seenBufferIndexes = new Set<number>();
+      const seenBufferNames = new Set<string>();
+      builder.buffers.forEach((buffer, idx) => {
+        if (!isPlainObject(buffer)) return;
+        if (typeof buffer.index === 'number') {
+          if (seenBufferIndexes.has(buffer.index)) {
+            errors.push({
+              path: `$.indicatorBuilder.buffers[${idx}].index`,
+              message: `Duplicate indicator buffer index "${buffer.index}".`,
+            });
+          }
+          seenBufferIndexes.add(buffer.index);
+          if (buffer.index !== idx) {
+            errors.push({
+              path: `$.indicatorBuilder.buffers[${idx}].index`,
+              message: `Buffer at position ${idx} must use index ${idx}, because generated MQL5 binds buffers in array order.`,
+            });
+          }
+        }
+        if (typeof buffer.name === 'string') {
+          const normalizedName = buffer.name.trim().toLowerCase();
+          if (seenBufferNames.has(normalizedName)) {
+            errors.push({
+              path: `$.indicatorBuilder.buffers[${idx}].name`,
+              message: `Duplicate indicator buffer name "${buffer.name}".`,
+            });
+          }
+          seenBufferNames.add(normalizedName);
+        }
+      });
+    }
   }
 
   // Rule trees reference, structure, and empty-group validation

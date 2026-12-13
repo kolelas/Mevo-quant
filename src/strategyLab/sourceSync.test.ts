@@ -170,3 +170,58 @@ test('indicator generator safely escapes labels, strings and comments and de-dup
   assert.equal(source.includes('\n// injected line (Custom Indicator)'), false);
   assert.ok(source.includes('Alert("Oscillator \\"quoted\\"\\n// injected line: Alert \\"quoted\\"\\nsecond line");'));
 });
+
+test('indicator specification rejects unsupported base sources and mismatched buffer indexes', () => {
+  const unsupported = buildDefaultIndicatorSpec('unsupported-base');
+  unsupported.indicatorBuilder.baseSourceKind = 'VWAP';
+  const unsupportedResult = validateProject({
+    ...createStarterProjectData({
+      id: 'unsupported-base',
+      ownerId: 'test-user',
+      name: 'Unsupported Base',
+      projectType: 'indicator',
+      mql5Generator: generateMql5FromSpec,
+    }),
+    spec: unsupported,
+  });
+  assert.ok(unsupportedResult.specification.issues.some((issue) =>
+    issue.message.includes('not yet supported by the generated native indicator-handle path')
+  ));
+
+  const mismatched = buildDefaultIndicatorSpec('mismatched-buffer-index');
+  mismatched.indicatorBuilder.buffers[0].index = 3;
+  const project = createStarterProjectData({
+    id: 'mismatched-buffer-index',
+    ownerId: 'test-user',
+    name: 'Mismatched Buffer Index',
+    projectType: 'indicator',
+    mql5Generator: generateMql5FromSpec,
+  });
+  const mismatchResult = validateProject({ ...project, spec: mismatched });
+  assert.ok(mismatchResult.specification.issues.some((issue) =>
+    issue.message.includes('must use index 0')
+  ));
+});
+
+test('indicator input values must align with declared optimization range steps', () => {
+  const spec = buildDefaultIndicatorSpec('input-range-step');
+  spec.inputParameters = [{
+    id: 'period',
+    name: 'InpPeriod',
+    label: 'Period',
+    type: 'int',
+    value: 15,
+    range: { min: 10, max: 30, step: 4, optimizable: true },
+  }];
+  const project = createStarterProjectData({
+    id: 'input-range-step',
+    ownerId: 'test-user',
+    name: 'Input Range Step',
+    projectType: 'indicator',
+    mql5Generator: generateMql5FromSpec,
+  });
+  const result = validateProject({ ...project, spec });
+  assert.ok(result.specification.issues.some((issue) =>
+    issue.message.includes('must align with range step 4')
+  ));
+});

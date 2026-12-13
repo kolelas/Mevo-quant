@@ -330,6 +330,16 @@ function ChartPanel({ symbol, timeframe, studies, indicatorSettings, indicatorPa
   const [visibleRange, setVisibleRange] = useState({ start: 0, end: 0 });
   const [panGesture, setPanGesture] = useState<{ pointerId: number; clientX: number; start: number; end: number } | null>(null);
   const [drawingDrag, setDrawingDrag] = useState<{ id: string; mode: 'move' | 'start' | 'end'; pointerId: number; originX: number; originY: number; original: Drawing; originalDrawings: Drawing[] } | null>(null);
+  useEffect(() => {
+    setDrawingHistory({ past: [], future: [] });
+    setDrawingDrag(null);
+    setPanGesture(null);
+    setSelectedDrawingId(null);
+    setPendingTrendPoint(null);
+    setDrawingTool('select');
+    setCrosshair(null);
+    setInspectedBarIndex(null);
+  }, [index, symbol, timeframe]);
   const [symbolMenu, setSymbolMenu] = useState(false);
   const [query, setQuery] = useState('');
   const [chartStyle, setChartStyle] = useState<'candles' | 'line'>('candles');

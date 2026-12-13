@@ -58,6 +58,9 @@
 .mevo-chart-volume.down{fill:rgba(229,107,145,.22)}
 .mevo-chart-crosshair{stroke:rgba(214,227,249,.48);stroke-width:1;stroke-dasharray:4 4}
 .mevo-chart-panel-footer{display:flex;justify-content:space-between;gap:8px;padding:6px 10px;border-top:1px solid rgba(112,139,190,.1);color:#7183a1;font-size:8px}
+.mevo-chart-tool-hint{min-width:0;color:#b9c9e2;font-size:9px;line-height:1.5}
+.mevo-chart-tool-hint::before{content:"TOOL GUIDE";display:inline-block;margin-right:8px;color:#9c80e8;font-size:7px;font-weight:800;letter-spacing:.09em}
+@media(max-width:600px){.mevo-chart-panel-footer{align-items:flex-start;flex-direction:column}.mevo-chart-tool-hint{font-size:9px}}
 .mevo-chart-state{display:flex;align-items:center;justify-content:center;gap:9px;height:100%;color:#93a6c5;font-size:10px}
 .mevo-chart-state.is-error{color:#efa0b7}
 .mevo-chart-spin{animation:mevo-chart-spin 1.2s linear infinite}

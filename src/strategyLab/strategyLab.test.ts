@@ -1442,3 +1442,49 @@ test('Strategy Lab project file import rejects unsupported, malformed and unsafe
   mismatchedType.project.projectType = 'indicator';
   assert.equal(parseStrategyProjectFile(JSON.stringify(mismatchedType)).valid, false);
 });
+
+test('Strategy Lab recovery drafts survive storage round trips and can be cleared', async () => {
+  const {
+    clearStrategyProjectRecoveryDraft,
+    readStrategyProjectRecoveryDraft,
+    saveStrategyProjectRecoveryDraft,
+  } = await import('./projectRecovery');
+  const project = createStarterProjectData({
+    id: 'recovery-roundtrip',
+    ownerId: 'user-1',
+    name: 'Recovery Test',
+    projectType: 'expert-advisor',
+    mql5Generator: generateMql5FromSpec,
+  });
+  const values = new Map<string, string>();
+  const storage = {
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => { values.set(key, value); },
+    removeItem: (key: string) => { values.delete(key); },
+  };
+  assert.equal(saveStrategyProjectRecoveryDraft(project, storage, '2026-12-13T10:00:00.000Z'), true);
+  const recovered = readStrategyProjectRecoveryDraft(project.id, storage);
+  assert.equal(recovered?.savedAt, '2026-12-13T10:00:00.000Z');
+  assert.deepEqual(recovered?.project, project);
+  clearStrategyProjectRecoveryDraft(project.id, storage);
+  assert.equal(readStrategyProjectRecoveryDraft(project.id, storage), null);
+});
+
+test('Strategy Lab recovery drafts reject corrupt and mismatched records', async () => {
+  const { readStrategyProjectRecoveryDraft, STRATEGY_RECOVERY_STORAGE_PREFIX } = await import('./projectRecovery');
+  const values = new Map<string, string>();
+  const storage = {
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => { values.set(key, value); },
+    removeItem: (key: string) => { values.delete(key); },
+  };
+  const key = (id: string) => `${STRATEGY_RECOVERY_STORAGE_PREFIX}${encodeURIComponent(id)}`;
+  values.set(key('corrupt'), '{bad json');
+  assert.equal(readStrategyProjectRecoveryDraft('corrupt', storage), null);
+  values.set(key('wrong-id'), JSON.stringify({
+    formatVersion: 1,
+    savedAt: '2026-12-13T10:00:00.000Z',
+    project: { id: 'different-project' },
+  }));
+  assert.equal(readStrategyProjectRecoveryDraft('wrong-id', storage), null);
+});

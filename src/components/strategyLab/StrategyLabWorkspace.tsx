@@ -41,6 +41,8 @@ import { generateMql5FromSpec } from '../../strategyLab/mql5Generator';
 import { validateProject } from '../../strategyLab/validationEngine';
 import { buildQuantLabExportPackage } from '../../strategyLab/quantLabPackage';
 import { buildStrategyProjectFile, MAX_STRATEGY_PROJECT_FILE_BYTES, parseStrategyProjectFile } from '../../strategyLab/projectFile';
+import { clearStrategyProjectRecoveryDraft, readStrategyProjectRecoveryDraft, saveStrategyProjectRecoveryDraft, StrategyProjectRecoveryDraft } from '../../strategyLab/projectRecovery';
+
 import {
   getPrimaryMql5File,
   isMql5SourceInSync,
@@ -86,6 +88,7 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
   const [newProjectType, setNewProjectType] = useState<ProjectKind>('expert-advisor');
   const [newProjectDesc, setNewProjectDesc] = useState('');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [recoveryCandidate, setRecoveryCandidate] = useState<StrategyProjectRecoveryDraft | null>(null);
   const projectFileInputRef = useRef<HTMLInputElement | null>(null);
 
   const token = getCentralSessionToken() || undefined;
@@ -160,6 +163,18 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
       const found = list.find((p) => p.id === targetId) || list[0] || null;
       setCurrentProject(found);
       setCurrentProjectId(found ? found.id : null);
+      if (found) {
+        const recovery = readStrategyProjectRecoveryDraft(found.id);
+        const serverUpdatedAt = Date.parse(found.updatedAt);
+        if (recovery && (!Number.isFinite(serverUpdatedAt) || Date.parse(recovery.savedAt) > serverUpdatedAt)) {
+          setRecoveryCandidate(recovery);
+        } else {
+          setRecoveryCandidate(null);
+          if (recovery) clearStrategyProjectRecoveryDraft(found.id);
+        }
+      } else {
+        setRecoveryCandidate(null);
+      }
       if (found && (!urlProjectId || urlProjectId !== found.id)) {
         navigate(`/strategy-lab/${found.id}`, { replace: true });
       }
@@ -175,8 +190,17 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
         mql5Generator: generateMql5FromSpec,
       });
       setProjects([fallbackProject]);
-      setCurrentProject(fallbackProject);
-      setCurrentProjectId(fallbackProject.id);
+      const localRecovery = readStrategyProjectRecoveryDraft(fallbackProject.id);
+      if (localRecovery) {
+        setRecoveryCandidate(localRecovery);
+        setCurrentProject(localRecovery.project);
+        setCurrentProjectId(localRecovery.project.id);
+        pendingSaveRef.current = localRecovery.project;
+      } else {
+        setRecoveryCandidate(null);
+        setCurrentProject(fallbackProject);
+        setCurrentProjectId(fallbackProject.id);
+      }
     } finally {
       setLoading(false);
     }
@@ -233,6 +257,7 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
         await request;
         if (saveRevisionRef.current === revision) {
           pendingSaveRef.current = null;
+          clearStrategyProjectRecoveryDraft(project.id);
           setSaveState('saved');
         }
       } catch (error) {
@@ -268,6 +293,7 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
       setCurrentProject(updated);
       setProjects((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
       pendingSaveRef.current = updated;
+      saveStrategyProjectRecoveryDraft(updated);
       const revision = ++saveRevisionRef.current;
       setSaveState('unsaved');
       setSaveError(null);
@@ -323,6 +349,7 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
         const savedProject = response.project;
 
         pendingSaveRef.current = null;
+        clearStrategyProjectRecoveryDraft(pendingProject.id);
         localProjectServerIdRef.current = null;
         setCurrentProject(savedProject);
         setCurrentProjectId(savedProject.id);
@@ -395,6 +422,25 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
     window.addEventListener('beforeunload', warnBeforeLeaving);
     return () => window.removeEventListener('beforeunload', warnBeforeLeaving);
   }, [saveState]);
+
+  const handleRestoreRecoveryDraft = () => {
+    if (!recoveryCandidate) return;
+    const recovered = recoveryCandidate.project;
+    setCurrentProject(recovered);
+    setCurrentProjectId(recovered.id);
+    setProjects((previous) => previous.map((project) => project.id === recovered.id ? recovered : project));
+    pendingSaveRef.current = recovered;
+    setRecoveryCandidate(null);
+    queueSave(recovered);
+    showToast('Recovered local edits. Strategy Lab will retry saving them.');
+  };
+
+  const handleDiscardRecoveryDraft = () => {
+    if (!recoveryCandidate) return;
+    clearStrategyProjectRecoveryDraft(recoveryCandidate.project.id);
+    setRecoveryCandidate(null);
+    showToast('Local recovery copy discarded.');
+  };
 
   // Switch active project
   const handleSelectProject = (projId: string) => {
@@ -984,6 +1030,19 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
               <span>TARGET: METATRADER 5</span><span>/</span><span>MQL5</span>
             </div>
           </div>
+      {recoveryCandidate && recoveryCandidate.project.id === currentProject.id && (
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-[#E5C98B] bg-[#FFF8E8] px-5 py-3">
+          <div className="min-w-0">
+            <div className="text-[11px] font-semibold text-[#79551A]">Unsent local changes found</div>
+            <p className="mt-0.5 text-[10px] text-[#8A6A34]">A recovery copy from {new Date(recoveryCandidate.savedAt).toLocaleString()} is newer than the saved project. Restore it or discard it.</p>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            <button type="button" onClick={handleDiscardRecoveryDraft} className="rounded-md border border-[#D9C89F] bg-white px-3 py-1.5 text-[10px] font-semibold text-[#79551A]">Discard</button>
+            <button type="button" onClick={handleRestoreRecoveryDraft} className="rounded-md bg-[#79551A] px-3 py-1.5 text-[10px] font-semibold text-white">Restore changes</button>
+          </div>
+        </div>
+      )}
+
       {/* Main Content Workspace Body */}
       <div className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden bg-[var(--mevo-canvas)]">
         <main className="relative h-full min-w-0 flex-1 overflow-hidden bg-[var(--mevo-canvas)]">

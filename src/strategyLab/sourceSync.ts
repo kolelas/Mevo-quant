@@ -46,7 +46,7 @@ export function summarizeMql5SourceChange(
   }
 
   const currentLines = currentContent.split(/\r?\n/);
-  const generatedLines = generatedContent.split(/\\r?\\n/);
+  const generatedLines = generatedContent.split(/\r?\n/);
   const lineCount = Math.max(currentLines.length, generatedLines.length);
   let changedLines = 0;
   let addedLines = 0;

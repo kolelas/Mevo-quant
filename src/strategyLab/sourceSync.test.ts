@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { buildDefaultIndicatorSpec, createStarterProjectData } from './defaults';
 import { generateMql5FromSpec } from './mql5Generator';
 import { validateProject } from './validationEngine';
+import { validateSpecAgainstSchema } from './schema';
 import {
   getMql5SourceStatus,
   getPrimaryMql5File,
@@ -360,7 +361,7 @@ test('custom indicator threshold alerts retain directional crossing semantics', 
 
 
 test('generated MQL5 input identifiers reject case collisions and reserved names', () => {
-  const spec = structuredClone(buildDefaultExampleStrategySpec('input-id-collisions', 'Input Identifier Collisions'));
+  const spec = structuredClone(makeProject().spec); //'input-id-collisions', 'Input Identifier Collisions'));
   spec.inputParameters = [
     { id: 'param-a', name: 'SignalPeriod', label: 'Signal Period', type: 'int', value: 14 },
     { id: 'param-b', name: 'signalperiod', label: 'Other Signal Period', type: 'int', value: 21 },
@@ -376,7 +377,7 @@ test('generated MQL5 input identifiers reject case collisions and reserved names
 });
 
 test('generated numeric input parameters reject non-finite values', () => {
-  const spec = structuredClone(buildDefaultExampleStrategySpec('non-finite-input', 'Non-finite Input'));
+  const spec = structuredClone(makeProject().spec); //'non-finite-input', 'Non-finite Input'));
   spec.inputParameters = [
     { id: 'param-double', name: 'Multiplier', label: 'Multiplier', type: 'double', value: Number.NaN },
   ];

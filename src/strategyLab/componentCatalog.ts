@@ -998,6 +998,38 @@ export const COMPONENT_CATALOG: ComponentCatalogItem[] = [
   }
 ];
 
+export interface NodeParameterSummaryItem {
+  key: string;
+  label: string;
+  value: string;
+}
+
+/** Build a compact, readable summary of the parameters that define a graph node. */
+export function getNodeParameterSummary(
+  item: ComponentCatalogItem | undefined,
+  values: Record<string, number | string | boolean>,
+  maxItems = 3
+): { items: NodeParameterSummaryItem[]; remaining: number } {
+  if (!item || maxItems <= 0) return { items: [], remaining: 0 };
+  const schemas = item.params;
+  const timeframe = schemas.find((param) => param.key === 'timeframe');
+  const prioritized = timeframe
+    ? [timeframe, ...schemas.filter((param) => param.key !== 'timeframe')]
+    : schemas;
+  const visible = prioritized.slice(0, maxItems);
+  const items = visible.map((param) => {
+    const raw = values[param.key] ?? param.defaultValue;
+    const option = param.options?.find((candidate) => String(candidate.value) === String(raw));
+    const value = option
+      ? option.label
+      : typeof raw === 'boolean'
+        ? (raw ? 'On' : 'Off')
+        : String(raw);
+    return { key: param.key, label: param.label, value };
+  });
+  return { items, remaining: Math.max(0, schemas.length - items.length) };
+}
+
 export function normalizeComponentParamValue(
   param: ComponentParamSchema,
   value: string | number | boolean

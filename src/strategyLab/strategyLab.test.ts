@@ -21,7 +21,7 @@ import {
   STRATEGY_SPEC_JSON_SCHEMA_2020_12,
   validateSpecAgainstSchema,
 } from './schema';
-import { normalizeComponentParamValue, searchComponentCatalog } from './componentCatalog';
+import { getNodeParameterSummary, normalizeComponentParamValue, searchComponentCatalog } from './componentCatalog';
 import { SourceFileRecord, StrategySpecification, VisualGraphState } from './types';
 import {
   isMql5SourceInSync,
@@ -1322,4 +1322,40 @@ test('Visual Builder parameter values respect catalog types, options and numeric
   assert.equal(normalizeComponentParamValue(boolParam, 'false'), null);
   assert.equal(normalizeComponentParamValue(selectParam, 'H1'), 'H1');
   assert.equal(normalizeComponentParamValue(selectParam, 'M2'), null);
+});
+
+
+test('Visual Builder node summaries prioritize timeframe and render catalog option labels', () => {
+  const catalog = {
+    type: 'EMA',
+    category: 'Trend Indicators',
+    name: 'EMA',
+    shortTag: 'TREND',
+    description: 'EMA',
+    inputs: [],
+    outputs: [],
+    params: [
+      { key: 'period', label: 'Period', type: 'number' as const, defaultValue: 50 },
+      { key: 'appliedPrice', label: 'Applied Price', type: 'select' as const, defaultValue: 'PRICE_CLOSE', options: [{ label: 'Close', value: 'PRICE_CLOSE' }, { label: 'Open', value: 'PRICE_OPEN' }] },
+      { key: 'timeframe', label: 'Timeframe', type: 'select' as const, defaultValue: 'CURRENT', options: [{ label: 'Chart Current', value: 'CURRENT' }, { label: 'H1', value: 'H1' }] },
+      { key: 'enabled', label: 'Enabled', type: 'boolean' as const, defaultValue: true },
+    ],
+    defaultOutputBuffers: ['Main'],
+  };
+  const summary = getNodeParameterSummary(catalog, {
+    period: 34,
+    appliedPrice: 'PRICE_OPEN',
+    timeframe: 'H1',
+    enabled: false,
+  });
+  assert.deepEqual(summary.items, [
+    { key: 'timeframe', label: 'Timeframe', value: 'H1' },
+    { key: 'period', label: 'Period', value: '34' },
+    { key: 'appliedPrice', label: 'Applied Price', value: 'Open' },
+  ]);
+  assert.equal(summary.remaining, 1);
+  assert.deepEqual(getNodeParameterSummary(catalog, { enabled: false }, 0), {
+    items: [],
+    remaining: 0,
+  });
 });

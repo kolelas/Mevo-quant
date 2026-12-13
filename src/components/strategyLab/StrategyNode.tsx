@@ -1,7 +1,7 @@
 import { memo } from 'react';
 import { Handle, NodeProps, Position } from '@xyflow/react';
 import { AlertTriangle } from 'lucide-react';
-import { getComponentCatalogItem } from '../../strategyLab/componentCatalog';
+import { getComponentCatalogItem, getNodeParameterSummary } from '../../strategyLab/componentCatalog';
 import { PortDataType, VisualGraphNodeData } from '../../strategyLab/types';
 
 function portColorClass(dataType: PortDataType): string {
@@ -47,7 +47,7 @@ export const StrategyNode = memo(function StrategyNode({
   const catalog = getComponentCatalogItem(data.componentType);
   const inputs = catalog?.inputs ?? [];
   const outputs = catalog?.outputs ?? [];
-  const paramEntries = Object.entries(data.params ?? {}).slice(0, 2);
+  const paramSummary = getNodeParameterSummary(catalog, data.params ?? {});
 
   return (
     <div
@@ -84,14 +84,19 @@ export const StrategyNode = memo(function StrategyNode({
         <div className="font-display text-[12px] font-semibold leading-snug text-[#1B2634]">
           {data.label}
         </div>
-        {paramEntries.length > 0 && (
+        {paramSummary.items.length > 0 && (
           <div className="mt-1.5 space-y-0.5">
-            {paramEntries.map(([key, value]) => (
-              <div key={key} className="flex items-center justify-between gap-2 text-[9px] leading-4">
-                <span className="truncate text-[#8793A1]">{key}</span>
-                <span className="truncate font-mono text-[#344253]">{String(value)}</span>
+            {paramSummary.items.map((item) => (
+              <div key={item.key} className="flex items-center justify-between gap-2 text-[9px] leading-4">
+                <span className="truncate text-[#8793A1]">{item.label}</span>
+                <span className="truncate font-mono text-[#344253]">{item.value}</span>
               </div>
             ))}
+            {paramSummary.remaining > 0 && (
+              <div className="pt-0.5 text-right text-[8px] text-[#8793A1]">
+                +{paramSummary.remaining} more
+              </div>
+            )}
           </div>
         )}
       </div>

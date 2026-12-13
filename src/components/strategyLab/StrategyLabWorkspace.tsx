@@ -196,6 +196,7 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
         setCurrentProject(localRecovery.project);
         setCurrentProjectId(localRecovery.project.id);
         pendingSaveRef.current = localRecovery.project;
+        pendingSavesByProjectRef.current.set(localRecovery.project.id, localRecovery.project);
       } else {
         setRecoveryCandidate(null);
         setCurrentProject(fallbackProject);
@@ -226,6 +227,7 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
   useEffect(() => {
     if (currentProject?.id.startsWith('proj-local-') && saveState === 'error') {
       pendingSaveRef.current = currentProject;
+      pendingSavesByProjectRef.current.set(currentProject.id, currentProject);
     }
   }, [currentProject, saveState]);
 
@@ -460,7 +462,10 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
     if (!selected || selected.id === activeProjectIdRef.current) return;
 
     const activeId = activeProjectIdRef.current;
-    const pending = activeId ? pendingSavesByProjectRef.current.get(activeId) : null;
+    const pending = activeId
+      ? pendingSavesByProjectRef.current.get(activeId) ||
+        (pendingSaveRef.current?.id === activeId ? pendingSaveRef.current : null)
+      : null;
     if (pending) {
       try {
         await flushCurrentProject(pending);

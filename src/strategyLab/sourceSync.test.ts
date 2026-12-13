@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createStarterProjectData } from './defaults';
+import { buildDefaultIndicatorSpec, createStarterProjectData } from './defaults';
 import { generateMql5FromSpec } from './mql5Generator';
 import { validateProject } from './validationEngine';
 import {
@@ -151,4 +151,22 @@ test('static validator does not treat a JSON project file as the MQL5 entry sour
   };
   const report = validateProject(jsonOnly);
   assert.ok(report.staticCode.issues.some((issue) => issue.code === 'MISSING_MQL5_FILE'));
+});
+
+test('indicator generator safely escapes labels, strings and comments and de-duplicates input names', () => {
+  const spec = buildDefaultIndicatorSpec('indicator-escaping', 'Oscillator "quoted"\n// injected line');
+  spec.inputParameters = [
+    { id: 'a', name: 'Fast Period', label: 'Fast\nperiod', type: 'string', value: 'say "hello"\\next' },
+    { id: 'b', name: 'Fast-Period', label: 'Duplicate name', type: 'int', value: 14 },
+  ];
+  spec.indicatorBuilder.buffers[0].name = 'Main "line"';
+  spec.indicatorBuilder.alerts.message = 'Alert "quoted"\nsecond line';
+  const source = generateMql5FromSpec(spec);
+
+  assert.ok(source.includes('input string Fast_Period = "say \\"hello\\"\\\\next"; // Fast period'));
+  assert.ok(source.includes('input int Fast_Period_2 = 14;'));
+  assert.ok(source.includes('indicator_label1  "Main \\"line\\""'));
+  assert.ok(source.includes('IndicatorSetString(INDICATOR_SHORTNAME, "Oscillator \\"quoted\\"\\n// injected line");'));
+  assert.equal(source.includes('\n// injected line (Custom Indicator)'), false);
+  assert.ok(source.includes('Alert("Oscillator \\"quoted\\"\\n// injected line: Alert \\"quoted\\"\\nsecond line");'));
 });

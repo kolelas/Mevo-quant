@@ -1359,3 +1359,36 @@ test('Visual Builder node summaries prioritize timeframe and render catalog opti
     remaining: 0,
   });
 });
+
+test('Quant Lab package validation detects stale hashes and mismatched duplicated export fields', () => {
+  const project = createStarterProjectData({
+    id: 'ql-export-integrity',
+    ownerId: 'u-1',
+    name: 'Quant Lab Integrity Strategy',
+    projectType: 'strategy',
+    mql5Generator: generateMql5FromSpec,
+  });
+  const validPackage = buildQuantLabExportPackage(project);
+  assert.equal(validateQuantLabPackage(validPackage).valid, true);
+
+  const staleHash = cloneSpec(validPackage);
+  staleHash.sourceCodeReference.specHash = 'stale-spec-hash';
+  const hashCheck = validateQuantLabPackage(staleHash);
+  assert.equal(hashCheck.valid, false);
+  assert.ok(hashCheck.errors.some((error) => error.includes('hash does not match')));
+
+  const mismatchedIndicator = cloneSpec(validPackage);
+  mismatchedIndicator.indicators[0].params.period = 99;
+  const indicatorCheck = validateQuantLabPackage(mismatchedIndicator);
+  assert.ok(indicatorCheck.errors.some((error) => error.includes('indicators do not match')));
+
+  const mismatchedLogic = cloneSpec(validPackage);
+  mismatchedLogic.entryAndExitLogic.buyEntryRules.children = [];
+  const logicCheck = validateQuantLabPackage(mismatchedLogic);
+  assert.ok(logicCheck.errors.some((error) => error.includes('entry/exit logic does not match')));
+
+  const badLength = cloneSpec(validPackage);
+  badLength.sourceCodeReference.mql5ByteLength = -1;
+  const lengthCheck = validateQuantLabPackage(badLength);
+  assert.ok(lengthCheck.errors.some((error) => error.includes('mql5ByteLength')));
+});

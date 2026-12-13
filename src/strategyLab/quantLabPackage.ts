@@ -41,6 +41,20 @@ export function buildQuantLabExportPackage(project: StrategyLabProject): QuantLa
   };
 }
 
+function stablePackageValue(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(stablePackageValue);
+  if (typeof value !== 'object' || value === null) return value;
+  return Object.fromEntries(
+    Object.keys(value as Record<string, unknown>)
+      .sort()
+      .map((key) => [key, stablePackageValue((value as Record<string, unknown>)[key])])
+  );
+}
+
+function packageValuesMatch(left: unknown, right: unknown): boolean {
+  return JSON.stringify(stablePackageValue(left)) === JSON.stringify(stablePackageValue(right));
+}
+
 export function validateQuantLabPackage(pkg: unknown): { valid: boolean; errors: string[] } {
   const errors: string[] = [];
   if (typeof pkg !== 'object' || pkg === null) {
@@ -59,6 +73,60 @@ export function validateQuantLabPackage(pkg: unknown): { valid: boolean; errors:
   const specCheck = validateSpecAgainstSchema(p.strategySpecification);
   if (!specCheck.valid) {
     errors.push(...specCheck.errors.map((e) => `Specification invalid (${e.path}): ${e.message}`));
+  } else {
+    const spec = p.strategySpecification;
+
+    if (p.projectType !== spec.projectType) {
+      errors.push('projectType does not match the embedded strategy specification.');
+    }
+    if (p.projectName !== spec.name) {
+      errors.push('projectName does not match the embedded strategy specification name.');
+    }
+    if (p.targetPlatform !== spec.targetPlatform) {
+      errors.push('targetPlatform does not match the embedded strategy specification.');
+    }
+    if (p.languageTarget !== spec.languageTarget) {
+      errors.push('languageTarget does not match the embedded strategy specification.');
+    }
+    if (!packageValuesMatch(p.indicators, spec.indicators)) {
+      errors.push('Exported indicators do not match the embedded strategy specification.');
+    }
+    if (!packageValuesMatch(p.parameterDefinitions, spec.inputParameters)) {
+      errors.push('Exported parameter definitions do not match the embedded strategy specification.');
+    }
+    if (!packageValuesMatch(p.entryAndExitLogic, {
+      buyEntryRules: spec.buyEntryRules,
+      sellEntryRules: spec.sellEntryRules,
+      confirmationRules: spec.confirmationRules,
+      exitRules: spec.exitRules,
+    })) {
+      errors.push('Exported entry/exit logic does not match the embedded strategy specification.');
+    }
+    if (p.sourceCodeReference?.specHash !== computeSpecHash(spec)) {
+      errors.push('Source specification hash does not match the embedded strategy specification.');
+    }
+    if (p.sourceCodeReference?.entryFilePath !== spec.sourceAssociations.entryFilePath) {
+      errors.push('Source entry file path does not match the specification source association.');
+    }
+  }
+
+  if (!Number.isSafeInteger(p.projectVersionNumber) || (p.projectVersionNumber ?? 0) < 1) {
+    errors.push('projectVersionNumber must be a positive safe integer.');
+  }
+  if (
+    typeof p.exportedAt !== 'string' ||
+    !Number.isFinite(Date.parse(p.exportedAt))
+  ) {
+    errors.push('exportedAt must be a valid date-time string.');
+  }
+  if (
+    !Number.isSafeInteger(p.sourceCodeReference?.mql5ByteLength) ||
+    (p.sourceCodeReference?.mql5ByteLength ?? -1) < 0
+  ) {
+    errors.push('sourceCodeReference.mql5ByteLength must be a non-negative safe integer.');
+  }
+  if (!Array.isArray(p.platformRequirements) || p.platformRequirements.some((item) => typeof item !== 'string')) {
+    errors.push('platformRequirements must be an array of strings.');
   }
 
   return {

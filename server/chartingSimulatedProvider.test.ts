@@ -58,7 +58,7 @@ test('factory registers the fixture in the shared Gateway', async () => {
 
 test('overlapping historical requests preserve identical synthetic candles', async () => {
   const interval = 3_600_000;
-  const from = 1_700_000_000_000;
+  const from = Math.ceil(1_700_000_000_000 / interval) * interval;
   const firstWindow = await adapter.getHistoricalBars({
     assetClass: 'forex', symbol: 'EURUSD', mode: 'simulated',
     from, to: from + interval * 2, interval: '1h',

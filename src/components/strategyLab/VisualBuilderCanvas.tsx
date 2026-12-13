@@ -34,6 +34,7 @@ import {
 } from 'lucide-react';
 import {
   COMPONENT_CATALOG_MAP,
+  normalizeComponentParamValue,
   searchComponentCatalog,
 } from '../../strategyLab/componentCatalog';
 import {
@@ -793,21 +794,33 @@ function VisualBuilderCanvasInner({
                 />
               </label>
 
+              {selectedCatalog?.description && (
+                <p className="rounded-md border border-[#E8EDF2] bg-[#F8FAFC] p-3 text-[10px] leading-relaxed text-[#697789]">
+                  {selectedCatalog.description}
+                </p>
+              )}
+
               {selectedCatalog?.params.map((param) => {
                 const rawVal = selectedNode.data.params?.[param.key] ?? param.defaultValue;
+                const updateParam = (value: string | number | boolean) => {
+                  const validated = normalizeComponentParamValue(param, value);
+                  if (validated === null) return;
+                  updateSelectedNodeData((prev) => ({
+                    ...prev,
+                    timeframe: param.key === 'timeframe'
+                      ? (validated as VisualGraphNodeData['timeframe'])
+                      : prev.timeframe,
+                    params: { ...prev.params, [param.key]: validated },
+                  }));
+                };
+
                 if (param.type === 'select') {
                   return (
                     <label key={param.key} className="block space-y-1.5">
                       <span className="text-[10px] font-semibold text-[#697789]">{param.label}</span>
                       <select
                         value={String(rawVal)}
-                        onChange={(e) =>
-                          updateSelectedNodeData((prev) => ({
-                            ...prev,
-                            timeframe: param.key === 'timeframe' ? (e.target.value as 'CURRENT') : prev.timeframe,
-                            params: { ...prev.params, [param.key]: e.target.value },
-                          }))
-                        }
+                        onChange={(e) => updateParam(e.target.value)}
                         className="w-full rounded-md border border-[#DDE3EA] bg-white px-3 py-2 text-[11px] text-[#1B2634] focus:border-[#7357C8] focus:outline-none"
                       >
                         {param.options?.map((opt) => (
@@ -826,13 +839,21 @@ function VisualBuilderCanvasInner({
                       <input
                         type="checkbox"
                         checked={Boolean(rawVal)}
-                        onChange={(e) =>
-                          updateSelectedNodeData((prev) => ({
-                            ...prev,
-                            params: { ...prev.params, [param.key]: e.target.checked },
-                          }))
-                        }
+                        onChange={(e) => updateParam(e.target.checked)}
                         className="rounded border-[#DDE3EA] accent-[#7357C8]"
+                      />
+                    </label>
+                  );
+                }
+                if (param.type === 'text') {
+                  return (
+                    <label key={param.key} className="block space-y-1.5">
+                      <span className="text-[10px] font-semibold text-[#697789]">{param.label}</span>
+                      <input
+                        type="text"
+                        value={String(rawVal)}
+                        onChange={(e) => updateParam(e.target.value)}
+                        className="w-full rounded-md border border-[#DDE3EA] bg-white px-3 py-2 text-[11px] font-mono text-[#1B2634] focus:border-[#7357C8] focus:outline-none"
                       />
                     </label>
                   );
@@ -845,15 +866,20 @@ function VisualBuilderCanvasInner({
                       min={param.min}
                       max={param.max}
                       step={param.step}
-                      value={Number(rawVal)}
-                      onChange={(e) =>
-                        updateSelectedNodeData((prev) => ({
-                          ...prev,
-                          params: { ...prev.params, [param.key]: Number(e.target.value) },
-                        }))
-                      }
+                      value={String(rawVal)}
+                      onChange={(e) => {
+                        if (e.target.value === '') return;
+                        updateParam(Number(e.target.value));
+                      }}
                       className="w-full rounded-md border border-[#DDE3EA] bg-white px-3 py-2 text-[11px] font-mono text-[#1B2634] focus:border-[#7357C8] focus:outline-none"
                     />
+                    {(param.min !== undefined || param.max !== undefined) && (
+                      <span className="block text-[9px] text-[#96A1AF]">
+                        {param.min !== undefined ? `Min ${param.min}` : ''}
+                        {param.min !== undefined && param.max !== undefined ? ' · ' : ''}
+                        {param.max !== undefined ? `Max ${param.max}` : ''}
+                      </span>
+                    )}
                   </label>
                 );
               })}

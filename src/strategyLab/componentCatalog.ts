@@ -998,6 +998,28 @@ export const COMPONENT_CATALOG: ComponentCatalogItem[] = [
   }
 ];
 
+export function normalizeComponentParamValue(
+  param: ComponentParamSchema,
+  value: string | number | boolean
+): string | number | boolean | null {
+  if (param.type === 'text') {
+    return typeof value === 'string' ? value : null;
+  }
+  if (param.type === 'boolean') {
+    return typeof value === 'boolean' ? value : null;
+  }
+  if (param.type === 'select') {
+    if (typeof value !== 'string' && typeof value !== 'number') return null;
+    return param.options?.some((option) => String(option.value) === String(value))
+      ? value
+      : null;
+  }
+  if (typeof value !== 'number' || !Number.isFinite(value)) return null;
+  if (param.min !== undefined && value < param.min) return null;
+  if (param.max !== undefined && value > param.max) return null;
+  return value;
+}
+
 export const COMPONENT_CATALOG_MAP: Record<ComponentTypeId, ComponentCatalogItem> = COMPONENT_CATALOG.reduce(
   (acc, item) => {
     acc[item.type] = item;

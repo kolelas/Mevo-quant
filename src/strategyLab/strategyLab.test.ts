@@ -21,7 +21,7 @@ import {
   STRATEGY_SPEC_JSON_SCHEMA_2020_12,
   validateSpecAgainstSchema,
 } from './schema';
-import { searchComponentCatalog } from './componentCatalog';
+import { normalizeComponentParamValue, searchComponentCatalog } from './componentCatalog';
 import { SourceFileRecord, StrategySpecification, VisualGraphState } from './types';
 import {
   isMql5SourceInSync,
@@ -1297,4 +1297,29 @@ test('Percentage-risk EA generation skips entries when stop distance is unavaila
   assert.match(source, /if\(slDistancePoints <= 0\.0 \|\| tickVal <= 0\.0 \|\| tickSize <= 0\.0\) return 0\.0/);
   assert.match(source, /double lots = CalculatePositionLots\(slPoints\);\n\s+if\(lots <= 0\.0\).*valid stop-loss/);
   assert.doesNotMatch(source, /NormalizeVolume\(lots \* MathPow/);
+});
+
+
+test('Visual Builder parameter values respect catalog types, options and numeric bounds', () => {
+  const numberParam = { key: 'period', label: 'Period', type: 'number' as const, defaultValue: 14, min: 2, max: 200 };
+  const textParam = { key: 'symbol', label: 'Symbol', type: 'text' as const, defaultValue: 'EURUSD' };
+  const boolParam = { key: 'enabled', label: 'Enabled', type: 'boolean' as const, defaultValue: true };
+  const selectParam = {
+    key: 'timeframe',
+    label: 'Timeframe',
+    type: 'select' as const,
+    defaultValue: 'CURRENT',
+    options: [{ label: 'Current', value: 'CURRENT' }, { label: 'H1', value: 'H1' }],
+  };
+
+  assert.equal(normalizeComponentParamValue(numberParam, 20), 20);
+  assert.equal(normalizeComponentParamValue(numberParam, 1), null);
+  assert.equal(normalizeComponentParamValue(numberParam, 201), null);
+  assert.equal(normalizeComponentParamValue(numberParam, Number.NaN), null);
+  assert.equal(normalizeComponentParamValue(textParam, 'XAUUSD'), 'XAUUSD');
+  assert.equal(normalizeComponentParamValue(textParam, 12), null);
+  assert.equal(normalizeComponentParamValue(boolParam, false), false);
+  assert.equal(normalizeComponentParamValue(boolParam, 'false'), null);
+  assert.equal(normalizeComponentParamValue(selectParam, 'H1'), 'H1');
+  assert.equal(normalizeComponentParamValue(selectParam, 'M2'), null);
 });

@@ -4,6 +4,7 @@ import { createStarterProjectData } from './defaults';
 import { generateMql5FromSpec } from './mql5Generator';
 import { validateProject } from './validationEngine';
 import {
+  getMql5SourceStatus,
   getPrimaryMql5File,
   isMql5SourceInSync,
   markMql5SourceManualEdit,
@@ -72,4 +73,27 @@ test('validation flags manual edits even when the old spec hash comment remains'
   const report = validateProject({ ...project, spec: manual.spec, files: manual.files });
   assert.equal(report.staticCode.specSourceInSync, false);
   assert.ok(report.staticCode.issues.some((issue) => issue.code === 'SPEC_SOURCE_DRIFT'));
+});
+
+test('source status distinguishes missing, manual, stale and synchronised files', () => {
+  const project = makeProject();
+  const source = getPrimaryMql5File(project.files);
+  assert.ok(source);
+  assert.equal(getMql5SourceStatus(project.spec, []), 'NOT_GENERATED');
+  assert.equal(getMql5SourceStatus(project.spec, project.files), 'SYNCED');
+
+  const manual = markMql5SourceManualEdit(project.spec, project.files, source.path, `${source.content}\\n// manual\\n`);
+  assert.equal(getMql5SourceStatus(manual.spec, manual.files), 'MANUAL_EDITS');
+
+  const changedSpec = { ...project.spec, name: 'Renamed Strategy' };
+  assert.equal(getMql5SourceStatus(changedSpec, project.files), 'OUT_OF_SYNC');
+});
+
+test('line diff counts additions and removals when edits shift subsequent lines', () => {
+  assert.deepEqual(summarizeMql5SourceChange('alpha\\nbeta\\ngamma', 'alpha\\ngamma'), {
+    hasChanges: true, changedLines: 2, addedLines: 0, removedLines: 1,
+  });
+  assert.deepEqual(summarizeMql5SourceChange('alpha\\ngamma', 'alpha\\nbeta\\ngamma'), {
+    hasChanges: true, changedLines: 2, addedLines: 1, removedLines: 0,
+  });
 });

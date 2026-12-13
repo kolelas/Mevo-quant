@@ -44,6 +44,7 @@ import { buildStrategyProjectFile, MAX_STRATEGY_PROJECT_FILE_BYTES, parseStrateg
 import { clearStrategyProjectRecoveryDraft, readStrategyProjectRecoveryDraft, saveStrategyProjectRecoveryDraft, StrategyProjectRecoveryDraft } from '../../strategyLab/projectRecovery';
 
 import {
+  getMql5SourceStatus,
   getPrimaryMql5File,
   isMql5SourceInSync,
   markMql5SourceManualEdit,
@@ -1203,7 +1204,7 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
                 projectName={currentProject.name}
                 files={currentProject.files}
                 issues={allIssues}
-                specSourceInSync={isMql5SourceInSync(currentProject.spec, currentProject.files)}
+                sourceStatus={getMql5SourceStatus(currentProject.spec, currentProject.files)}
                 onFileContentChange={handleFileContentChange}
                 onRegenerateMql5={handleRegenerateMql5}
               />

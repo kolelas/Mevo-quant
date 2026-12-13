@@ -8,6 +8,8 @@ export interface Mql5SourceDiffSummary {
   removedLines: number;
 }
 
+export type Mql5SourceStatus = 'SYNCED' | 'MANUAL_EDITS' | 'OUT_OF_SYNC' | 'NOT_GENERATED';
+
 export interface Mql5SourceSyncResult {
   spec: StrategySpecification;
   files: SourceFileRecord[];
@@ -23,6 +25,16 @@ export function getPrimaryMql5File(
     files.find((file) => file.language === 'mql5') ??
     files.find((file) => /\.mq5$/i.test(file.path))
   );
+}
+
+export function getMql5SourceStatus(
+  spec: StrategySpecification,
+  files: SourceFileRecord[]
+): Mql5SourceStatus {
+  const source = getPrimaryMql5File(files);
+  if (!source) return 'NOT_GENERATED';
+  if (source.manualOverride) return 'MANUAL_EDITS';
+  return isMql5SourceInSync(spec, files) ? 'SYNCED' : 'OUT_OF_SYNC';
 }
 
 export function summarizeMql5SourceChange(

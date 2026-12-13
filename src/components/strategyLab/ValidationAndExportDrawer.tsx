@@ -205,8 +205,20 @@ export function ValidationAndExportDrawer({
           />
           <StatusRow
             title="Static MQL5"
-            status={report.staticCode.valid ? 'Clean' : 'Issues'}
-            tone={report.staticCode.valid ? 'success' : 'error'}
+            status={
+              !report.staticCode.valid
+                ? 'Issues'
+                : report.staticCode.specSourceInSync
+                  ? 'Synced'
+                  : 'Drift'
+            }
+            tone={
+              !report.staticCode.valid
+                ? 'error'
+                : report.staticCode.specSourceInSync
+                  ? 'success'
+                  : 'warning'
+            }
             help={`Checks generated source and specification synchronisation. Source state: ${report.staticCode.specSourceInSync ? 'in sync' : 'drift detected'}.`}
           />
           <StatusRow

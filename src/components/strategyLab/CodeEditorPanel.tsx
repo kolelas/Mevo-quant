@@ -12,6 +12,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { SourceFileRecord, ValidationIssue } from '../../strategyLab/types';
+import { Mql5SourceStatus } from '../../strategyLab/sourceSync';
 
 // Configure Monaco offline with local Vite workers (zero external CDN scripts)
 if (typeof self !== 'undefined' && !(self as unknown as Record<string, unknown>).MonacoEnvironment) {
@@ -102,7 +103,7 @@ interface CodeEditorPanelProps {
   projectName: string;
   files: SourceFileRecord[];
   issues: ValidationIssue[];
-  specSourceInSync: boolean;
+  sourceStatus: Mql5SourceStatus;
   onFileContentChange: (path: string, nextContent: string) => void;
   onRegenerateMql5: () => void;
 }
@@ -111,12 +112,25 @@ export function CodeEditorPanel({
   projectName,
   files,
   issues,
-  specSourceInSync,
+  sourceStatus,
   onFileContentChange,
   onRegenerateMql5,
 }: CodeEditorPanelProps) {
   const [activePath, setActivePath] = useState<string>(files[0]?.path ?? 'src/Main.mq5');
   const editorRef = useRef<monaco.editor.IStandaloneCodeEditor | null>(null);
+
+  const sourceStatusLabel: Record<Mql5SourceStatus, string> = {
+    SYNCED: 'Synced',
+    MANUAL_EDITS: 'Manual edits',
+    OUT_OF_SYNC: 'Out of sync',
+    NOT_GENERATED: 'Not generated',
+  };
+  const sourceStatusClass: Record<Mql5SourceStatus, string> = {
+    SYNCED: 'text-[#35D6A0]',
+    MANUAL_EDITS: 'text-amber-300',
+    OUT_OF_SYNC: 'text-amber-300',
+    NOT_GENERATED: 'text-white/50',
+  };
 
   const activeFile = useMemo(
     () => files.find((f) => f.path === activePath) ?? files[0],
@@ -169,11 +183,9 @@ export function CodeEditorPanel({
             Project Files
           </h2>
           <span
-            className={`text-[10px] font-mono ${
-              specSourceInSync ? 'text-[#35D6A0]' : 'text-amber-300'
-            }`}
+            className={`text-[10px] font-mono ${sourceStatusClass[sourceStatus]}`}
           >
-            {specSourceInSync ? 'Synced' : 'Manual Drift'}
+            {sourceStatusLabel[sourceStatus]}
           </span>
         </div>
 
@@ -209,7 +221,13 @@ export function CodeEditorPanel({
 
         <div className="p-3 border-t border-[#2D1F4B] space-y-2 bg-[#0E0A18]">
           <p className="text-[11px] text-white/60 leading-relaxed">
-            Manual MQL5 edits are saved and protected when the visual builder or specification changes. Regeneration requires explicit confirmation and replaces the primary source file.
+            {sourceStatus === 'SYNCED'
+              ? 'Generated source matches the current Strategy Specification.'
+              : sourceStatus === 'MANUAL_EDITS'
+                ? 'Manual changes are protected. Visual or specification edits will not overwrite this source.'
+                : sourceStatus === 'OUT_OF_SYNC'
+                  ? 'The source no longer matches the current specification. Review validation and regenerate when ready.'
+                  : 'No MQL5 source file is available in this project yet.'}
           </p>
         </div>
       </aside>

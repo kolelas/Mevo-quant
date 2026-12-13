@@ -1392,3 +1392,53 @@ test('Quant Lab package validation detects stale hashes and mismatched duplicate
   const lengthCheck = validateQuantLabPackage(badLength);
   assert.ok(lengthCheck.errors.some((error) => error.includes('mql5ByteLength')));
 });
+
+test('Strategy Lab project files round-trip the spec, graph and source files', async () => {
+  const { buildStrategyProjectFile, parseStrategyProjectFile } = await import('./projectFile');
+  const project = createStarterProjectData({
+    id: 'project-file-roundtrip',
+    ownerId: 'user-1',
+    name: 'Portable Strategy',
+    projectType: 'expert-advisor',
+    mql5Generator: generateMql5FromSpec,
+  });
+  const parsed = parseStrategyProjectFile(buildStrategyProjectFile(project));
+  assert.equal(parsed.valid, true);
+  if (!parsed.valid) return;
+  assert.equal(parsed.project.name, project.name);
+  assert.deepEqual(parsed.project.spec, project.spec);
+  assert.deepEqual(parsed.project.visualGraph, project.visualGraph);
+  assert.deepEqual(parsed.project.files, project.files);
+});
+
+test('Strategy Lab project file import rejects unsupported, malformed and unsafe payloads', async () => {
+  const { buildStrategyProjectFile, parseStrategyProjectFile } = await import('./projectFile');
+  const project = createStarterProjectData({
+    id: 'project-file-invalid',
+    ownerId: 'user-1',
+    name: 'Portable Strategy',
+    projectType: 'expert-advisor',
+    mql5Generator: generateMql5FromSpec,
+  });
+  const valid = JSON.parse(buildStrategyProjectFile(project)) as Record<string, any>;
+
+  assert.equal(parseStrategyProjectFile('{bad json').valid, false);
+  assert.equal(parseStrategyProjectFile(JSON.stringify({ format: 'other', formatVersion: 1 })).valid, false);
+  assert.equal(parseStrategyProjectFile(JSON.stringify({ ...valid, formatVersion: 99 })).valid, false);
+
+  const brokenEdge = structuredClone(valid);
+  brokenEdge.project.visualGraph.edges.push({
+    id: 'orphan-edge', source: 'missing-node', target: brokenEdge.project.visualGraph.nodes[0].id,
+  });
+  const brokenGraph = parseStrategyProjectFile(JSON.stringify(brokenEdge));
+  assert.equal(brokenGraph.valid, false);
+
+  const unsafeFile = structuredClone(valid);
+  unsafeFile.project.files[0].path = '../outside.mq5';
+  const unsafeResult = parseStrategyProjectFile(JSON.stringify(unsafeFile));
+  assert.equal(unsafeResult.valid, false);
+
+  const mismatchedType = structuredClone(valid);
+  mismatchedType.project.projectType = 'indicator';
+  assert.equal(parseStrategyProjectFile(JSON.stringify(mismatchedType)).valid, false);
+});

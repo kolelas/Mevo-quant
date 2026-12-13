@@ -23,6 +23,7 @@ import {
   Sparkles,
   Trash2,
   TrendingUp,
+  Upload,
 } from 'lucide-react';
 import {
   AiProposal,
@@ -39,6 +40,7 @@ import { specToVisualGraph, visualGraphToSpec } from '../../strategyLab/graphSyn
 import { generateMql5FromSpec } from '../../strategyLab/mql5Generator';
 import { validateProject } from '../../strategyLab/validationEngine';
 import { buildQuantLabExportPackage } from '../../strategyLab/quantLabPackage';
+import { buildStrategyProjectFile, MAX_STRATEGY_PROJECT_FILE_BYTES, parseStrategyProjectFile } from '../../strategyLab/projectFile';
 import {
   getPrimaryMql5File,
   isMql5SourceInSync,
@@ -84,6 +86,7 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
   const [newProjectType, setNewProjectType] = useState<ProjectKind>('expert-advisor');
   const [newProjectDesc, setNewProjectDesc] = useState('');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const projectFileInputRef = useRef<HTMLInputElement | null>(null);
 
   const token = getCentralSessionToken() || undefined;
 
@@ -631,6 +634,108 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
     }
   };
 
+
+  const handleExportProjectFile = async () => {
+    if (!currentProject) return;
+    try {
+      await flushCurrentProject(currentProject);
+      const content = buildStrategyProjectFile(currentProject);
+      const blob = new Blob([content], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = `${currentProject.name.trim().replace(/[^a-z0-9-_]+/gi, '-').replace(/^-+|-+$/g, '') || 'mevo-strategy'}.mevostrategy.json`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      URL.revokeObjectURL(url);
+      showToast('Strategy project file exported.');
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'Project export failed.');
+    }
+  };
+
+  const handleImportProjectFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    if (file.size > MAX_STRATEGY_PROJECT_FILE_BYTES) {
+      showToast('Import rejected: project files must be 10 MB or smaller.');
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const raw = await file.text();
+      const result = parseStrategyProjectFile(raw);
+      if (!result.valid) {
+        showToast(`Import rejected: ${result.errors[0]}`);
+        return;
+      }
+
+      const imported = result.project;
+      const importedName = imported.name.trim();
+      let created: StrategyLabProject;
+      try {
+        const createdResponse = await strategyLabApi.createProject(token || '', {
+          name: importedName,
+          projectType: imported.projectType,
+          description: imported.description,
+        });
+        try {
+          const updatedResponse = await strategyLabApi.updateProject(token || '', createdResponse.project.id, {
+            spec: imported.spec,
+            visualGraph: imported.visualGraph,
+            files: imported.files,
+          });
+          created = updatedResponse.project;
+        } catch (error) {
+          await strategyLabApi.deleteProject(token || '', createdResponse.project.id).catch(() => undefined);
+          throw error;
+        }
+      } catch (error) {
+        if (error instanceof Error && 'status' in error) throw error;
+        const localId = `proj-local-import-${Date.now()}`;
+        const local = createStarterProjectData({
+          id: localId,
+          ownerId: sessionUser.id,
+          name: importedName,
+          projectType: imported.projectType,
+          mql5Generator: generateMql5FromSpec,
+        });
+        const now = new Date().toISOString();
+        created = {
+          ...local,
+          description: imported.description,
+          spec: imported.spec,
+          visualGraph: imported.visualGraph,
+          files: imported.files,
+          versions: [{
+            ...local.versions[0],
+            spec: imported.spec,
+            visualGraph: imported.visualGraph,
+            files: imported.files,
+            createdAt: now,
+            label: 'Imported project snapshot',
+          }],
+        };
+      }
+
+      setProjects((previous) => [created, ...previous.filter((project) => project.id !== created.id)]);
+      setCurrentProject(created);
+      setCurrentProjectId(created.id);
+      setSaveState(created.id.startsWith('proj-local-') ? 'error' : 'saved');
+      setSaveError(created.id.startsWith('proj-local-') ? 'Imported project is local-only until the Strategy Lab service is available.' : null);
+      pendingSaveRef.current = created.id.startsWith('proj-local-') ? created : null;
+      navigate(`/strategy-lab/${created.id}`);
+      showToast(`Imported "${created.name}" as a separate project. Your open project was not overwritten.`);
+    } catch (error) {
+      showToast(error instanceof Error ? `Import failed: ${error.message}` : 'Project import failed.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
   // AI Prompt submission
   const handleSubmitAiPrompt = async (mode: 'build-with-ai' | 'build-together', promptText: string) => {
     if (!currentProject) return;
@@ -807,6 +912,34 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
               <p className="mt-0.5 truncate text-[10px] text-[var(--mevo-text-subtle)]">{currentProject.description || 'Build and validate your strategy specification.'}</p>
             </div>
             <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
+              <input
+                ref={projectFileInputRef}
+                type="file"
+                accept=".json,.mevostrategy.json,application/json"
+                className="hidden"
+                aria-label="Choose a Strategy Lab project file"
+                onChange={(event) => void handleImportProjectFile(event)}
+              />
+              <button
+                type="button"
+                onClick={() => projectFileInputRef.current?.click()}
+                disabled={saving}
+                title="Import a project as a new workspace project"
+                className="inline-flex items-center gap-1.5 rounded-md border border-[var(--mevo-border)] bg-white px-2.5 py-2 text-[10px] font-semibold text-[var(--mevo-text-secondary)] hover:border-[var(--mevo-primary)] disabled:opacity-50"
+              >
+                <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                Import
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleExportProjectFile()}
+                disabled={saving}
+                title="Download a portable copy of this project"
+                className="inline-flex items-center gap-1.5 rounded-md border border-[var(--mevo-border)] bg-white px-2.5 py-2 text-[10px] font-semibold text-[var(--mevo-text-secondary)] hover:border-[var(--mevo-primary)] disabled:opacity-50"
+              >
+                <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                Project file
+              </button>
               <select value={currentProject.id} onChange={(e) => handleSelectProject(e.target.value)} aria-label="Select Strategy Lab project" className="max-w-[220px] rounded-md border border-[var(--mevo-border)] bg-white px-2.5 py-2 text-[10px] font-medium text-[var(--mevo-text-secondary)] focus:border-[var(--mevo-primary)] focus:outline-none">
                 {projects.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.projectType.toUpperCase()} · v{p.currentVersionNumber})</option>)}
               </select>

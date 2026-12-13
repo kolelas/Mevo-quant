@@ -841,7 +841,7 @@ function validateFormulaSyntax(formula: string): string | null {
     const isOperator = new Set(['(', ')', '+', '-', '*', '/', '%', ',']).has(token);
     if (!isNumber && !isOperator) return 'Unsupported formula token: ' + token + '.';
   }
-  if (/[+\-*/(,]\s*$/.test(trimmed)) {
+  if (new Set(['+', '-', '*', '/', '%', ',', '(']).has(tokens[tokens.length - 1])) {
     return 'Formula expression ends abruptly with an incomplete operator or delimiter.';
   }
   return null;

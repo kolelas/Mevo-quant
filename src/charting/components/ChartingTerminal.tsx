@@ -715,10 +715,11 @@ export function ChartingTerminal() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
+        const parsed: unknown = JSON.parse(raw);
         const restored = parseSavedWorkspaces(raw);
         setSaved(restored);
-        if (restored.length === 0) setStatus('No valid saved workspaces were found; invalid entries were skipped.');
-        else if (restored.length < JSON.parse(raw as string).length) setStatus('Saved workspaces restored; invalid or duplicate entries were skipped.');
+        if (!Array.isArray(parsed) || restored.length === 0) setStatus('No valid saved workspaces were found; invalid entries were skipped.');
+        else if (restored.length < parsed.length) setStatus('Saved workspaces restored; invalid or duplicate entries were skipped.');
       }
     } catch { setStatus('Saved workspaces could not be read. Your browser storage was left unchanged.'); }
   }, []);

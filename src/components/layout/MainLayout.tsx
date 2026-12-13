@@ -2,7 +2,7 @@ import { ReactNode, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Navbar } from './Navbar';
 import { Footer } from './Footer';
-import { isStandaloneTerminalPath } from './terminalLayout';
+import { isChartingTerminalPath, isStandaloneTerminalPath } from './terminalLayout';
 
 interface MainLayoutProps {
   children: ReactNode;
@@ -17,7 +17,7 @@ export function MainLayout({ children }: MainLayoutProps) {
 
   if (isStandaloneTerminalPath(pathname)) {
     return (
-      <div className={isChartingApplication ? 'min-h-screen w-full bg-[#050916]' : 'min-h-screen w-full bg-[#07040F] text-slate-100'}>
+      <div className={isChartingTerminalPath(pathname) ? 'min-h-screen w-full bg-[#050916]' : 'min-h-screen w-full bg-[#07040F] text-slate-100'}>
         <main className="min-h-screen w-full">{children}</main>
       </div>
     );

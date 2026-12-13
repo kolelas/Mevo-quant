@@ -366,6 +366,7 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
         const savedProject = response.project;
 
         pendingSaveRef.current = null;
+        pendingSavesByProjectRef.current.delete(pendingProject.id);
         clearStrategyProjectRecoveryDraft(pendingProject.id);
         localProjectServerIdRef.current = null;
         setCurrentProject(savedProject);
@@ -391,6 +392,8 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
     }
 
     const revision = ++saveRevisionRef.current;
+    saveRevisionsByProjectRef.current.set(pendingProject.id, revision);
+    pendingSavesByProjectRef.current.set(pendingProject.id, pendingProject);
     try {
       await persistProject(pendingProject, revision);
       showToast('Project saved successfully.');

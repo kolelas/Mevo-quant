@@ -23,6 +23,7 @@ const EVENT_TYPES: readonly ProjectEventType[] = [
   'project.assessment.completed',
   'project.action.requested',
   'project.version.created',
+  'project.plan.proposed',
   'approval.requested',
   'approval.accepted',
   'approval.rejected',

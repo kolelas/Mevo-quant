@@ -3,6 +3,7 @@ import type { CentralUserPublic } from '../centralAuthStore';
 import { createOrchestratorRouter } from './orchestratorRoutes';
 import { OrchestratorService } from './orchestratorService';
 import { OrchestratorStore } from './orchestratorStore';
+import { generateProjectPlan } from './aiPlanner';
 
 export type BuildModeEnvironment = Record<string, string | undefined>;
 
@@ -28,7 +29,7 @@ export function createOrchestratorVercelApp(
   app.use(express.json({ limit: '1mb' }));
   const resolveCentralUser = (_req: Request): CentralUserPublic | null =>
     isMevoBuildModeEnabled(env) ? MEVO_BUILD_ADMIN : null;
-  app.use('/api/v1/orchestrator', createOrchestratorRouter(store, service, resolveCentralUser));
+  app.use('/api/v1/orchestrator', createOrchestratorRouter(store, service, resolveCentralUser, generateProjectPlan));
   app.use((_req, res) => res.status(404).json({ error: 'NOT_FOUND', message: 'Orchestrator API route was not found.' }));
   return app;
 }

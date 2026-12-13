@@ -11,12 +11,27 @@ export type WorkflowState =
 export type ProjectType = 'strategy' | 'expert-advisor' | 'indicator' | 'other';
 export type TerminalId = 'charts' | 'strategy-lab' | 'quant-lab';
 
+export type ProjectPlanCategory = 'requirements' | 'design' | 'historical-research' | 'simulation-validation' | 'quality-review';
+export interface ProjectPlanMilestone {
+  id: string; title: string; description: string; category: ProjectPlanCategory; terminal: TerminalId;
+  deliverables: string[]; acceptanceCriteria: string[];
+}
+export interface ProjectPlanDraft {
+  summary: string; assumptions: string[]; milestones: ProjectPlanMilestone[];
+  risks: string[]; openQuestions: string[]; model: string;
+}
+export interface ProjectPlan extends ProjectPlanDraft {
+  id: string; projectVersionId: string; createdAt: string;
+  status: 'ready-for-review' | 'ready-for-workflow'; scopeBoundaries: string[];
+}
+
 export type ProjectEventType =
   | 'project.created'
   | 'project.assessment.requested'
   | 'project.assessment.completed'
   | 'project.action.requested'
   | 'project.version.created'
+  | 'project.plan.proposed'
   | 'approval.requested'
   | 'approval.accepted'
   | 'approval.rejected'

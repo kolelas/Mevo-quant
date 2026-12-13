@@ -5,6 +5,8 @@ import type {
   ProjectAutonomyMode,
   ProjectEvent,
   ProjectType,
+  ProjectPlanDraft,
+  ProjectPlan,
   TerminalId,
 } from '../../src/orchestrator/types';
 import { OrchestratorStore, OrchestratorStoreError } from './orchestratorStore';
@@ -223,6 +225,39 @@ export class OrchestratorService {
       ? project
       : await this.store.updateProject(projectId, actor.id, project.revision, { workflowState: 'queued' });
     return { event: appended.event, project: updated };
+  }
+
+
+  async recordProjectPlan(projectId: string, draft: ProjectPlanDraft, actor: ProjectActor):
+    Promise<{ plan: ProjectPlan; event: ProjectEvent; project: MevoProjectRecord }> {
+    const project = await this.requireProject(projectId, actor);
+    if (project.onboardingState === 'assessment-required') {
+      throw new OrchestratorStoreError('INVALID_STATE', 'Assess the existing project before generating a plan.');
+    }
+    if (!draft.summary.trim() || draft.milestones.length < 1 || draft.milestones.length > 8) {
+      throw new OrchestratorStoreError('INVALID_EVENT', 'The AI plan did not meet the minimum structure requirements.');
+    }
+    const now = this.now().toISOString();
+    const plan: ProjectPlan = {
+      ...draft, id: this.createId('plan'), projectVersionId: project.currentVersionId, createdAt: now,
+      status: project.autonomyMode === 'approval-required' ? 'ready-for-review' : 'ready-for-workflow',
+      scopeBoundaries: [
+        'Planning, software design, research and historical simulation only.',
+        'No live brokerage connection, order placement, copy trading or real-money execution.',
+        'No profitability guarantees or fabricated research results.',
+        'Plan generation does not modify source files or deploy software.',
+      ],
+    };
+    const appended = await this.store.appendEvent({
+      id: this.createId('event'), projectId, projectVersionId: project.currentVersionId,
+      eventType: 'project.plan.proposed', payload: { plan }, status: 'completed',
+      idempotencyKey: `${projectId}:${project.currentVersionId}:plan:${plan.id}`,
+      attempt: 0, createdAt: now, processedAt: now,
+    });
+    const workflowState = plan.status === 'ready-for-review' ? 'waiting-approval' : 'queued';
+    const updated = project.workflowState === workflowState ? project
+      : await this.store.updateProject(projectId, actor.id, project.revision, { workflowState });
+    return { plan, event: appended.event, project: updated };
   }
 
   async getProjectTimeline(projectId: string, actor: ProjectActor): Promise<ProjectEvent[]> {

@@ -4,6 +4,8 @@ import type { ProjectAutonomyMode, ProjectType, TerminalId } from '../../src/orc
 import type { ProjectAction } from '../../src/orchestrator/autonomyPolicy';
 import { OrchestratorService } from './orchestratorService';
 import { OrchestratorStore, OrchestratorStoreError } from './orchestratorStore';
+import type { ProjectPlanGenerator } from './aiPlanner';
+import { ProjectPlannerError } from './aiPlanner';
 
 interface AuthenticatedRequest extends Request {
   orchestratorUser?: CentralUserPublic;
@@ -41,6 +43,7 @@ export function createOrchestratorRouter(
   store: OrchestratorStore,
   service: OrchestratorService,
   resolveCentralUser: CentralUserResolver,
+  planGenerator?: ProjectPlanGenerator,
 ): Router {
   const router = Router();
   const requireAuth = (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
@@ -181,6 +184,40 @@ export function createOrchestratorRouter(
       }, actor(req));
       res.status(202).json({ event });
     } catch (error) { sendError(res, error); }
+  });
+
+
+  router.post('/projects/:projectId/plan', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      if (!planGenerator) {
+        res.status(503).json({ error: 'AI_PLANNER_UNAVAILABLE', message: 'The central AI planner is not configured.' });
+        return;
+      }
+      const body = req.body as Record<string, unknown>;
+      if (!isRecord(body) || !isNonEmptyString(body.prompt) || body.prompt.length > 6000
+        || (body.context !== undefined && typeof body.context !== 'string')) {
+        res.status(400).json({ error: 'INVALID_PLAN_INPUT', message: 'A project goal and optional context are required.' });
+        return;
+      }
+      const project = await store.getProject(req.params.projectId, actor(req).id);
+      if (!project) {
+        res.status(404).json({ error: 'NOT_FOUND', message: 'Project was not found.' });
+        return;
+      }
+      if (project.onboardingState === 'assessment-required') {
+        res.status(409).json({ error: 'ASSESSMENT_REQUIRED', message: 'Assess the existing project before generating a plan.' });
+        return;
+      }
+      const draft = await planGenerator(project, { prompt: body.prompt, context: body.context as string | undefined });
+      const result = await service.recordProjectPlan(project.id, draft, actor(req));
+      res.status(201).json(result);
+    } catch (error) {
+      if (error instanceof ProjectPlannerError) {
+        res.status(error.status).json({ error: error.code, message: error.message });
+        return;
+      }
+      sendError(res, error);
+    }
   });
 
   router.get('/projects/:projectId/timeline', requireAuth, async (req: AuthenticatedRequest, res: Response) => {

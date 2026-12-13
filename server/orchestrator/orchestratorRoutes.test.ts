@@ -20,7 +20,16 @@ async function withApp(run: (baseUrl: string) => Promise<void>) {
   app.use('/api/v1/orchestrator', createOrchestratorRouter(store, service, (req) => {
     const id = String(req.headers['x-test-user'] || '');
     return id ? user(id) : null;
-  }));
+  }, async () => ({
+    summary: 'A test plan for the strategy project.',
+    assumptions: ['Historical price data is available.'],
+    milestones: [{
+      id: 'milestone-1', title: 'Define requirements', description: 'Document the research scope.',
+      category: 'requirements', terminal: 'strategy-lab',
+      deliverables: ['Requirements brief'], acceptanceCriteria: ['Scope is documented'],
+    }],
+    risks: [], openQuestions: [], model: 'test-model',
+  })));
   const server: Server = createServer(app);
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   const address = server.address();
@@ -76,5 +85,42 @@ test('autonomy updates validate mode and enforce expected project revision', asy
       body: JSON.stringify({ autonomyMode: 'approval-required', expectedRevision: project.revision }),
     });
     assert.equal(stale.status, 409);
+  });
+});
+
+
+test('central AI planner stores a version-bound plan and approval mode pauses for review', async () => {
+  await withApp(async (baseUrl) => {
+    const created = await fetch(`${baseUrl}/projects`, {
+      method: 'POST', headers: { 'content-type': 'application/json', 'x-test-user': 'user_a' },
+      body: JSON.stringify({ name: 'Research Project', projectType: 'strategy', description: 'Historical strategy research', startTerminal: 'charts', autonomyMode: 'approval-required' }),
+    });
+    const { project } = await created.json() as { project: { id: string; currentVersionId: string } };
+    const response = await fetch(`${baseUrl}/projects/${project.id}/plan`, {
+      method: 'POST', headers: { 'content-type': 'application/json', 'x-test-user': 'user_a' },
+      body: JSON.stringify({ prompt: 'Plan a historical strategy research workflow.' }),
+    });
+    assert.equal(response.status, 201);
+    const result = await response.json() as { plan: { status: string; projectVersionId: string }; project: { workflowState: string } };
+    assert.equal(result.plan.status, 'ready-for-review');
+    assert.equal(result.plan.projectVersionId, project.currentVersionId);
+    assert.equal(result.project.workflowState, 'waiting-approval');
+  });
+});
+
+test('existing projects must be assessed before the AI planner is called', async () => {
+  await withApp(async (baseUrl) => {
+    const created = await fetch(`${baseUrl}/projects`, {
+      method: 'POST', headers: { 'content-type': 'application/json', 'x-test-user': 'user_a' },
+      body: JSON.stringify({ name: 'Existing Project', projectType: 'strategy', description: 'Existing work', startTerminal: 'strategy-lab', autonomyMode: 'full-auto', existingProject: true }),
+    });
+    const { project } = await created.json() as { project: { id: string } };
+    const response = await fetch(`${baseUrl}/projects/${project.id}/plan`, {
+      method: 'POST', headers: { 'content-type': 'application/json', 'x-test-user': 'user_a' },
+      body: JSON.stringify({ prompt: 'Review and plan the next project steps.' }),
+    });
+    assert.equal(response.status, 409);
+    const result = await response.json() as { error: string };
+    assert.equal(result.error, 'ASSESSMENT_REQUIRED');
   });
 });

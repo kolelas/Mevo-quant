@@ -31,30 +31,113 @@ function checkStaticMql5Syntax(
     return issues;
   }
 
-  // Check balanced braces and parentheses
+  // Lex source before structural checks so comments and literals are ignored.
   let braceBalance = 0;
   let parenBalance = 0;
-  const lines = source.split('\n');
-  for (let i = 0; i < lines.length; i += 1) {
-    const line = lines[i].replace(/\/\/.*$/, '');
-    for (const ch of line) {
-      if (ch === '{') braceBalance += 1;
-      if (ch === '}') braceBalance -= 1;
-      if (ch === '(') parenBalance += 1;
-      if (ch === ')') parenBalance -= 1;
+  let state: 'code' | 'line-comment' | 'block-comment' | 'string' | 'character' = 'code';
+  let escaped = false;
+  let stateStartLine = 1;
+  let lineNumber = 1;
+  const lines = source.split(/\r?\n/);
+
+  for (let i = 0; i < source.length; i += 1) {
+    const ch = source[i];
+    const next = source[i + 1];
+
+    if (state === 'line-comment') {
+      if (ch === '\n') state = 'code';
+    } else if (state === 'block-comment') {
+      if (ch === '*' && next === '/') {
+        state = 'code';
+        i += 1;
+      }
+    } else if (state === 'string' || state === 'character') {
+      if (escaped) escaped = false;
+      else if (ch === '\\') escaped = true;
+      else if ((state === 'string' && ch === '"') || (state === 'character' && ch === "'")) state = 'code';
+      else if (ch === '\n') {
+        issues.push({
+          id: 'mql5-literal-newline-' + stateStartLine,
+          layer: 'staticCode',
+          severity: 'error',
+          code: 'MQL5_UNTERMINATED_LITERAL',
+          message: 'String or character literal opened on line ' + stateStartLine + ' is not closed before the line ends.',
+          filePath,
+          line: stateStartLine,
+        });
+        state = 'code';
+        escaped = false;
+      }
+    } else if (ch === '/' && next === '/') {
+      state = 'line-comment';
+      i += 1;
+    } else if (ch === '/' && next === '*') {
+      state = 'block-comment';
+      stateStartLine = lineNumber;
+      i += 1;
+    } else if (ch === '"') {
+      state = 'string';
+      stateStartLine = lineNumber;
+      escaped = false;
+    } else if (ch === "'") {
+      state = 'character';
+      stateStartLine = lineNumber;
+      escaped = false;
+    } else if (ch === '{') braceBalance += 1;
+    else if (ch === '}') {
+      braceBalance -= 1;
       if (braceBalance < 0) {
         issues.push({
-          id: `mql5-brace-neg-${i}`,
+          id: 'mql5-brace-neg-' + lineNumber,
           layer: 'staticCode',
           severity: 'error',
           code: 'MQL5_UNBALANCED_BRACES',
-          message: `Unexpected closing brace '}' on line ${i + 1}.`,
+          message: "Unexpected closing brace '}' on line " + lineNumber + '.',
           filePath,
-          line: i + 1,
+          line: lineNumber,
         });
         braceBalance = 0;
       }
+    } else if (ch === '(') parenBalance += 1;
+    else if (ch === ')') {
+      parenBalance -= 1;
+      if (parenBalance < 0) {
+        issues.push({
+          id: 'mql5-paren-neg-' + lineNumber,
+          layer: 'staticCode',
+          severity: 'error',
+          code: 'MQL5_UNBALANCED_PARENS',
+          message: "Unexpected closing parenthesis ')' on line " + lineNumber + '.',
+          filePath,
+          line: lineNumber,
+        });
+        parenBalance = 0;
+      }
     }
+
+    if (ch === '\n') lineNumber += 1;
+  }
+
+  if (state === 'block-comment') {
+    issues.push({
+      id: 'mql5-unclosed-comment',
+      layer: 'staticCode',
+      severity: 'error',
+      code: 'MQL5_UNTERMINATED_COMMENT',
+      message: 'Block comment opened on line ' + stateStartLine + ' is not closed.',
+      filePath,
+      line: stateStartLine,
+    });
+  } else if (state === 'string' || state === 'character') {
+    issues.push({
+      id: 'mql5-unclosed-literal-' + stateStartLine,
+      layer: 'staticCode',
+      severity: 'error',
+      code: 'MQL5_UNTERMINATED_LITERAL',
+      message: 'String or character literal opened on line ' + stateStartLine + ' is not closed.',
+      filePath,
+      line: stateStartLine,
+    });
   }
 
   if (braceBalance !== 0) {
@@ -63,7 +146,7 @@ function checkStaticMql5Syntax(
       layer: 'staticCode',
       severity: 'error',
       code: 'MQL5_UNCLOSED_BLOCK',
-      message: `Unclosed '{' block detected (${braceBalance} unclosed brace(s) at EOF).`,
+      message: "Unclosed '{' block detected (" + braceBalance + ' unclosed brace(s) at EOF).',
       filePath,
       line: lines.length,
     });
@@ -75,7 +158,7 @@ function checkStaticMql5Syntax(
       layer: 'staticCode',
       severity: 'error',
       code: 'MQL5_UNBALANCED_PARENS',
-      message: `Unbalanced parentheses across file (balance=${parenBalance}).`,
+      message: 'Unbalanced parentheses across file (balance=' + parenBalance + ').',
       filePath,
       line: lines.length,
     });
@@ -367,7 +450,9 @@ export function validateProject(project: StrategyLabProject): ValidationReport {
   inspectOperands(spec.exitRules);
 
   // Layer 3: Static Code Validation + Spec-Source Sync Check
-  const entryFile = project.files.find((f) => f.path === spec.sourceAssociations.entryFilePath) ?? project.files[0];
+  const entryFile =
+    project.files.find((file) => file.path === spec.sourceAssociations.entryFilePath && (file.language === 'mql5' || /\.mq5$/i.test(file.path))) ??
+    project.files.find((file) => file.language === 'mql5' || /\.mq5$/i.test(file.path));
   const staticIssues: ValidationIssue[] = entryFile
     ? checkStaticMql5Syntax(entryFile.content, spec.projectType, entryFile.path)
     : [

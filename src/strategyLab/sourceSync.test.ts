@@ -97,3 +97,58 @@ test('line diff counts additions and removals when edits shift subsequent lines'
     hasChanges: true, changedLines: 2, addedLines: 1, removedLines: 0,
   });
 });
+
+
+test('static validator ignores braces and parentheses inside MQL5 comments and literals', () => {
+  const project = makeProject();
+  const source = getPrimaryMql5File(project.files);
+  assert.ok(source);
+  const content = [
+    'int OnInit() {',
+    '  string message = "text with } ) { (";',
+    '  // ignored closing tokens } ) (',
+    '  /* ignored opening tokens { ( */',
+    '  return(INIT_SUCCEEDED);',
+    '}',
+    'void OnTick() { Print("ready"); }',
+  ].join('\n');
+  const files = project.files.map((file) =>
+    file.path === source.path ? { ...file, content } : file
+  );
+  const report = validateProject({ ...project, files });
+  const codes = report.staticCode.issues.map((issue) => issue.code);
+  assert.equal(codes.includes('MQL5_UNCLOSED_BLOCK'), false);
+  assert.equal(codes.includes('MQL5_UNBALANCED_PARENS'), false);
+  assert.equal(codes.includes('MQL5_UNBALANCED_BRACES'), false);
+});
+
+test('static validator reports unterminated block comments and string literals', () => {
+  const project = makeProject();
+  const source = getPrimaryMql5File(project.files);
+  assert.ok(source);
+  const withComment = project.files.map((file) =>
+    file.path === source.path
+      ? { ...file, content: 'int OnInit() { /* unfinished comment' }
+      : file
+  );
+  const commentReport = validateProject({ ...project, files: withComment });
+  assert.ok(commentReport.staticCode.issues.some((issue) => issue.code === 'MQL5_UNTERMINATED_COMMENT'));
+
+  const withString = project.files.map((file) =>
+    file.path === source.path
+      ? { ...file, content: 'int OnInit() { string value = "unfinished; }' }
+      : file
+  );
+  const stringReport = validateProject({ ...project, files: withString });
+  assert.ok(stringReport.staticCode.issues.some((issue) => issue.code === 'MQL5_UNTERMINATED_LITERAL'));
+});
+
+test('static validator does not treat a JSON project file as the MQL5 entry source', () => {
+  const project = makeProject();
+  const jsonOnly = {
+    ...project,
+    files: [{ path: 'project.json', language: 'json' as const, content: '{}', updatedAt: new Date().toISOString() }],
+  };
+  const report = validateProject(jsonOnly);
+  assert.ok(report.staticCode.issues.some((issue) => issue.code === 'MISSING_MQL5_FILE'));
+});

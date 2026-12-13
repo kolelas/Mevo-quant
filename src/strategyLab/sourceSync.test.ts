@@ -360,6 +360,42 @@ test('custom indicator threshold alerts retain directional crossing semantics', 
 });
 
 
+test('custom indicator generates independent formulas for each output buffer', () => {
+  const spec = buildDefaultIndicatorSpec('buffer-formulas', 'Buffer Formulas');
+  spec.indicatorBuilder.buffers[1].formulaExpression = 'FastValue - SlowValue';
+  const source = generateMql5FromSpec(spec);
+  assert.ok(source.includes('double computed = iRSI_Val - 50.0;'));
+  assert.ok(source.includes('double computedBuffer1 = FastValue - SlowValue;'));
+  assert.ok(source.includes('ExtBuffer1[i] = computedBuffer1;'));
+  assert.equal(source.includes('(ExtBuffer0[i] + ExtBuffer0[i - 1]) * 0.5'), false);
+});
+
+test('custom indicator BUFFER_CROSS alerts compare the two configured output buffers', () => {
+  const spec = buildDefaultIndicatorSpec('buffer-cross-alert', 'Buffer Cross Alert');
+  spec.indicatorBuilder.alerts.enabled = true;
+  spec.indicatorBuilder.alerts.triggerCondition = 'BUFFER_CROSS';
+  const source = generateMql5FromSpec(spec);
+  assert.ok(source.includes('double currCompare = ExtBuffer1[1];'));
+  assert.ok(source.includes('double prevCompare = ExtBuffer1[2];'));
+  assert.ok(source.includes('if(((curr > currCompare && prev <= prevCompare) || (curr < currCompare && prev >= prevCompare)))'));
+});
+
+test('custom indicator rejects buffer-cross alerts without a comparison buffer', () => {
+  const spec = buildDefaultIndicatorSpec('buffer-cross-invalid', 'Buffer Cross Invalid');
+  spec.indicatorBuilder.buffers = [spec.indicatorBuilder.buffers[0]];
+  spec.indicatorBuilder.alerts.enabled = true;
+  spec.indicatorBuilder.alerts.triggerCondition = 'BUFFER_CROSS';
+  const result = validateSpecAgainstSchema(spec);
+  assert.ok(result.errors.some((error) => error.path === '$.indicatorBuilder.alerts.triggerCondition'));
+});
+
+test('custom indicator validates formulas configured on secondary output buffers', () => {
+  const spec = buildDefaultIndicatorSpec('buffer-formula-invalid', 'Buffer Formula Invalid');
+  spec.indicatorBuilder.buffers[1].formulaExpression = 'FastValue; EventSetTimer(1)';
+  const result = validateSpecAgainstSchema(spec);
+  assert.ok(result.errors.some((error) => error.path === '$.indicatorBuilder.buffers[1].formulaExpression'));
+});
+
 test('generated MQL5 input identifiers reject case collisions and reserved names', () => {
   const spec = structuredClone(makeProject().spec); //'input-id-collisions', 'Input Identifier Collisions'));
   spec.inputParameters = [

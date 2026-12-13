@@ -549,6 +549,7 @@ export function buildDefaultIndicatorSpec(id = 'proj-indicator-starter', name = 
         colorHex: '#AD78FF',
         lineWidth: 2,
         style: 'SOLID',
+        formulaExpression: '(FastValue - SlowValue) * 100.0',
       },
     ],
     alerts: {

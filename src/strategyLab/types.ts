@@ -224,6 +224,7 @@ export interface IndicatorBufferSpec {
   colorHex: string;
   lineWidth: number;
   style: 'SOLID' | 'DASH' | 'DOT';
+  formulaExpression?: string;
 }
 
 export interface IndicatorAlertSpec {

@@ -11,11 +11,14 @@ interface IndicatorBuilderPanelProps {
   onSpecChange: (nextSpec: StrategySpecification) => void;
 }
 
-const SOURCE_KINDS: IndicatorKind[] = ['RSI', 'EMA', 'SMA', 'ATR', 'MACD', 'CCI', 'Stochastic', 'ADX'];
+const SOURCE_KINDS: IndicatorKind[] = ['RSI', 'EMA', 'SMA', 'WMA', 'ATR', 'MACD', 'CCI', 'Stochastic', 'ADX', 'Ichimoku', 'BollingerBands'];
 const TIMEFRAMES: TimeframeCode[] = ['M1', 'M5', 'M15', 'M30', 'H1', 'H4', 'D1', 'W1'];
 
 export function IndicatorBuilderPanel({ spec, onSpecChange }: IndicatorBuilderPanelProps) {
   const ib = spec.indicatorBuilder;
+  const effectiveSourceKind = spec.indicators[0]?.kind ?? ib.baseSourceKind;
+  const primaryTimeframeIndex = TIMEFRAMES.indexOf(spec.primaryTimeframe);
+  const availableMtfTimeframes = TIMEFRAMES.filter((timeframe) => TIMEFRAMES.indexOf(timeframe) > primaryTimeframeIndex);
 
   const updateIb = (patch: Partial<typeof ib>) => {
     onSpecChange({
@@ -30,6 +33,7 @@ export function IndicatorBuilderPanel({ spec, onSpecChange }: IndicatorBuilderPa
   };
 
   const addBuffer = () => {
+    if (ib.buffers.length >= 512) return;
     const nextIdx = ib.buffers.length;
     updateIb({
       buffers: [
@@ -41,6 +45,7 @@ export function IndicatorBuilderPanel({ spec, onSpecChange }: IndicatorBuilderPa
           colorHex: '#9270D0',
           lineWidth: 2,
           style: 'SOLID',
+          formulaExpression: ib.formulaExpression,
         },
       ],
     });
@@ -92,8 +97,17 @@ export function IndicatorBuilderPanel({ spec, onSpecChange }: IndicatorBuilderPa
             <label className="block space-y-1">
               <span className="text-xs text-white/75">Base Calculation Source</span>
               <select
-                value={ib.baseSourceKind}
-                onChange={(e) => updateIb({ baseSourceKind: e.target.value as IndicatorKind })}
+                value={effectiveSourceKind}
+                onChange={(e) => {
+                  const nextKind = e.target.value as IndicatorKind;
+                  onSpecChange({
+                    ...spec,
+                    indicatorBuilder: { ...ib, baseSourceKind: nextKind },
+                    indicators: spec.indicators.map((indicator, index) =>
+                      index === 0 ? { ...indicator, kind: nextKind, label: nextKind } : indicator
+                    ),
+                  });
+                }}
                 className="w-full px-2.5 py-2 text-xs rounded-lg bg-[#0B0814] border border-[#352252] text-white"
               >
                 {SOURCE_KINDS.map((kind) => (
@@ -134,8 +148,17 @@ export function IndicatorBuilderPanel({ spec, onSpecChange }: IndicatorBuilderPa
               <input
                 type="checkbox"
                 checked={ib.mtfEnabled}
-                onChange={(e) => updateIb({ mtfEnabled: e.target.checked })}
-                className="accent-[#8755E8]"
+                onChange={(e) => {
+                  const enabled = e.target.checked;
+                  updateIb({
+                    mtfEnabled: enabled,
+                    ...(enabled && !availableMtfTimeframes.includes(ib.mtfTimeframe) && availableMtfTimeframes.length > 0
+                      ? { mtfTimeframe: availableMtfTimeframes[0] }
+                      : {}),
+                  });
+                }}
+                disabled={!ib.mtfEnabled && availableMtfTimeframes.length === 0}
+                className="accent-[#8755E8] disabled:opacity-40"
               />
               <span>Enable Multi-Timeframe (MTF) Handle</span>
             </label>
@@ -148,13 +171,16 @@ export function IndicatorBuilderPanel({ spec, onSpecChange }: IndicatorBuilderPa
                   onChange={(e) => updateIb({ mtfTimeframe: e.target.value as TimeframeCode })}
                   className="px-2.5 py-1 text-xs rounded-lg bg-[#0B0814] border border-[#352252] text-white"
                 >
-                  {TIMEFRAMES.map((tf) => (
+                  {availableMtfTimeframes.map((tf) => (
                     <option key={tf} value={tf}>
                       {tf}
                     </option>
                   ))}
                 </select>
               </label>
+            )}
+            {availableMtfTimeframes.length === 0 && (
+              <span className="text-[11px] text-amber-300/80">No higher timeframe is available above {spec.primaryTimeframe}.</span>
             )}
           </div>
         </section>
@@ -199,7 +225,7 @@ export function IndicatorBuilderPanel({ spec, onSpecChange }: IndicatorBuilderPa
                 <option value="CROSS_ZERO">Cross Zero Line</option>
                 <option value="THRESHOLD_ABOVE">Cross Above Threshold</option>
                 <option value="THRESHOLD_BELOW">Cross Below Threshold</option>
-                <option value="BUFFER_CROSS">Buffer 0 / Buffer 1 Cross</option>
+                <option value="BUFFER_CROSS" disabled={ib.buffers.length < 2}>Buffer 0 / Buffer 1 Cross</option>
               </select>
             </label>
 
@@ -260,6 +286,7 @@ export function IndicatorBuilderPanel({ spec, onSpecChange }: IndicatorBuilderPa
               <tr className="text-white/55 border-b border-[#241638]">
                 <th className="py-2 pr-3 font-mono">#</th>
                 <th className="py-2 pr-3">Buffer Name</th>
+                <th className="py-2 pr-3">Formula</th>
                 <th className="py-2 pr-3">Plot Type</th>
                 <th className="py-2 pr-3">Line Style</th>
                 <th className="py-2 pr-3">Width</th>
@@ -279,6 +306,19 @@ export function IndicatorBuilderPanel({ spec, onSpecChange }: IndicatorBuilderPa
                       onChange={(e) => updateBuffer(idx, { name: e.target.value })}
                       className="px-2.5 py-1 rounded bg-[#0B0814] border border-[#352252] text-white font-mono"
                     />
+                  </td>
+                  <td className="py-2.5 pr-3">
+                    {idx === 0 ? (
+                      <span className="text-white/45">Configured above</span>
+                    ) : (
+                      <textarea
+                        rows={2}
+                        aria-label={`Buffer ${idx} formula`}
+                        value={buf.formulaExpression ?? ib.formulaExpression}
+                        onChange={(e) => updateBuffer(idx, { formulaExpression: e.target.value })}
+                        className="min-w-52 px-2 py-1 rounded bg-[#0B0814] border border-[#352252] text-[#55D8F2] font-mono"
+                      />
+                    )}
                   </td>
                   <td className="py-2.5 pr-3">
                     <select
@@ -317,9 +357,15 @@ export function IndicatorBuilderPanel({ spec, onSpecChange }: IndicatorBuilderPa
                       type="number"
                       min={1}
                       max={5}
+                      step={1}
                       aria-label={`Buffer ${idx} width`}
                       value={buf.lineWidth}
-                      onChange={(e) => updateBuffer(idx, { lineWidth: Number(e.target.value) })}
+                      onChange={(e) => {
+                        const value = Number(e.target.value);
+                        if (e.target.value !== '' && Number.isInteger(value) && value >= 1 && value <= 5) {
+                          updateBuffer(idx, { lineWidth: value });
+                        }
+                      }}
                       className="w-16 px-2 py-1 rounded bg-[#0B0814] border border-[#352252] text-white font-mono"
                     />
                   </td>

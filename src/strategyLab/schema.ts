@@ -443,6 +443,7 @@ export const STRATEGY_SPEC_JSON_SCHEMA_2020_12 = {
         colorHex: { type: 'string', pattern: '^#[0-9A-Fa-f]{6}$' },
         lineWidth: { type: 'integer', minimum: 1, maximum: 5 },
         style: { enum: ['SOLID', 'DASH', 'DOT'] },
+        formulaExpression: { type: 'string', maxLength: 1000 },
       },
     },
     indicatorAlert: {
@@ -1292,6 +1293,15 @@ export function validateSpecAgainstSchema(spec: unknown): SchemaValidationResult
           }
           seenBufferNames.add(buf.name);
         }
+        if (typed.projectType === 'indicator' && typeof buf.formulaExpression === 'string') {
+          const bufferFormulaError = validateFormulaSyntax(buf.formulaExpression);
+          if (bufferFormulaError) {
+            errors.push({
+              path: `$.indicatorBuilder.buffers[${idx}].formulaExpression`,
+              message: bufferFormulaError,
+            });
+          }
+        }
       });
 
       if (typed.projectType === 'indicator' && typed.indicatorBuilder.buffers.length === 0) {
@@ -1300,6 +1310,16 @@ export function validateSpecAgainstSchema(spec: unknown): SchemaValidationResult
           message: 'Custom indicator projects must define at least one plotted output buffer.',
         });
       }
+    }
+
+    if (typed.projectType === 'indicator' && isPlainObject(typed.indicatorBuilder.alerts) &&
+      typed.indicatorBuilder.alerts.enabled === true &&
+      typed.indicatorBuilder.alerts.triggerCondition === 'BUFFER_CROSS' &&
+      (!Array.isArray(typed.indicatorBuilder.buffers) || typed.indicatorBuilder.buffers.length < 2)) {
+      errors.push({
+        path: '$.indicatorBuilder.alerts.triggerCondition',
+        message: 'Buffer-cross alerts require at least two configured output buffers.',
+      });
     }
 
     if (typed.projectType === 'indicator' && typeof typed.indicatorBuilder.formulaExpression === 'string') {

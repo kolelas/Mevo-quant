@@ -428,14 +428,13 @@ export function generateIndicatorMql5(spec: StrategySpecification): string {
   lines.push(`      double FastValue = close[i];`);
   lines.push(`      double SlowValue = (i > 0) ? close[i - 1] : close[i];`);
   lines.push(`      double iRSI_Val = baseSeries[i];`);
-  lines.push(`      // Formula definition: ${safeMql5Comment(ib.formulaExpression)}`);
-  lines.push(`      double computed = ${ib.formulaExpression.trim() || 'baseSeries[i]'};`);
-  lines.push(`      ExtBuffer0[i] = computed;`);
-  if (buffers.length > 1) {
-    for (let b = 1; b < buffers.length; b += 1) {
-      lines.push(`      ExtBuffer${b}[i] = (i > 1) ? (ExtBuffer0[i] + ExtBuffer0[i - 1]) * 0.5 : computed;`);
-    }
-  }
+  buffers.forEach((buf, idx) => {
+    const formula = (idx === 0 ? ib.formulaExpression : buf.formulaExpression || ib.formulaExpression).trim() || 'baseSeries[i]';
+    const variable = idx === 0 ? 'computed' : `computedBuffer${idx}`;
+    lines.push(`      // Buffer ${idx} formula: ${safeMql5Comment(formula)}`);
+    lines.push(`      double ${variable} = ${formula};`);
+    lines.push(`      ExtBuffer${idx}[i] = ${variable};`);
+  });
   lines.push(`   }`);
   lines.push(``);
 
@@ -445,12 +444,20 @@ export function generateIndicatorMql5(spec: StrategySpecification): string {
     lines.push(`      double curr = ExtBuffer0[1];`);
     lines.push(`      double prev = ExtBuffer0[2];`);
     const thr = Number(ib.alerts.thresholdValue ?? 0);
+    if (ib.alerts.triggerCondition === 'BUFFER_CROSS' && buffers.length > 1) {
+      lines.push(`      double currCompare = ExtBuffer1[1];`);
+      lines.push(`      double prevCompare = ExtBuffer1[2];`);
+    }
     const alertCond =
       ib.alerts.triggerCondition === 'CROSS_ZERO'
         ? '((curr > 0.0 && prev <= 0.0) || (curr < 0.0 && prev >= 0.0))'
-        : ib.alerts.triggerCondition === 'THRESHOLD_BELOW'
-          ? `curr < ${thr} && prev >= ${thr}`
-          : `curr > ${thr} && prev <= ${thr}`;
+        : ib.alerts.triggerCondition === 'BUFFER_CROSS'
+          ? buffers.length > 1
+            ? '((curr > currCompare && prev <= prevCompare) || (curr < currCompare && prev >= prevCompare))'
+            : 'false'
+          : ib.alerts.triggerCondition === 'THRESHOLD_BELOW'
+            ? `curr < ${thr} && prev >= ${thr}`
+            : `curr > ${thr} && prev <= ${thr}`;
     lines.push(`      if(${alertCond})`);
     lines.push(`      {`);
     lines.push(`         Alert(${mql5StringLiteral(spec.name + `: ${ib.alerts.message}`)});`);

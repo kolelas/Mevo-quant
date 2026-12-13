@@ -153,6 +153,24 @@ function ChartPanel({ symbol, timeframe, studies, indicatorSettings, indicatorPa
   const [selectedDrawingId, setSelectedDrawingId] = useState<string | null>(null);
   const [drawingLabelDraft, setDrawingLabelDraft] = useState('');
   useEffect(() => { setDrawingLabelDraft(drawings.find((drawing) => drawing.id === selectedDrawingId)?.label ?? ''); }, [selectedDrawingId, drawings]);
+  useEffect(() => {
+    const handleDrawingKeys = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target?.isContentEditable || (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))) return;
+      if ((event.key === 'Delete' || event.key === 'Backspace') && selectedDrawingId) {
+        const selectedDrawing = drawings.find((drawing) => drawing.id === selectedDrawingId);
+        if (!selectedDrawing || selectedDrawing.locked) return;
+        event.preventDefault();
+        commitDrawings(drawings.filter((drawing) => drawing.id !== selectedDrawingId));
+        setSelectedDrawingId(null);
+      } else if (event.key === 'Escape') {
+        setDrawingTool('select');
+        setPendingTrendPoint(null);
+      }
+    };
+    window.addEventListener('keydown', handleDrawingKeys);
+    return () => window.removeEventListener('keydown', handleDrawingKeys);
+  }, [selectedDrawingId, drawings, drawingTool]);
   const [drawingHistory, setDrawingHistory] = useState<{ past: Drawing[][]; future: Drawing[][] }>({ past: [], future: [] });
   const commitDrawings = (next: Drawing[]) => { setDrawingHistory((history) => ({ past: [...history.past.slice(-39), drawings], future: [] })); onDrawingsChange(next); };
   const undoDrawing = () => { if (!drawingHistory.past.length) return; const previous = drawingHistory.past[drawingHistory.past.length - 1]; setDrawingHistory({ past: drawingHistory.past.slice(0, -1), future: [drawings, ...drawingHistory.future].slice(0, 40) }); onDrawingsChange(previous); setSelectedDrawingId(null); };
@@ -383,7 +401,7 @@ function ChartPanel({ symbol, timeframe, studies, indicatorSettings, indicatorPa
             {Array.from({ length: 5 }, (_, i) => { const index = Math.min(plot.end-1,plot.start+Math.round(i * (plot.count - 1) / 4)); const date = new Date(bars[index].time); return <text key={i} x={plot.x(index)} y={plot.height - 12} textAnchor="middle" className="mevo-chart-axis-label">{date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}</text>; })}
             {drawings.map((drawing) => {
               if (drawing.hidden) return null;
-              if (drawing.kind === 'level') { const y = drawing.price === undefined ? drawing.y : plot.y(drawing.price); return <g key={drawing.id}><line x1={plot.left} x2={plot.width-plot.right} y1={y} y2={y} className={'mevo-chart-drawing-level '+(selectedDrawingId===drawing.id?'is-selected':'')} style={{stroke:drawing.color || '#b58cff'}}/><line x1={plot.left} x2={plot.width-plot.right} y1={y} y2={y} stroke="transparent" strokeWidth="14" style={{pointerEvents:'stroke',cursor:'pointer'}} onClick={(event)=>{event.stopPropagation();setSelectedDrawingId(drawing.id);setDrawingManagerOpen(true);}}/><text x={plot.width-plot.right-6} y={y-5} textAnchor="end" className="mevo-chart-drawing-label" fill={drawing.color || '#b58cff'}>{drawing.label || 'LEVEL'}</text></g>; }
+              if (drawing.kind === 'level') { const y = drawing.price === undefined ? drawing.y : plot.y(drawing.price); return <g key={drawing.id}><line x1={plot.left} x2={plot.width-plot.right} y1={y} y2={y} className={'mevo-chart-drawing-level '+(selectedDrawingId===drawing.id?'is-selected':'')} style={{stroke:drawing.color || '#b58cff'}}/><line x1={plot.left} x2={plot.width-plot.right} y1={y} y2={y} stroke="transparent" strokeWidth="14" style={{pointerEvents:'stroke',cursor:drawing.locked?'pointer':'move'}} onPointerDown={(event)=>beginDrawingDrag(event,'move')} onClick={(event)=>{event.stopPropagation();setSelectedDrawingId(drawing.id);setDrawingManagerOpen(true);}}/><text x={plot.width-plot.right-6} y={y-5} textAnchor="end" className="mevo-chart-drawing-label" fill={drawing.color || '#b58cff'}>{drawing.label || 'LEVEL'}</text></g>; }
               const nearestIndex=(time:number|undefined,fallback:number)=>{if(time===undefined)return fallback;let best=0;for(let i=1;i<bars.length;i++)if(Math.abs(bars[i].time-time)<Math.abs(bars[best].time-time))best=i;return best;};
               const nearestBarIndex=(time:number,items:Bar[])=>{let best=0;for(let i=1;i<items.length;i++)if(Math.abs(items[i].time-time)<Math.abs(items[best].time-time))best=i;return best;};
               const beginDrawingDrag=(event:React.PointerEvent<SVGElement>,mode:'move'|'start'|'end')=>{if(drawing.locked)return;event.stopPropagation();const svg=event.currentTarget.ownerSVGElement;if(!svg||!plot)return;const matrix=svg.getScreenCTM();if(!matrix)return;const pt=svg.createSVGPoint();pt.x=event.clientX;pt.y=event.clientY;const local=pt.matrixTransform(matrix.inverse());setSelectedDrawingId(drawing.id);setDrawingManagerOpen(true);setDrawingDrag({id:drawing.id,mode,pointerId:event.pointerId,originX:local.x,originY:local.y,original:drawing,originalDrawings:drawings});svg.setPointerCapture(event.pointerId);};

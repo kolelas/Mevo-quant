@@ -104,6 +104,124 @@ const STORAGE_KEY = 'mevo-charting-workspaces-v2';
 const WATCHLIST_STORAGE_KEY = 'mevo-charting-watchlists-v1';
 const DEFAULT_WATCHLISTS: Watchlist[] = [{ id: 'default', name: 'My Watchlist', symbols: ['EURUSD', 'GBPUSD', 'USDJPY', 'XAUUSD', 'BTCUSD', 'AAPL'] }];
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+const isFiniteNumber = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isFinite(value);
+const isHexColor = (value: unknown): value is string =>
+  typeof value === 'string' && /^#[0-9a-fA-F]{6}$/.test(value);
+
+function sanitizeDrawingsByChart(value: unknown): Record<string, Drawing[]> | undefined {
+  if (!isRecord(value)) return undefined;
+  const result: Record<string, Drawing[]> = {};
+  for (const [key, entries] of Object.entries(value).slice(0, 16)) {
+    if (!Array.isArray(entries)) continue;
+    const valid = entries.slice(0, 300).filter((entry): entry is Drawing => {
+      if (!isRecord(entry) || typeof entry.id !== 'string' || entry.id.length > 120) return false;
+      if (entry.kind === 'level') return isFiniteNumber(entry.y) && (entry.price === undefined || isFiniteNumber(entry.price));
+      if (!['trend', 'ray', 'rectangle', 'fib', 'vertical', 'text'].includes(String(entry.kind))) return false;
+      return isFiniteNumber(entry.x1) && isFiniteNumber(entry.y1) && isFiniteNumber(entry.x2) && isFiniteNumber(entry.y2)
+        && (entry.time1 === undefined || isFiniteNumber(entry.time1))
+        && (entry.time2 === undefined || isFiniteNumber(entry.time2))
+        && (entry.price1 === undefined || isFiniteNumber(entry.price1))
+        && (entry.price2 === undefined || isFiniteNumber(entry.price2));
+    });
+    result[key] = valid.map((entry) => ({
+      ...entry,
+      ...(typeof entry.label === 'string' ? { label: entry.label.slice(0, 120) } : {}),
+      ...(isHexColor(entry.color) ? { color: entry.color } : {}),
+      ...(typeof entry.hidden === 'boolean' ? { hidden: entry.hidden } : {}),
+      ...(typeof entry.locked === 'boolean' ? { locked: entry.locked } : {}),
+    }));
+  }
+  return result;
+}
+
+function sanitizeSavedWorkspace(value: unknown): SavedWorkspace | null {
+  if (!isRecord(value) || typeof value.id !== 'string' || !value.id || value.id.length > 160
+    || typeof value.name !== 'string' || !value.name.trim() || typeof value.savedAt !== 'string'
+    || !Number.isFinite(Date.parse(value.savedAt))) return null;
+  if (!Array.isArray(value.symbols) || !Array.isArray(value.studies)
+    || !['1', '2', '4'].includes(String(value.layout))
+    || typeof value.timeframe !== 'string' || !TIMEFRAMES.some((item) => item.value === value.timeframe)) return null;
+
+  const symbols = [...new Set(value.symbols.filter((symbol): symbol is string =>
+    typeof symbol === 'string' && SYMBOLS.some((item) => item.symbol === symbol)))].slice(0, 4);
+  if (!symbols.length) return null;
+  const studies = [...new Set(value.studies.filter((study): study is Study =>
+    typeof study === 'string' && STUDIES.some((item) => item.id === study && item.status === 'available')))];
+  const settings = isRecord(value.indicatorSettings) ? value.indicatorSettings : {};
+  const indicatorSettings: IndicatorSettings = {
+    rsiPeriod: isFiniteNumber(settings.rsiPeriod) && settings.rsiPeriod >= 2 && settings.rsiPeriod <= 200 ? settings.rsiPeriod : DEFAULT_INDICATOR_SETTINGS.rsiPeriod,
+    macdFast: isFiniteNumber(settings.macdFast) && settings.macdFast >= 2 && settings.macdFast <= 100 ? settings.macdFast : DEFAULT_INDICATOR_SETTINGS.macdFast,
+    macdSlow: isFiniteNumber(settings.macdSlow) && settings.macdSlow >= 3 && settings.macdSlow <= 200 ? settings.macdSlow : DEFAULT_INDICATOR_SETTINGS.macdSlow,
+    macdSignal: isFiniteNumber(settings.macdSignal) && settings.macdSignal >= 2 && settings.macdSignal <= 100 ? settings.macdSignal : DEFAULT_INDICATOR_SETTINGS.macdSignal,
+  };
+
+  let indicatorParameters: SavedWorkspace['indicatorParameters'];
+  if (isRecord(value.indicatorParameters)) {
+    const entries = Object.entries(value.indicatorParameters).slice(0, 100);
+    if (entries.every(([, params]) => isRecord(params) && Object.values(params).every(isFiniteNumber))) {
+      indicatorParameters = Object.fromEntries(entries.map(([id, params]) => [id, { ...(params as Record<string, number>) }]));
+    }
+  }
+
+  let indicatorInstances: IndicatorInstance[] | undefined;
+  if (Array.isArray(value.indicatorInstances) && value.indicatorInstances.length <= 100
+    && value.indicatorInstances.every((item) => isRecord(item) && typeof item.id === 'string'
+      && INDICATOR_CATALOG.some((definition) => definition.id === item.indicatorId)
+      && typeof item.visible === 'boolean' && isHexColor(item.color) && isRecord(item.params)
+      && Object.values(item.params).every(isFiniteNumber))) {
+    indicatorInstances = value.indicatorInstances.map((item) => ({
+      id: String((item as Record<string, unknown>).id),
+      indicatorId: (item as Record<string, unknown>).indicatorId as IndicatorId,
+      visible: (item as Record<string, unknown>).visible as boolean,
+      color: (item as Record<string, unknown>).color as string,
+      params: { ...((item as Record<string, unknown>).params as Record<string, number>) },
+    }));
+  }
+
+  const indicatorStyles = isRecord(value.indicatorStyles)
+    ? Object.fromEntries(Object.entries(value.indicatorStyles).filter(([, style]) =>
+        isRecord(style) && isHexColor(style.color) && isFiniteNumber(style.lineWidth)
+        && isFiniteNumber(style.opacity) && isFiniteNumber(style.fillOpacity)
+        && ['solid', 'dashed', 'dotted'].includes(String(style.lineStyle))))
+    : undefined;
+  const hiddenIndicatorLinesByChart = isRecord(value.hiddenIndicatorLinesByChart)
+    ? Object.fromEntries(Object.entries(value.hiddenIndicatorLinesByChart).filter(([, lines]) =>
+        isRecord(lines) && Object.values(lines).every((hidden) => typeof hidden === 'boolean')))
+    : undefined;
+
+  return {
+    id: value.id,
+    name: value.name.trim().slice(0, 40),
+    savedAt: value.savedAt,
+    symbols,
+    timeframe: value.timeframe,
+    studies,
+    layout: value.layout as SavedWorkspace['layout'],
+    indicatorSettings,
+    indicatorParameters,
+    indicatorInstances,
+    indicatorStyles: indicatorStyles as SavedWorkspace['indicatorStyles'],
+    drawingsByChart: sanitizeDrawingsByChart(value.drawingsByChart),
+    hiddenIndicatorLinesByChart: hiddenIndicatorLinesByChart as SavedWorkspace['hiddenIndicatorLinesByChart'],
+  };
+}
+
+function parseSavedWorkspaces(raw: string): SavedWorkspace[] {
+  const parsed: unknown = JSON.parse(raw);
+  if (!Array.isArray(parsed)) return [];
+  const seen = new Set<string>();
+  return parsed.slice(0, 20).flatMap((entry) => {
+    const workspace = sanitizeSavedWorkspace(entry);
+    if (!workspace || seen.has(workspace.id)) return [];
+    seen.add(workspace.id);
+    return [workspace];
+  });
+}
+
+
 function relativeStrengthIndex(values: number[], period = 14): (number | null)[] {
   const result: (number | null)[] = Array(values.length).fill(null);
   if (values.length <= period) return result;
@@ -575,7 +693,15 @@ export function ChartingTerminal() {
   const [clock, setClock] = useState(() => new Date());
 
   useEffect(() => {
-    try { const raw = localStorage.getItem(STORAGE_KEY); if (raw) setSaved(JSON.parse(raw) as SavedWorkspace[]); } catch { /* invalid local workspace data is ignored */ }
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const restored = parseSavedWorkspaces(raw);
+        setSaved(restored);
+        if (restored.length === 0) setStatus('No valid saved workspaces were found; invalid entries were skipped.');
+        else if (restored.length < JSON.parse(raw as string).length) setStatus('Saved workspaces restored; invalid or duplicate entries were skipped.');
+      }
+    } catch { setStatus('Saved workspaces could not be read. Your browser storage was left unchanged.'); }
   }, []);
 
   useEffect(() => {
@@ -628,7 +754,12 @@ export function ChartingTerminal() {
   const styleSeriesKeys = (id: string) => ['bollinger', 'envelopes'].includes(id) ? ['upper', 'middle', 'lower'] : [];
   const updateIndicatorStyle = (key: string, patch: Partial<IndicatorStyle>) => setIndicatorStyles((current) => ({ ...current, [key]: { ...DEFAULT_INDICATOR_STYLE, ...(current[key] ?? {}), color: current[key]?.color ?? STUDIES.find((item) => item.id === key)?.color ?? DEFAULT_INDICATOR_STYLE.color, ...patch, seriesColors: patch.seriesColors ? { ...(current[key]?.seriesColors ?? {}), ...patch.seriesColors } : current[key]?.seriesColors } }));
   const updateInstanceStyle = (id: string, patch: Partial<IndicatorStyle>) => setIndicatorInstances((current) => current.map((item) => item.id === id ? { ...item, style: { ...DEFAULT_INDICATOR_STYLE, ...(item.style ?? {}), color: item.style?.color ?? item.color, ...patch, seriesColors: patch.seriesColors ? { ...(item.style?.seriesColors ?? {}), ...patch.seriesColors } : item.style?.seriesColors } } : item));
-  const persist = (items: SavedWorkspace[]) => { setSaved(items); try { localStorage.setItem(STORAGE_KEY, JSON.stringify(items)); } catch { setStatus('Browser storage is unavailable; workspace was not saved.'); } };
+  const persist = (items: SavedWorkspace[]) => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+      setSaved(items);
+    } catch { setStatus('Browser storage is unavailable; workspace changes were not saved.'); }
+  };
   const duplicateWorkspace = (item: SavedWorkspace) => {
     if (saved.length >= 20) { setStatus('Workspace limit reached. Delete one before duplicating.'); return; }
     const copy: SavedWorkspace = { ...item, id: Date.now().toString() + Math.random().toString(36).slice(2), name: (item.name + ' copy').slice(0, 40), savedAt: new Date().toISOString(), symbols: [...item.symbols], studies: [...item.studies], indicatorSettings: item.indicatorSettings ? { ...item.indicatorSettings } : undefined, indicatorParameters: item.indicatorParameters ? structuredClone(item.indicatorParameters) : undefined, indicatorInstances: item.indicatorInstances ? structuredClone(item.indicatorInstances) : undefined, indicatorStyles: item.indicatorStyles ? structuredClone(item.indicatorStyles) : undefined, drawingsByChart: item.drawingsByChart ? structuredClone(item.drawingsByChart) : undefined, hiddenIndicatorLinesByChart: item.hiddenIndicatorLinesByChart ? structuredClone(item.hiddenIndicatorLinesByChart) : undefined };

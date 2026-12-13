@@ -86,7 +86,7 @@ export const PRODUCT_FAMILIES: ProductFamilyDefinition[] = [
     tagline: 'Compare Stock, Crypto, and Forex quantitative scanners.',
     overview:
       'Each market behaves differently. MEVO splits market screening into three specialized products covering equity relative volume & liquidity (Stock Screener), 24/7 digital asset volatility & correlation (Crypto Screener), and G8 currency strength & session spreads (Forex Screener).',
-    status: 'Coming Soon',
+    status: 'In Development',
     memberSlugs: ['screener-stocks', 'screener-crypto', 'screener-forex'],
     comparisonNote:
       'Each asset-class screener carries its own dedicated metrics and information page.',

@@ -6,6 +6,10 @@ export function isChartingTerminalPath(pathname: string): boolean {
   return pathname === '/charting' || pathname.startsWith('/charting/');
 }
 
+export function isScreeningTerminalPath(pathname: string): boolean {
+  return pathname === '/screeners' || pathname.startsWith('/screeners/');
+}
+
 export function isStandaloneTerminalPath(pathname: string): boolean {
   return (
     pathname === '/strategy-lab' ||
@@ -13,6 +17,7 @@ export function isStandaloneTerminalPath(pathname: string): boolean {
     pathname === '/integration/strategy-lab' ||
     pathname === '/quant-lab' ||
     pathname === '/integration/quant-lab' ||
-    isChartingTerminalPath(pathname)
+    isChartingTerminalPath(pathname) ||
+    isScreeningTerminalPath(pathname)
   );
 }

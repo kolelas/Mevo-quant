@@ -50,9 +50,10 @@ export const SCREENER_PRODUCTS: ProductDefinition[] = [
       ecosystemRole:
         'Supplies clean, liquidity-qualified equity watchlists to Strategy Lab model templates, Quant Lab symbol pools, and upcoming MEVO Charting workspaces.',
     },
-    status: 'Coming Soon',
+    status: 'In Development',
     featured: false,
-    isIndependentApp: false,
+    isIndependentApp: true,
+    integrationEntryPath: '/screeners/stocks',
     heroImage: '/src/assets/images/hero_quant_architecture_1796906009563.jpg',
     accentTone: 'cyan',
     features: [
@@ -195,9 +196,10 @@ export const SCREENER_PRODUCTS: ProductDefinition[] = [
       ecosystemRole:
         'Provides continuous regime and pair-selection intelligence linked into MEVO systematic research workflows and future trading signal feeds.',
     },
-    status: 'Coming Soon',
+    status: 'In Development',
     featured: false,
-    isIndependentApp: false,
+    isIndependentApp: true,
+    integrationEntryPath: '/screeners/crypto',
     heroImage: '/src/assets/images/hero_quant_architecture_1796906009563.jpg',
     accentTone: 'violet',
     features: [
@@ -340,9 +342,10 @@ export const SCREENER_PRODUCTS: ProductDefinition[] = [
       ecosystemRole:
         'Guides pair selection and session filters for Directional and Grid Expert Advisors built inside Strategy Lab.',
     },
-    status: 'Coming Soon',
+    status: 'In Development',
     featured: false,
-    isIndependentApp: false,
+    isIndependentApp: true,
+    integrationEntryPath: '/screeners/forex',
     heroImage: '/src/assets/images/hero_quant_architecture_1796906009563.jpg',
     accentTone: 'emerald',
     features: [

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { isChartingTerminalPath, isStandaloneTerminalPath } from './terminalLayout';
+import { isChartingTerminalPath, isScreeningTerminalPath, isStandaloneTerminalPath } from './terminalLayout';
 
 test('standalone terminal routes bypass the marketing-site shell', () => {
   for (const pathname of [
@@ -11,6 +11,10 @@ test('standalone terminal routes bypass the marketing-site shell', () => {
     '/integration/quant-lab',
     '/charting',
     '/charting/news',
+    '/screeners',
+    '/screeners/stocks',
+    '/screeners/crypto',
+    '/screeners/forex',
   ]) {
     assert.equal(isStandaloneTerminalPath(pathname), true, pathname);
   }
@@ -27,4 +31,13 @@ test('marketing and product routes retain the main website shell', () => {
   for (const pathname of ['/', '/products', '/products/charting', '/company', '/admin']) {
     assert.equal(isStandaloneTerminalPath(pathname), false, pathname);
   }
+});
+
+
+test('screening routes are standalone and distinct from charting routes', () => {
+  assert.equal(isScreeningTerminalPath('/screeners'), true);
+  assert.equal(isScreeningTerminalPath('/screeners/stocks'), true);
+  assert.equal(isScreeningTerminalPath('/screeners/forex'), true);
+  assert.equal(isScreeningTerminalPath('/products/screeners/stocks'), false);
+  assert.equal(isChartingTerminalPath('/screeners/stocks'), false);
 });

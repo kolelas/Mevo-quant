@@ -14,6 +14,7 @@ import { StrategyLabPage } from './pages/StrategyLabPage';
 import { QuantLabPage } from './pages/QuantLabPage';
 import { ChartingWorkspacePage } from './pages/ChartingWorkspacePage';
 import { ChartingNewsCalendarPage } from './pages/ChartingNewsCalendarPage';
+import { ScreeningTerminalPage } from './pages/ScreeningTerminalPage';
 
 export default function App() {
   return (
@@ -24,6 +25,8 @@ export default function App() {
             <Route path="/" element={<HomePage />} />
             <Route path="/products" element={<ProductsPage />} />
             <Route path="/charting/news" element={<ChartingNewsCalendarPage />} />
+            <Route path="/screeners" element={<Navigate to="/screeners/stocks" replace />} />
+            <Route path="/screeners/:assetClass" element={<ScreeningTerminalPage />} />
             <Route path="/charting" element={<ChartingWorkspacePage />} />
             <Route path="/products/*" element={<ProductDetailPage />} />
             <Route path="/quant-lab" element={<QuantLabPage />} />

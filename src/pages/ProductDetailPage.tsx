@@ -98,6 +98,7 @@ export function ProductDetailPage() {
 
   const isStrategyLabInfo = product.slug === 'strategy-lab';
   const isChartingInfo = product.slug === 'charting';
+  const isScreenerInfo = product.slug.startsWith('screener-');
   const heroPanelTheme =
     product.accentTone === 'cyan'
       ? 'mevo-strategy-panel border-[#55D8F2]/40'
@@ -184,13 +185,13 @@ export function ProductDetailPage() {
               {/* Next Actions */}
               <div className="mt-8 flex flex-wrap items-center gap-3.5">
                 {terminalPath ? (
-                  user && userHasAccess ? (
+                  (MEVO_BUILD_MODE || (user && userHasAccess)) ? (
                     <Link
                       to={terminalPath}
                       className="inline-flex items-center gap-2 px-6 py-3 text-sm font-medium text-white bg-gradient-to-r from-[#6D28D9] to-[#4F46E5] hover:brightness-110 rounded-lg shadow-[0_0_24px_rgba(135,85,232,0.35)] transition-all whitespace-nowrap"
                     >
                       <span>
-                        {isStrategyLabInfo ? 'Launch Strategy Lab Studio' : isChartingInfo ? 'Open Charting Terminal' : 'Launch Quant Lab'}
+                        {isStrategyLabInfo ? 'Launch Strategy Lab Studio' : isChartingInfo ? 'Open Charting Terminal' : isScreenerInfo ? 'Open Screening Terminal' : 'Launch Quant Lab'}
                       </span>
                       <ArrowRight className="w-4 h-4" aria-hidden="true" />
                     </Link>
@@ -208,7 +209,7 @@ export function ProductDetailPage() {
                       className="inline-flex items-center gap-2 px-6 py-3 text-sm font-medium text-white bg-gradient-to-r from-[#6D28D9] to-[#4F46E5] hover:brightness-110 rounded-lg shadow-[0_0_24px_rgba(135,85,232,0.35)] transition-all whitespace-nowrap"
                     >
                       <span>
-                        {isStrategyLabInfo ? 'Open Strategy Lab Application' : isChartingInfo ? 'Open Charting Terminal Preview' : 'Access Quant Lab Workspace'}
+                        {isStrategyLabInfo ? 'Open Strategy Lab Application' : isChartingInfo ? 'Open Charting Terminal Preview' : isScreenerInfo ? 'Open Screening Terminal' : 'Access Quant Lab Workspace'}
                       </span>
                       <ArrowRight className="w-4 h-4" aria-hidden="true" />
                     </Link>

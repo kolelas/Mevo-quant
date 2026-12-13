@@ -453,7 +453,7 @@ test('static validation detects declared MTF handles that are not copied or time
 });
 
 test('native indicator named output buffers map to MetaTrader native buffer slots', () => {
-  const cases = [
+  const cases: Array<{ id: string; kind: 'ADX' | 'MACD' | 'Ichimoku' | 'BollingerBands'; params: Record<string, number | string | boolean>; buffers: string[]; selected: string; expected: RegExp }> = [
     { id: 'ind-adx-map', kind: 'ADX' as const, params: { period: 14 }, buffers: ['Main', 'PlusDI', 'MinusDI'], selected: 'PlusDI', expected: /ind_adx_map_Buf1\[1\]/ },
     { id: 'ind-macd-map', kind: 'MACD' as const, params: { fastEma: 12, slowEma: 26, signalPeriod: 9 }, buffers: ['Main', 'Signal'], selected: 'Signal', expected: /ind_macd_map_Buf1\[1\]/ },
     { id: 'ind-ichi-map', kind: 'Ichimoku' as const, params: { tenkan: 9, kijun: 26, senkou: 52 }, buffers: ['Tenkan', 'Kijun', 'SenkouA', 'SenkouB', 'Chikou'], selected: 'Chikou', expected: /ind_ichi_map_Buf4\[1\]/ },

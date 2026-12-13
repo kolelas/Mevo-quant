@@ -150,6 +150,7 @@ function VisualBuilderCanvasInner({
       }
     >
   >({});
+  const activeTextEditRef = useRef<string | null>(null);
   const reactFlowRef = useRef<ReactFlowInstance | null>(null);
   const canvasWrapRef = useRef<HTMLDivElement>(null);
 
@@ -388,14 +389,26 @@ function VisualBuilderCanvasInner({
   );
 
   const updateSelectedNodeData = useCallback(
-    (updater: (prev: VisualGraphNodeData) => VisualGraphNodeData) => {
+    (
+      updater: (prev: VisualGraphNodeData) => VisualGraphNodeData,
+      recordHistory = true
+    ) => {
       if (!selectedNodeId) return;
       const nextNodes = graph.nodes.map((n) =>
         n.id === selectedNodeId ? { ...n, data: updater(n.data) } : n
       );
-      commitGraph({ ...graph, nodes: nextNodes }, false);
+      commitGraph({ ...graph, nodes: nextNodes }, recordHistory);
     },
     [selectedNodeId, graph, commitGraph]
+  );
+
+  const updateTextNodeData = useCallback(
+    (updater: (prev: VisualGraphNodeData) => VisualGraphNodeData, editKey: string) => {
+      const isFirstChangeInEdit = activeTextEditRef.current !== editKey;
+      activeTextEditRef.current = editKey;
+      updateSelectedNodeData(updater, isFirstChangeInEdit);
+    },
+    [updateSelectedNodeData]
   );
 
   const handleDuplicateSelected = useCallback(() => {
@@ -787,9 +800,11 @@ function VisualBuilderCanvasInner({
                 <input
                   type="text"
                   value={selectedNode.data.label}
+                  onFocus={() => { activeTextEditRef.current = null; }}
                   onChange={(e) =>
-                    updateSelectedNodeData((prev) => ({ ...prev, label: e.target.value }))
+                    updateTextNodeData((prev) => ({ ...prev, label: e.target.value }), 'node-label')
                   }
+                  onBlur={() => { activeTextEditRef.current = null; }}
                   className="w-full rounded-md border border-[#DDE3EA] bg-white px-3 py-2 text-[11px] text-[#1B2634] focus:border-[#7357C8] focus:outline-none"
                 />
               </label>
@@ -852,7 +867,14 @@ function VisualBuilderCanvasInner({
                       <input
                         type="text"
                         value={String(rawVal)}
-                        onChange={(e) => updateParam(e.target.value)}
+                        onFocus={() => { activeTextEditRef.current = null; }}
+                        onChange={(e) =>
+                          updateTextNodeData((prev) => ({
+                            ...prev,
+                            params: { ...prev.params, [param.key]: e.target.value },
+                          }), `param-${param.key}`)
+                        }
+                        onBlur={() => { activeTextEditRef.current = null; }}
                         className="w-full rounded-md border border-[#DDE3EA] bg-white px-3 py-2 text-[11px] font-mono text-[#1B2634] focus:border-[#7357C8] focus:outline-none"
                       />
                     </label>

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Activity, CandlestickChart, ChevronDown, Copy, Eye, EyeOff, Layers3, Lock, Minus, Redo2, RefreshCw, Save, Search, SlidersHorizontal, Sparkles, Trash2, TrendingUp, Unlock, Undo2, X } from 'lucide-react';
 import './charting-terminal.css';
+import { commitDrawingHistory, undoDrawingHistory, redoDrawingHistory, type DrawingHistory } from './drawingHistory';
 import { calculateIndicator, getIndicatorSeries, INDICATOR_CATALOG, type IndicatorId } from '../indicators/indicatorEngine';
 import { buildIndicatorBandPaths } from '../indicators/indicatorRendering';
 import { toggleIndicatorVisibility } from '../indicators/indicatorVisibility';
@@ -313,10 +314,10 @@ function ChartPanel({ symbol, timeframe, studies, indicatorSettings, indicatorPa
     window.addEventListener('keydown', handleDrawingKeys);
     return () => window.removeEventListener('keydown', handleDrawingKeys);
   }, [selectedDrawingId, drawings, drawingTool]);
-  const [drawingHistory, setDrawingHistory] = useState<{ past: Drawing[][]; future: Drawing[][] }>({ past: [], future: [] });
-  const commitDrawings = (next: Drawing[]) => { setDrawingHistory((history) => ({ past: [...history.past.slice(-39), drawings], future: [] })); onDrawingsChange(next); };
-  const undoDrawing = () => { if (!drawingHistory.past.length) return; const previous = drawingHistory.past[drawingHistory.past.length - 1]; setDrawingHistory({ past: drawingHistory.past.slice(0, -1), future: [drawings, ...drawingHistory.future].slice(0, 40) }); onDrawingsChange(previous); setSelectedDrawingId(null); };
-  const redoDrawing = () => { if (!drawingHistory.future.length) return; const next = drawingHistory.future[0]; setDrawingHistory({ past: [...drawingHistory.past, drawings].slice(-40), future: drawingHistory.future.slice(1) }); onDrawingsChange(next); setSelectedDrawingId(null); };
+  const [drawingHistory, setDrawingHistory] = useState<DrawingHistory<Drawing[]>>({ past: [], future: [] });
+  const commitDrawings = (next: Drawing[]) => { setDrawingHistory((history) => commitDrawingHistory(history, drawings, next)); onDrawingsChange(next); };
+  const undoDrawing = () => { const result = undoDrawingHistory(drawingHistory, drawings); if (!result) return; setDrawingHistory(result.history); onDrawingsChange(result.value); setSelectedDrawingId(null); };
+  const redoDrawing = () => { const result = redoDrawingHistory(drawingHistory, drawings); if (!result) return; setDrawingHistory(result.history); onDrawingsChange(result.value); setSelectedDrawingId(null); };
   const duplicateDrawing = (drawing: Drawing) => {
     if (drawing.locked) return;
     const offset = Math.max((plot?.high ?? 1) - (plot?.low ?? 0), 0.0001) * 0.02;

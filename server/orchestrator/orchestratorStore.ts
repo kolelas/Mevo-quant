@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import type { DocumentDatabase, DocumentTransaction, StoredDocument as SharedStoredDocument } from '../storage/documentDatabase';
 import { validateProjectEvent, validateProjectRecord } from '../../src/orchestrator/contracts';
 import type { EventStore, MevoProjectRecord, ProjectEvent, ProjectPatch, ProjectStore } from '../../src/orchestrator/types';
 
@@ -6,17 +7,9 @@ export type OrchestratorStoreErrorCode = 'NOT_FOUND' | 'FORBIDDEN' | 'CONFLICT' 
 export class OrchestratorStoreError extends Error {
   constructor(public readonly code: OrchestratorStoreErrorCode, message: string) { super(message); this.name = 'OrchestratorStoreError'; }
 }
-export type StoredDocument = Record<string, unknown>;
-export interface OrchestratorTransaction {
-  get(collection: string, id: string): Promise<StoredDocument | null>;
-  create(collection: string, id: string, value: StoredDocument): void;
-  set(collection: string, id: string, value: StoredDocument): void;
-}
-export interface OrchestratorDatabase {
-  get(collection: string, id: string): Promise<StoredDocument | null>;
-  queryByField(collection: string, field: string, value: unknown, limit?: number): Promise<StoredDocument[]>;
-  runTransaction<T>(operation: (transaction: OrchestratorTransaction) => Promise<T>): Promise<T>;
-}
+export type StoredDocument = SharedStoredDocument;
+export type OrchestratorTransaction = DocumentTransaction;
+export interface OrchestratorDatabase extends DocumentDatabase {}
 const PROJECTS = 'mevoOrchestratorProjects';
 const EVENTS = 'mevoOrchestratorEvents';
 const EVENT_KEYS = 'mevoOrchestratorEventKeys';

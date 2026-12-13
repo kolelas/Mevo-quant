@@ -141,9 +141,13 @@ function sanitizeIndicatorStyle(value: unknown): IndicatorStyle | undefined {
   if (!isRecord(value) || !isHexColor(value.color) || !isFiniteNumber(value.lineWidth)
     || !isFiniteNumber(value.opacity) || !isFiniteNumber(value.fillOpacity)
     || !['solid', 'dashed', 'dotted'].includes(String(value.lineStyle))) return undefined;
-  const seriesColors = isRecord(value.seriesColors)
-    ? Object.fromEntries(Object.entries(value.seriesColors).filter(([, color]) => isHexColor(color)))
-    : undefined;
+  let seriesColors: Record<string, string> | undefined;
+  if (isRecord(value.seriesColors)) {
+    seriesColors = {};
+    for (const [key, color] of Object.entries(value.seriesColors)) {
+      if (isHexColor(color)) seriesColors[key] = color;
+    }
+  }
   return {
     color: value.color,
     lineWidth: Math.min(8, Math.max(0.5, value.lineWidth)),

@@ -79,7 +79,7 @@ Before calling this production-ready:
 
 - Existing chart drawings can be selected from the Drawing Manager and by clicking their visible chart geometry. Selected price levels, trendlines, rays, rectangles and Fibonacci groups receive a distinct highlight; selecting an object in the manager keeps it identifiable on the chart.
 - Undo and redo now update the drawing history state separately from the parent drawing update, avoiding parent-state updates from inside a React state updater.
-- Drawing editing: select drawings from the manager or chart; rename and recolour; hide/show; lock/unlock; duplicate unlocked drawings; delete unlocked drawings; and drag complete drawings or individual endpoint handles. Locked drawings are protected from dragging, duplication, editing and deletion. Undo/redo tracks drawing changes.
+- Drawing editing: select drawings from the manager or chart; rename and recolour; hide/show; lock/unlock; duplicate unlocked drawings; delete unlocked drawings; and drag complete drawings, horizontal levels or individual endpoint handles; and delete the selected unlocked drawing with Delete/Backspace (Escape cancels an active drawing tool). Locked drawings are protected from dragging, duplication, editing and deletion. Undo/redo tracks drawing changes.
 
 
 ## Per-drawing colours and names

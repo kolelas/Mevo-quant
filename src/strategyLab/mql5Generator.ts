@@ -319,6 +319,7 @@ export function generateIndicatorMql5(spec: StrategySpecification): string {
   lines.push(`{`);
   buffers.forEach((buf, idx) => {
     lines.push(`   SetIndexBuffer(${idx}, ExtBuffer${idx}, INDICATOR_DATA);`);
+    lines.push(`   ArraySetAsSeries(ExtBuffer${idx}, true);`);
     lines.push(`   PlotIndexSetString(${idx}, PLOT_LABEL, ${mql5StringLiteral(buf.name)});`);
     if (buf.plotType === 'ARROW') {
       lines.push(`   PlotIndexSetInteger(${idx}, PLOT_ARROW, 159);`);
@@ -356,12 +357,21 @@ export function generateIndicatorMql5(spec: StrategySpecification): string {
   lines.push(`                const int &spread[])`);
   lines.push(`{`);
   lines.push(`   if(rates_total < 20) return(0);`);
-  lines.push(`   int toCopy = rates_total;`);
+  lines.push(`   ArraySetAsSeries(time, true);`);
+  lines.push(`   ArraySetAsSeries(open, true);`);
+  lines.push(`   ArraySetAsSeries(high, true);`);
+  lines.push(`   ArraySetAsSeries(low, true);`);
+  lines.push(`   ArraySetAsSeries(close, true);`);
+  lines.push(`   ArraySetAsSeries(tick_volume, true);`);
+  lines.push(`   ArraySetAsSeries(volume, true);`);
+  lines.push(`   ArraySetAsSeries(spread, true);`);
   lines.push(`   double baseSeries[];`);
-  lines.push(`   if(CopyBuffer(ExtBaseHandle, 0, 0, toCopy, baseSeries) <= 0) return(0);`);
+  lines.push(`   ArraySetAsSeries(baseSeries, true);`);
+  lines.push(`   if(CopyBuffer(ExtBaseHandle, 0, 0, rates_total, baseSeries) < rates_total) return(prev_calculated);`);
   lines.push(``);
-  lines.push(`   int start = (prev_calculated > 1) ? prev_calculated - 1 : 1;`);
-  lines.push(`   for(int i = start; i < rates_total; i++)`);
+  lines.push(`   int start = (prev_calculated > 0) ? rates_total - prev_calculated + 1 : rates_total - 1;`);
+  lines.push(`   if(start >= rates_total) start = rates_total - 1;`);
+  lines.push(`   for(int i = start; i >= 0; i--)`);
   lines.push(`   {`);
   lines.push(`      double RsiValue = baseSeries[i];`);
   lines.push(`      double FastValue = close[i];`);
@@ -379,10 +389,10 @@ export function generateIndicatorMql5(spec: StrategySpecification): string {
   lines.push(``);
 
   if (ib.alerts.enabled) {
-    lines.push(`   if(InpEnableAlerts && rates_total > 3 && time[rates_total - 1] != ExtLastAlertBar)`);
+    lines.push(`   if(InpEnableAlerts && rates_total > 3 && time[1] != ExtLastAlertBar)`);
     lines.push(`   {`);
-    lines.push(`      double curr = ExtBuffer0[rates_total - 2];`);
-    lines.push(`      double prev = ExtBuffer0[rates_total - 3];`);
+    lines.push(`      double curr = ExtBuffer0[1];`);
+    lines.push(`      double prev = ExtBuffer0[2];`);
     const thr = Number(ib.alerts.thresholdValue ?? 0);
     const alertCond =
       ib.alerts.triggerCondition === 'THRESHOLD_BELOW'
@@ -391,7 +401,7 @@ export function generateIndicatorMql5(spec: StrategySpecification): string {
     lines.push(`      if(${alertCond})`);
     lines.push(`      {`);
     lines.push(`         Alert(${mql5StringLiteral(spec.name + `: ${ib.alerts.message}`)});`);
-    lines.push(`         ExtLastAlertBar = time[rates_total - 1];`);
+    lines.push(`         ExtLastAlertBar = time[1];`);
     lines.push(`      }`);
     lines.push(`   }`);
   }

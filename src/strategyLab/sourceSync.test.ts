@@ -225,3 +225,25 @@ test('indicator input values must align with declared optimization range steps',
     issue.message.includes('must align with range step 4')
   ));
 });
+
+
+test('generated custom indicators use explicit series indexing and closed-bar alert semantics', () => {
+  const spec = buildDefaultIndicatorSpec('series-indexing', 'Series Indexing');
+  spec.indicatorBuilder.alerts.enabled = true;
+  const source = generateMql5FromSpec(spec);
+  assert.match(source, /ArraySetAsSeries\(time, true\);/);
+  assert.match(source, /ArraySetAsSeries\(close, true\);/);
+  assert.match(source, /ArraySetAsSeries\(baseSeries, true\);/);
+  assert.match(source, /ArraySetAsSeries\(ExtBuffer0, true\);/);
+  assert.match(source, /CopyBuffer\(ExtBaseHandle, 0, 0, rates_total, baseSeries\) < rates_total/);
+  assert.match(source, /for\(int i = start; i >= 0; i--\)/);
+  assert.match(source, /time\[1\] != ExtLastAlertBar/);
+  assert.match(source, /double curr = ExtBuffer0\[1\];/);
+  assert.match(source, /double prev = ExtBuffer0\[2\];/);
+  assert.match(source, /ExtLastAlertBar = time\[1\];/);
+});
+
+test('custom indicator generation is deterministic for an unchanged specification', () => {
+  const spec = buildDefaultIndicatorSpec('deterministic-indicator', 'Deterministic Indicator');
+  assert.equal(generateMql5FromSpec(spec), generateMql5FromSpec(structuredClone(spec)));
+});

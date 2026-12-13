@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Activity, CandlestickChart, ChevronDown, Copy, Eye, EyeOff, Layers3, Lock, Minus, Redo2, RefreshCw, Save, Search, SlidersHorizontal, Sparkles, Trash2, TrendingUp, Unlock, Undo2, X } from 'lucide-react';
 import './charting-terminal.css';
 import { commitDrawingHistory, undoDrawingHistory, redoDrawingHistory, type DrawingHistory } from './drawingHistory';
+import { cloneWorkspaceSnapshot } from './workspaceSnapshot';
 import { calculateIndicator, getIndicatorSeries, INDICATOR_CATALOG, type IndicatorId } from '../indicators/indicatorEngine';
 import { buildIndicatorBandPaths } from '../indicators/indicatorRendering';
 import { toggleIndicatorVisibility } from '../indicators/indicatorVisibility';
@@ -798,7 +799,7 @@ export function ChartingTerminal() {
   };
   const duplicateWorkspace = (item: SavedWorkspace) => {
     if (saved.length >= 20) { setStatus('Workspace limit reached. Delete one before duplicating.'); return; }
-    const copy: SavedWorkspace = { ...item, id: Date.now().toString() + Math.random().toString(36).slice(2), name: (item.name + ' copy').slice(0, 40), savedAt: new Date().toISOString(), symbols: [...item.symbols], studies: [...item.studies], indicatorSettings: item.indicatorSettings ? { ...item.indicatorSettings } : undefined, indicatorParameters: item.indicatorParameters ? structuredClone(item.indicatorParameters) : undefined, indicatorInstances: item.indicatorInstances ? structuredClone(item.indicatorInstances) : undefined, indicatorStyles: item.indicatorStyles ? structuredClone(item.indicatorStyles) : undefined, drawingsByChart: item.drawingsByChart ? structuredClone(item.drawingsByChart) : undefined, hiddenIndicatorLinesByChart: item.hiddenIndicatorLinesByChart ? structuredClone(item.hiddenIndicatorLinesByChart) : undefined };
+    const copy: SavedWorkspace = { ...cloneWorkspaceSnapshot(item), id: Date.now().toString() + Math.random().toString(36).slice(2), name: (item.name + ' copy').slice(0, 40), savedAt: new Date().toISOString() };
     persist([copy, ...saved]); setStatus('Workspace duplicated.');
   };
   const renameWorkspace = (item: SavedWorkspace) => {
@@ -813,7 +814,7 @@ export function ChartingTerminal() {
     const item: SavedWorkspace = { id: Date.now().toString(), name: saveName.trim(), symbols, timeframe, studies, layout, indicatorSettings, indicatorParameters, indicatorInstances, indicatorStyles, drawingsByChart, hiddenIndicatorLinesByChart, savedAt: new Date().toISOString() };
     persist([item, ...saved]); setSaveName(''); setStatus('Workspace saved in this browser.');
   };
-  const loadWorkspace = (item: SavedWorkspace) => { setWorkspaceLoadVersion((version) => version + 1); setActiveChartIndex(0); setSymbols([...item.symbols]); setTimeframe(item.timeframe); setStudies([...item.studies]); setLayout(item.layout); setIndicatorSettings({ ...DEFAULT_INDICATOR_SETTINGS, ...item.indicatorSettings }); setIndicatorParameters(item.indicatorParameters ? structuredClone(item.indicatorParameters) : {}); setIndicatorInstances(item.indicatorInstances ? structuredClone(item.indicatorInstances) : []); setIndicatorStyles(item.indicatorStyles ? structuredClone(item.indicatorStyles) : {}); setDrawingsByChart(item.drawingsByChart ? structuredClone(item.drawingsByChart) : {}); setHiddenIndicatorLinesByChart(item.hiddenIndicatorLinesByChart ? structuredClone(item.hiddenIndicatorLinesByChart) : {}); setSavedOpen(false); setStatus('Workspace "' + item.name + '" loaded.'); };
+  const loadWorkspace = (item: SavedWorkspace) => { const restored = cloneWorkspaceSnapshot(item); setWorkspaceLoadVersion((version) => version + 1); setActiveChartIndex(0); setSymbols(restored.symbols); setTimeframe(restored.timeframe); setStudies(restored.studies); setLayout(restored.layout); setIndicatorSettings({ ...DEFAULT_INDICATOR_SETTINGS, ...restored.indicatorSettings }); setIndicatorParameters(restored.indicatorParameters ?? {}); setIndicatorInstances(restored.indicatorInstances ?? []); setIndicatorStyles(restored.indicatorStyles ?? {}); setDrawingsByChart(restored.drawingsByChart ?? {}); setHiddenIndicatorLinesByChart(restored.hiddenIndicatorLinesByChart ?? {}); setSavedOpen(false); setStatus('Workspace \"' + restored.name + '\" loaded.'); };
 
   return (
     <section className="mevo-chart-terminal" aria-label="MEVO chart workspace">

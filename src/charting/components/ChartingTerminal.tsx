@@ -590,8 +590,9 @@ export function ChartingTerminal() {
   };
   const saveWorkspace = () => {
     if (!saveName.trim()) return;
+    if (saved.length >= 20) { setStatus('Workspace limit reached. Delete a saved workspace before saving another.'); return; }
     const item: SavedWorkspace = { id: Date.now().toString(), name: saveName.trim(), symbols, timeframe, studies, layout, indicatorSettings, indicatorParameters, indicatorInstances, indicatorStyles, drawingsByChart, hiddenIndicatorLinesByChart, savedAt: new Date().toISOString() };
-    persist([item, ...saved].slice(0, 20)); setSaveName(''); setStatus('Workspace saved in this browser.');
+    persist([item, ...saved]); setSaveName(''); setStatus('Workspace saved in this browser.');
   };
   const loadWorkspace = (item: SavedWorkspace) => { setSymbols(item.symbols); setTimeframe(item.timeframe); setStudies(item.studies); setLayout(item.layout); setIndicatorSettings({ ...DEFAULT_INDICATOR_SETTINGS, ...item.indicatorSettings }); setIndicatorParameters(item.indicatorParameters ?? {}); setIndicatorInstances(item.indicatorInstances ?? []); setIndicatorStyles(item.indicatorStyles ?? {}); setDrawingsByChart(item.drawingsByChart ?? {}); setHiddenIndicatorLinesByChart(item.hiddenIndicatorLinesByChart ?? {}); setSavedOpen(false); setStatus('Workspace "' + item.name + '" loaded.'); };
 

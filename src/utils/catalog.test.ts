@@ -216,8 +216,13 @@ test('filterProducts and summarizeCatalogueCounts accurately reflect all 13 prod
   const summary = summarizeCatalogueCounts(PRODUCTS);
   assert.equal(summary.total, 13);
   assert.equal(summary.available, 0);
-  assert.equal(summary.inDevelopment, 3);
-  assert.equal(summary.comingSoon, 10);
+  assert.equal(summary.inDevelopment, 6);
+  assert.equal(summary.comingSoon, 7);
+  for (const slug of ['screener-stocks', 'screener-crypto', 'screener-forex']) {
+    const screener = PRODUCTS.find((product) => product.slug === slug);
+    assert.equal(screener?.status, 'In Development');
+    assert.ok(screener?.integrationEntryPath?.startsWith('/screeners/'));
+  }
   assert.ok(summary.independentApps >= 3);
 
   const institutionalMatches = filterProducts(PRODUCTS, { query: 'Institutional' });

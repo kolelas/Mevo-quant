@@ -357,3 +357,29 @@ test('custom indicator threshold alerts retain directional crossing semantics', 
   const belowSource = generateMql5FromSpec(below);
   assert.ok(belowSource.includes('if(curr < -12 && prev >= -12)'));
 });
+
+
+test('generated MQL5 input identifiers reject case collisions and reserved names', () => {
+  const spec = cloneSpec(buildDefaultExampleStrategySpec('input-id-collisions', 'Input Identifier Collisions'));
+  spec.inputParameters = [
+    { id: 'param-a', name: 'SignalPeriod', label: 'Signal Period', type: 'int', value: 14 },
+    { id: 'param-b', name: 'signalperiod', label: 'Other Signal Period', type: 'int', value: 21 },
+  ];
+  let validation = validateSpecAgainstSchema(spec);
+  assert.ok(validation.errors.some((error) => error.message.includes('collides with "SignalPeriod"')));
+
+  spec.inputParameters = [
+    { id: 'param-alert', name: 'InpEnableAlerts', label: 'Alerts Override', type: 'bool', value: false },
+  ];
+  validation = validateSpecAgainstSchema(spec);
+  assert.ok(validation.errors.some((error) => error.message.includes('reserved by the generated indicator alert control')));
+});
+
+test('generated numeric input parameters reject non-finite values', () => {
+  const spec = cloneSpec(buildDefaultExampleStrategySpec('non-finite-input', 'Non-finite Input'));
+  spec.inputParameters = [
+    { id: 'param-double', name: 'Multiplier', label: 'Multiplier', type: 'double', value: Number.NaN },
+  ];
+  const validation = validateSpecAgainstSchema(spec);
+  assert.ok(validation.errors.some((error) => error.path === '$.inputParameters[0].value' && error.message.includes('finite numeric value')));
+});

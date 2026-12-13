@@ -953,6 +953,7 @@ export function validateSpecAgainstSchema(spec: unknown): SchemaValidationResult
   // Input parameters uniqueness, value type, and range check
   const seenParamIds = new Set<string>();
   const seenParamNames = new Set<string>();
+  const seenMql5InputIdentifiers = new Map<string, string>();
   if (Array.isArray(typed.inputParameters)) {
     typed.inputParameters.forEach((param: InputParameterSpec, idx) => {
       if (!isPlainObject(param)) return;
@@ -968,11 +969,31 @@ export function validateSpecAgainstSchema(spec: unknown): SchemaValidationResult
           errors.push({ path: `$.inputParameters[${idx}].name`, message: `Duplicate input parameter name "${param.name}".` });
         }
         seenParamNames.add(param.name);
+
+        // Generated input identifiers are consumed by both declarations and rule expressions.
+        // Reject collisions rather than silently suffixing a declaration and leaving operands
+        // pointed at a different identifier.
+        const normalizedIdentifier = param.name.toLowerCase();
+        const previousIdentifier = seenMql5InputIdentifiers.get(normalizedIdentifier);
+        if (previousIdentifier) {
+          errors.push({
+            path: `$.inputParameters[${idx}].name`,
+            message: `Input parameter name "${param.name}" collides with "${previousIdentifier}" after case normalization for MQL5 generation.`,
+          });
+        } else {
+          seenMql5InputIdentifiers.set(normalizedIdentifier, param.name);
+        }
+        if (normalizedIdentifier === 'inpenablealerts') {
+          errors.push({
+            path: `$.inputParameters[${idx}].name`,
+            message: 'Input parameter name "InpEnableAlerts" is reserved by the generated indicator alert control.',
+          });
+        }
       }
 
-      if (param.type === 'int' && (typeof param.value !== 'number' || !Number.isInteger(param.value))) {
+      if (param.type === 'int' && (typeof param.value !== 'number' || !Number.isFinite(param.value) || !Number.isInteger(param.value))) {
         errors.push({ path: `$.inputParameters[${idx}].value`, message: `Parameter "${param.name}" of type "int" requires an integer value.` });
-      } else if (param.type === 'double' && typeof param.value !== 'number') {
+      } else if (param.type === 'double' && (typeof param.value !== 'number' || !Number.isFinite(param.value))) {
         errors.push({ path: `$.inputParameters[${idx}].value`, message: `Parameter "${param.name}" of type "double" requires a numeric value.` });
       } else if (param.type === 'bool' && typeof param.value !== 'boolean') {
         errors.push({ path: `$.inputParameters[${idx}].value`, message: `Parameter "${param.name}" of type "bool" requires a boolean value.` });

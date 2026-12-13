@@ -331,3 +331,9 @@
 #saved-workspaces { scroll-margin-top:18px; }
 @media(max-width:760px) { .mevo-chart-quick-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:420px) { .mevo-chart-quick-grid { grid-template-columns:1fr; } .mevo-chart-quick-grid button { min-height:88px; } }
+
+/* Workspace manager actions: compact controls remain usable on narrow panels. */
+.mevo-chart-saved-item{flex-wrap:wrap}
+.mevo-chart-saved-item>span{flex:1 1 150px}
+.mevo-chart-saved-item button{min-height:25px;white-space:nowrap}
+.mevo-chart-workspace-rename{width:100%;min-width:0;height:27px;padding:0 7px;border:1px solid rgba(181,140,255,.45);border-radius:5px;background:#080f20;color:#e8efff;font-size:10px}

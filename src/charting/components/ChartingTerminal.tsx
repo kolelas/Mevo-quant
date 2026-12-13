@@ -298,6 +298,17 @@ function ChartPanel({ symbol, timeframe, studies, indicatorSettings, indicatorPa
   const filteredSymbols = SYMBOLS.filter((item) => (item.symbol + ' ' + item.label).toLowerCase().includes(query.toLowerCase()));
   const last = bars[bars.length - 1];
   const change = bars.length > 1 && last ? ((last.close - bars[bars.length - 2].close) / bars[bars.length - 2].close) * 100 : 0;
+  const selectedDrawing = drawings.find((drawing) => drawing.id === selectedDrawingId);
+  const drawingInstruction = drawingTool === 'select'
+    ? selectedDrawing ? 'Selected: ' + (selectedDrawing.label || selectedDrawing.kind) + ' · Drag to move or adjust its anchors · Delete to remove · Esc to deselect tool' : 'Select a drawing to edit it · Drag the chart to pan · Choose a drawing tool to annotate'
+    : drawingTool === 'level' ? 'Price level · Click anywhere in the plot to place a horizontal level · Esc to cancel'
+    : drawingTool === 'vertical' ? 'Time marker · Click the plot to place a vertical marker · Esc to cancel'
+    : drawingTool === 'text' ? 'Text note · Click the plot to add a note, then rename it in Drawing Manager · Esc to cancel'
+    : pendingTrendPoint ? (drawingTool === 'fib' ? 'Fibonacci · First swing point set · Click the second swing point to finish · Esc to cancel' : 'Drawing · First anchor set · Click the second point to finish · Esc to cancel')
+    : drawingTool === 'fib' ? 'Fibonacci retracement · Click the first swing point, then the second · Esc to cancel'
+    : drawingTool === 'rectangle' ? 'Rectangle · Click the first corner, then the opposite corner · Esc to cancel'
+    : drawingTool === 'ray' ? 'Ray · Click the start point, then the direction point · Esc to cancel'
+    : 'Trendline · Click the first point, then the second point · Esc to cancel';
 
   const beginAnchorDrag = (event: React.PointerEvent<SVGCircleElement>, drawing: Drawing, mode: 'start' | 'end') => {
     if (drawing.locked || !plot) return;
@@ -481,7 +492,7 @@ function ChartPanel({ symbol, timeframe, studies, indicatorSettings, indicatorPa
         const lastValue = series[0]?.[1].filter((value): value is number => value !== null).slice(-1)[0];
         return <div className="mevo-chart-indicator-panel" key={id}><div className="mevo-chart-indicator-heading"><strong>{STUDIES.find((item) => item.id === id)?.label ?? id}</strong><span>Indicator</span><b>{lastValue === undefined ? '—' : lastValue.toFixed(3)}</b></div><svg viewBox="0 0 1000 112" role="img" aria-label={id + ' indicator panel'} className="mevo-chart-indicator-svg"><line x1="12" x2="922" y1={12 + ((maxValue - (minValue + maxValue) / 2) / range) * 82} y2={12 + ((maxValue - (minValue + maxValue) / 2) / range) * 82} className="mevo-chart-indicator-midline" />{series.map(([key, values], seriesIndex) => hiddenIndicatorLines['study:' + id + ':' + key] ? null : <polyline key={key} points={values.slice(plot?.start ?? 0,plot?.end ?? 0).map((value, offset) => value === null || !plot ? '' : plot.x(plot.start+offset) + ',' + (94 - ((value - minValue) / range) * 82)).filter(Boolean).join(' ')} className={seriesIndex % 2 ? 'mevo-chart-dynamic-line secondary' : 'mevo-chart-dynamic-line'} style={{ stroke: indicatorStyles[id]?.seriesColors?.[key] ?? indicatorStyles[id]?.color ?? STUDIES.find((item) => item.id === id)?.color }} />)}</svg></div>;
       })}
-      <div className="mevo-chart-panel-footer"><span>{drawingTool === 'level' ? 'Click chart to place a horizontal level' : drawingTool === 'fib' ? (pendingTrendPoint ? 'Click the second swing point to complete Fibonacci retracement' : 'Click two swing points to draw Fibonacci retracement') : drawingTool !== 'select' ? (pendingTrendPoint ? 'Click a second point to finish the drawing' : 'Click two points to create the drawing') : (studies.length ? studies.map((id) => STUDIES.find((s) => s.id === id)?.label).join(' · ') : 'No studies enabled')}</span><span>{drawings.length} drawing{drawings.length === 1 ? '' : 's'} · Chart {index + 1} · Synthetic data</span></div>
+      <div className="mevo-chart-panel-footer"><span className="mevo-chart-tool-hint" role="status" aria-live="polite">{drawingInstruction}</span><span>{drawings.length} drawing{drawings.length === 1 ? '' : 's'} · Chart {index + 1} · Synthetic data</span></div>
     </article>
   );
 }

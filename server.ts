@@ -1,5 +1,6 @@
 import express, { NextFunction, Request, Response } from 'express';
 import path from 'path';
+import { randomUUID } from 'node:crypto';
 import { createServer as createViteServer } from 'vite';
 import { INTEGRATION_CONTRACTS, PRODUCT_CATEGORIES, PRODUCTS } from './src/data/products';
 import { RESOURCES } from './src/data/resources';
@@ -8,6 +9,8 @@ import { createStrategyLabRouter } from './server/strategyLabRoutes';
 import { createChartingRouter } from './server/chartingRoutes';
 import { createOrchestratorRouter } from './server/orchestrator/orchestratorRoutes';
 import { createFirestoreOrchestratorStore } from './server/orchestrator/firestoreOrchestratorStore';
+import { getOrchestratorFirestore } from './server/orchestrator/firestoreAdmin';
+import { FirestoreContactInquiryStore } from './server/contactInquiryStore';
 import { OrchestratorService } from './server/orchestrator/orchestratorService';
 import { generateProjectPlan } from './server/orchestrator/aiPlanner';
 import { StrategyLabStore } from './server/strategyLabStore';
@@ -23,18 +26,6 @@ import {
 
 const PORT = 3000;
 const SESSION_COOKIE_NAME = 'mevo_session';
-
-interface StoredInquiry {
-  referenceId: string;
-  fullName: string;
-  email: string;
-  organization: string;
-  topic: string;
-  message: string;
-  createdAt: string;
-}
-
-const inquiries: StoredInquiry[] = [];
 
 function parseCookies(cookieHeader: string | undefined): Record<string, string> {
   if (!cookieHeader) return {};
@@ -173,9 +164,12 @@ async function startServer() {
     enforceCentralWorkbenchAuth: true,
   });
 
+  const firestore = getOrchestratorFirestore();
+  const contactInquiryStore = new FirestoreContactInquiryStore(firestore);
+
   const strategyLabStore = new StrategyLabStore();
   app.use('/api/v1/strategy-lab', createStrategyLabRouter(strategyLabStore, resolveCentralUser));
-  const orchestratorStore = createFirestoreOrchestratorStore();
+  const orchestratorStore = createFirestoreOrchestratorStore(firestore);
   const orchestratorService = new OrchestratorService(orchestratorStore);
   app.use('/api/v1/orchestrator', createOrchestratorRouter(orchestratorStore, orchestratorService, resolveCentralUser, generateProjectPlan));
   app.use('/api/v1/charting', createChartingRouter());
@@ -221,7 +215,7 @@ async function startServer() {
   });
 
   // Contact & Early Access Inquiry Endpoint
-  app.post('/api/v1/contact', (req, res) => {
+  app.post('/api/v1/contact', async (req, res) => {
     const body = req.body ?? {};
     const input = {
       fullName: String(body.fullName ?? ''),
@@ -237,17 +231,21 @@ async function startServer() {
       return;
     }
 
-    const referenceId = `MQ-${Date.now().toString(36).toUpperCase()}`;
-    inquiries.push({
-      referenceId,
-      ...input,
-      createdAt: new Date().toISOString(),
-    });
-
-    res.status(201).json({
-      referenceId,
-      status: 'recorded',
-    });
+    const referenceId = `MQ-${randomUUID().replace(/-/g, '').slice(0, 12).toUpperCase()}`;
+    try {
+      await contactInquiryStore.create({
+        referenceId,
+        ...input,
+        createdAt: new Date().toISOString(),
+      });
+      res.status(201).json({ referenceId, status: 'recorded' });
+    } catch (error) {
+      console.error('Failed to persist contact inquiry:', error);
+      res.status(503).json({
+        error: 'INQUIRY_STORAGE_UNAVAILABLE',
+        message: 'Your enquiry could not be saved. Please try again later.',
+      });
+    }
   });
 
   // Central Identity & Paid-Module Entitlement Service

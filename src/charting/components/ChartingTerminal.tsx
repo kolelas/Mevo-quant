@@ -322,9 +322,13 @@ function ChartPanel({ symbol, timeframe, studies, indicatorSettings, indicatorPa
     const oldPrice = isStart ? drawing.price1 : drawing.price2;
     const oldX = isStart ? drawing.x1 : drawing.x2;
     const oldY = isStart ? drawing.y1 : drawing.y2;
-    let oldIndex = oldTime === undefined ? Math.round((oldX - plot.left) / plot.xStep + plot.start - .5) : 0;
-    if (oldTime !== undefined) {
-      for (let i = 1; i < bars.length; i++) if (Math.abs(bars[i].time - oldTime) < Math.abs(bars[oldIndex].time - oldTime)) oldIndex = i;
+    let oldIndex = oldTime === undefined
+      ? Math.max(0, Math.min(bars.length - 1, Math.round((oldX - plot.left) / plot.xStep + plot.start - .5)))
+      : 0;
+    if (oldTime !== undefined && bars.length) {
+      for (let i = 1; i < bars.length; i++) {
+        if (Math.abs(bars[i].time - oldTime) < Math.abs(bars[oldIndex].time - oldTime)) oldIndex = i;
+      }
     }
     const timeStep = key === 'ArrowLeft' ? -1 : key === 'ArrowRight' ? 1 : 0;
     const priceStep = (plot.high - plot.low) / 200;
@@ -463,7 +467,7 @@ function ChartPanel({ symbol, timeframe, studies, indicatorSettings, indicatorPa
               const ay=drawing.price1===undefined?drawing.y1:plot.y(drawing.price1);
               const by=drawing.price2===undefined?drawing.y2:plot.y(drawing.price2);
               const handle = (x:number,y:number,which:'start'|'end',label:string) => <g key={which}>
-                <circle cx={x} cy={y} r="13" fill="transparent" className="mevo-chart-anchor-hitarea" role="slider" tabIndex={drawing.locked ? -1 : 0} aria-label={label} aria-valuetext="Use arrow keys to adjust one bar or one price step" onPointerDown={(event)=>beginAnchorDrag(event,drawing,which)} onKeyDown={(event)=>nudgeDrawingAnchor(event,drawing,which)}/>
+                <circle cx={x} cy={y} r="13" fill="transparent" className="mevo-chart-anchor-hitarea" role="button" tabIndex={drawing.locked ? -1 : 0} aria-label={label + '. Use arrow keys to adjust one bar or one price step'} aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown" onPointerDown={(event)=>beginAnchorDrag(event,drawing,which)} onKeyDown={(event)=>nudgeDrawingAnchor(event,drawing,which)}/>
                 <circle cx={x} cy={y} r="5" className="mevo-chart-anchor-handle-visual" pointerEvents="none"/>
               </g>;
               return <g key={'handles-'+drawing.id} className="mevo-chart-anchor-handles">

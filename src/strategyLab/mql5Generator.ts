@@ -376,11 +376,32 @@ export function generateIndicatorMql5(spec: StrategySpecification): string {
   lines.push(`   double baseSeries[];`);
   lines.push(`   ArraySetAsSeries(baseSeries, true);`);
   lines.push(`   if(CopyBuffer(ExtBaseHandle, 0, 0, rates_total, baseSeries) < rates_total) return(prev_calculated);`);
+  if (ib.mtfEnabled) {
+    const mtfTf = toMql5Timeframe(ib.mtfTimeframe);
+    lines.push(`   double mtfSeries[];`);
+    lines.push(`   ArraySetAsSeries(mtfSeries, true);`);
+    lines.push(`   int mtfBars = Bars(_Symbol, ${mtfTf});`);
+    lines.push(`   if(mtfBars <= 1) return(prev_calculated);`);
+    lines.push(`   if(CopyBuffer(ExtMtfHandle, 0, 0, mtfBars, mtfSeries) < mtfBars) return(prev_calculated);`);
+  }
   lines.push(``);
   lines.push(`   int start = (prev_calculated > 0) ? rates_total - prev_calculated + 1 : rates_total - 1;`);
   lines.push(`   if(start >= rates_total) start = rates_total - 1;`);
   lines.push(`   for(int i = start; i >= 0; i--)`);
   lines.push(`   {`);
+  if (ib.mtfEnabled) {
+    const mtfTf = toMql5Timeframe(ib.mtfTimeframe);
+    lines.push(`      int mtfShift = iBarShift(_Symbol, ${mtfTf}, time[i], false);`);
+    lines.push(`      int closedMtfShift = mtfShift + 1; // Use only a fully closed higher-timeframe bar.`);
+    lines.push(`      if(mtfShift < 0 || closedMtfShift >= ArraySize(mtfSeries))`);
+    lines.push(`      {`);
+    buffers.forEach((_, idx) => lines.push(`         ExtBuffer${idx}[i] = EMPTY_VALUE;`));
+    lines.push(`         continue;`);
+    lines.push(`      }`);
+    lines.push(`      double MtfValue = mtfSeries[closedMtfShift];`);
+  } else {
+    lines.push(`      double MtfValue = baseSeries[i];`);
+  }
   lines.push(`      double RsiValue = baseSeries[i];`);
   lines.push(`      double FastValue = close[i];`);
   lines.push(`      double SlowValue = (i > 0) ? close[i - 1] : close[i];`);

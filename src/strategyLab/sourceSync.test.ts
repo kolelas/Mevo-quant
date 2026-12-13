@@ -384,3 +384,70 @@ test('generated numeric input parameters reject non-finite values', () => {
   const validation = validateSpecAgainstSchema(spec);
   assert.ok(validation.errors.some((error) => error.path === '$.inputParameters[0].value' && error.message.includes('finite numeric value')));
 });
+
+test('custom indicator MTF generation copies and timestamp-aligns completed higher-timeframe values', () => {
+  const spec = buildDefaultIndicatorSpec('mtf-alignment', 'MTF Alignment');
+  spec.indicatorBuilder.mtfEnabled = true;
+  spec.indicatorBuilder.mtfTimeframe = 'H4';
+  spec.indicatorBuilder.formulaExpression = 'MtfValue';
+  const source = generateMql5FromSpec(spec);
+  assert.match(source, /CopyBuffer\(ExtMtfHandle, 0, 0, mtfBars, mtfSeries\) < mtfBars/);
+  assert.match(source, /iBarShift\(_Symbol, PERIOD_H4, time\[i\], false\)/);
+  assert.match(source, /int closedMtfShift = mtfShift \+ 1/);
+  assert.match(source, /double MtfValue = mtfSeries\[closedMtfShift\]/);
+  assert.match(source, /double computed = MtfValue;/);
+  assert.match(source, /ExtBuffer0\[i\] = EMPTY_VALUE;/);
+});
+
+test('custom indicator without MTF uses the base series for MtfValue', () => {
+  const spec = buildDefaultIndicatorSpec('mtf-disabled', 'MTF Disabled');
+  spec.indicatorBuilder.mtfEnabled = false;
+  spec.indicatorBuilder.formulaExpression = 'MtfValue';
+  const source = generateMql5FromSpec(spec);
+  assert.match(source, /double MtfValue = baseSeries\[i\]/);
+  assert.equal(source.includes('ExtMtfHandle'), false);
+});
+
+test('custom indicator rejects MTF timeframe that is not higher than primary timeframe', () => {
+  const spec = buildDefaultIndicatorSpec('mtf-timeframe-validation', 'MTF Timeframe Validation');
+  spec.primaryTimeframe = 'H1';
+  spec.indicatorBuilder.mtfEnabled = true;
+  spec.indicatorBuilder.mtfTimeframe = 'M15';
+  const project = createStarterProjectData({
+    id: 'mtf-timeframe-validation',
+    ownerId: 'test-user',
+    name: 'MTF Timeframe Validation',
+    projectType: 'indicator',
+    mql5Generator: generateMql5FromSpec,
+  });
+  const result = validateProject({ ...project, spec });
+  assert.ok(result.specification.issues.some((issue) => issue.message.includes('must be higher than primary timeframe')));
+});
+
+test('static validation detects declared MTF handles that are not copied or time-aligned', () => {
+  const project = createStarterProjectData({
+    id: 'mtf-static-validation',
+    ownerId: 'test-user',
+    name: 'MTF Static Validation',
+    projectType: 'indicator',
+    mql5Generator: generateMql5FromSpec,
+  });
+  const validSource = generateMql5FromSpec({
+    ...project.spec,
+    indicatorBuilder: { ...project.spec.indicatorBuilder, mtfEnabled: true, mtfTimeframe: 'H4' },
+  });
+  const valid = validateProject({ ...project, files: project.files.map((file) =>
+    file.language === 'mql5' ? { ...file, content: validSource } : file
+  ) });
+  assert.equal(valid.staticCode.issues.some((issue) => issue.code.startsWith('MQL5_MTF_')), false);
+
+  const invalidSource = validSource.replace(/CopyBuffer\(ExtMtfHandle, 0, 0, mtfBars, mtfSeries\)/, 'CopyBuffer(ExtBaseHandle, 0, 0, mtfBars, mtfSeries)')
+    .replace(/iBarShift\(_Symbol, PERIOD_H4, time\[i\], false\)/, 'Bars(_Symbol, PERIOD_H4)')
+    .replace('mtfShift + 1', 'mtfShift');
+  const invalid = validateProject({ ...project, files: project.files.map((file) =>
+    file.language === 'mql5' ? { ...file, content: invalidSource } : file
+  ) });
+  assert.ok(invalid.staticCode.issues.some((issue) => issue.code === 'MQL5_MTF_BUFFER_NOT_COPIED'));
+  assert.ok(invalid.staticCode.issues.some((issue) => issue.code === 'MQL5_MTF_TIME_ALIGNMENT_MISSING'));
+  assert.ok(invalid.staticCode.issues.some((issue) => issue.code === 'MQL5_MTF_CLOSED_BAR_OFFSET_MISSING'));
+});

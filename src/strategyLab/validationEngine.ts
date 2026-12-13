@@ -196,6 +196,38 @@ function checkStaticMql5Syntax(
         filePath,
       });
     }
+    if (/\bExtMtfHandle\b/.test(source)) {
+      if (!/CopyBuffer\(\s*ExtMtfHandle\s*,/.test(source)) {
+        issues.push({
+          id: 'mql5-mtf-copybuffer',
+          layer: 'staticCode',
+          severity: 'error',
+          code: 'MQL5_MTF_BUFFER_NOT_COPIED',
+          message: 'MTF indicator handle is declared but its data is never copied into a calculation buffer.',
+          filePath,
+        });
+      }
+      if (!/iBarShift\(\s*_Symbol\s*,/.test(source)) {
+        issues.push({
+          id: 'mql5-mtf-alignment',
+          layer: 'staticCode',
+          severity: 'error',
+          code: 'MQL5_MTF_TIME_ALIGNMENT_MISSING',
+          message: 'MTF indicator values must be aligned to chart bars using their timestamps.',
+          filePath,
+        });
+      }
+      if (!/mtfShift\s*\+\s*1/.test(source)) {
+        issues.push({
+          id: 'mql5-mtf-closed-bar',
+          layer: 'staticCode',
+          severity: 'error',
+          code: 'MQL5_MTF_CLOSED_BAR_OFFSET_MISSING',
+          message: 'MTF mapping must use the previous completed higher-timeframe bar to avoid future-data leakage.',
+          filePath,
+        });
+      }
+    }
   } else {
     if (!/\bint\s+OnInit\s*\(/.test(source)) {
       issues.push({

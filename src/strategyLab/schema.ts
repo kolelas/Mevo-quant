@@ -851,7 +851,7 @@ function validateFormulaSyntax(formula: string): string | null {
     return 'Formula expression contains empty parentheses "()".';
   }
   // Only documented input series and pure math functions are supported.
-  const allowedVariables = new Set(['iRSI_Val', 'RsiValue', 'FastValue', 'SlowValue']);
+  const allowedVariables = new Set(['iRSI_Val', 'RsiValue', 'FastValue', 'SlowValue', 'MtfValue']);
   const allowedFunctions = new Set(['MathAbs', 'MathMax', 'MathMin', 'MathPow', 'MathSqrt', 'MathLog', 'MathExp']);
   const tokens = trimmed.match(/[A-Za-z_][A-Za-z0-9_]*|(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?|[^\s]/g) ?? [];
   const reconstructed = tokens.join('');
@@ -861,7 +861,7 @@ function validateFormulaSyntax(formula: string): string | null {
     if (/^[A-Za-z_]/.test(token)) {
       if (allowedVariables.has(token)) continue;
       if (allowedFunctions.has(token) && tokens[i + 1] === '(') continue;
-      return 'Unsupported formula identifier: ' + token + '. Use iRSI_Val, RsiValue, FastValue, SlowValue, or a supported Math function.';
+      return 'Unsupported formula identifier: ' + token + '. Use iRSI_Val, RsiValue, FastValue, SlowValue, MtfValue, or a supported Math function.';
     }
     const isNumber = /^(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(token);
     const isOperator = new Set(['(', ')', '+', '-', '*', '/', '%', ',']).has(token);
@@ -1077,6 +1077,18 @@ export function validateSpecAgainstSchema(spec: unknown): SchemaValidationResult
         path: '$.indicatorBuilder.baseSourceKind',
         message: `Base source "${builder.baseSourceKind}" is not yet supported by the generated native indicator-handle path. Choose a supported native indicator source.`,
       });
+    }
+    if (builder.mtfEnabled === true &&
+      typeof typed.primaryTimeframe === 'string' &&
+      typeof builder.mtfTimeframe === 'string') {
+      const primaryRank = TIMEFRAME_ENUM.indexOf(typed.primaryTimeframe as typeof TIMEFRAME_ENUM[number]);
+      const mtfRank = TIMEFRAME_ENUM.indexOf(builder.mtfTimeframe as typeof TIMEFRAME_ENUM[number]);
+      if (primaryRank >= 0 && mtfRank >= 0 && mtfRank <= primaryRank) {
+        errors.push({
+          path: '$.indicatorBuilder.mtfTimeframe',
+          message: `MTF timeframe "${builder.mtfTimeframe}" must be higher than primary timeframe "${typed.primaryTimeframe}" to prevent lower/equal-timeframe mapping.`,
+        });
+      }
     }
     if (Array.isArray(builder.buffers)) {
       if (builder.buffers.length < 1) {

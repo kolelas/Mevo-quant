@@ -88,3 +88,11 @@ Before calling this production-ready:
 - Selecting a drawing on the chart opens the Drawing Manager and selects that object. Its name and line colour can be changed in the manager; locked drawings cannot be edited.
 - Colour and name are stored on the drawing object and persist with saved chart workspaces.
 - Existing drawings without a saved colour retain the default violet appearance until changed.
+
+
+## Quick Studies presets and saved-layout navigation
+
+- Quick Studies adds curated Trend, Momentum, Volatility and Volume study sets from the implemented indicator catalogue. It adds to the current selection rather than silently replacing it; Clear studies is a separate explicit action.
+- Presets only request indicators marked available by the indicator engine. The UI does not enable catalogue entries that remain in development.
+- The Charting workspace sidebar's Saved layouts item opens the existing local Saved Workspaces manager. Saved workspaces include symbols, timeframe, panel layout, studies, indicator parameters/instances/styles, drawings and per-chart hidden indicator lines.
+- Persistence remains browser-local and device-specific; there is no account or server synchronization.

@@ -247,6 +247,19 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
     [token]
   );
 
+  // Flush the latest editor state before snapshots, restores, or exports.
+  // This prevents the 700ms autosave debounce from racing those operations.
+  const flushCurrentProject = useCallback(
+    async (project: StrategyLabProject) => {
+      if (saveTimeoutRef.current) {
+        clearTimeout(saveTimeoutRef.current);
+        saveTimeoutRef.current = null;
+      }
+      await persistProject(project, saveRevisionRef.current);
+    },
+    [persistProject]
+  );
+
   const queueSave = useCallback(
     (updated: StrategyLabProject) => {
       setCurrentProject(updated);
@@ -564,6 +577,7 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
     if (!currentProject) return;
     try {
       setSaving(true);
+      await flushCurrentProject(currentProject);
       const resp = await strategyLabApi.saveVersion(token || '', currentProject.id, label);
       setCurrentProject(resp.project);
       setProjects((prev) => prev.map((p) => (p.id === resp.project.id ? resp.project : p)));
@@ -579,7 +593,11 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
     if (!currentProject) return;
     try {
       setSaving(true);
+      await flushCurrentProject(currentProject);
       const resp = await strategyLabApi.restoreVersion(token || '', currentProject.id, versionId);
+      pendingSaveRef.current = null;
+      setSaveState('saved');
+      setSaveError(null);
       setCurrentProject(resp.project);
       setProjects((prev) => prev.map((p) => (p.id === resp.project.id ? resp.project : p)));
       showToast('Version restored.');
@@ -595,6 +613,7 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
     if (!currentProject) return;
     try {
       setSaving(true);
+      await flushCurrentProject(currentProject);
       const resp = await strategyLabApi.exportQuantLab(token || '', currentProject.id);
       setExportPackage(resp.exportPackage);
       setCurrentProject(resp.project);

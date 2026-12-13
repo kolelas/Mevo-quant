@@ -21,7 +21,7 @@ import {
   STRATEGY_SPEC_JSON_SCHEMA_2020_12,
   validateSpecAgainstSchema,
 } from './schema';
-import { getNodeParameterSummary, normalizeComponentParamValue, searchComponentCatalog } from './componentCatalog';
+import { ComponentCatalogItem, getNodeParameterSummary, normalizeComponentParamValue, searchComponentCatalog } from './componentCatalog';
 import { SourceFileRecord, StrategySpecification, VisualGraphState } from './types';
 import {
   isMql5SourceInSync,
@@ -1326,7 +1326,7 @@ test('Visual Builder parameter values respect catalog types, options and numeric
 
 
 test('Visual Builder node summaries prioritize timeframe and render catalog option labels', () => {
-  const catalog = {
+  const catalog: ComponentCatalogItem = {
     type: 'EMA',
     category: 'Trend Indicators',
     name: 'EMA',

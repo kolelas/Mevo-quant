@@ -451,3 +451,46 @@ test('static validation detects declared MTF handles that are not copied or time
   assert.ok(invalid.staticCode.issues.some((issue) => issue.code === 'MQL5_MTF_TIME_ALIGNMENT_MISSING'));
   assert.ok(invalid.staticCode.issues.some((issue) => issue.code === 'MQL5_MTF_CLOSED_BAR_OFFSET_MISSING'));
 });
+
+test('native indicator named output buffers map to MetaTrader native buffer slots', () => {
+  const spec = structuredClone(makeProject().spec);
+  spec.indicators = [
+    { id: 'ind-adx-map', kind: 'ADX', label: 'ADX', timeframe: 'CURRENT', params: { period: 14 }, outputBuffers: ['Main', 'PlusDI', 'MinusDI'] },
+    { id: 'ind-macd-map', kind: 'MACD', label: 'MACD', timeframe: 'CURRENT', params: { fastEma: 12, slowEma: 26, signalPeriod: 9 }, outputBuffers: ['Main', 'Signal'] },
+    { id: 'ind-ichi-map', kind: 'Ichimoku', label: 'Ichimoku', timeframe: 'CURRENT', params: { tenkan: 9, kijun: 26, senkou: 52 }, outputBuffers: ['Tenkan', 'Kijun', 'SenkouA', 'SenkouB', 'Chikou'] },
+    { id: 'ind-bands-map', kind: 'BollingerBands', label: 'Bands', timeframe: 'CURRENT', params: { period: 20, deviation: 2 }, outputBuffers: ['Main', 'UpperBand', 'LowerBand'] },
+  ];
+  const generated = generateMql5FromSpec(spec);
+  assert.match(generated, /ind_adx_map_Buf1\[1\]/);
+  assert.match(generated, /ind_macd_map_Buf1\[1\]/);
+  assert.match(generated, /ind_ichi_map_Buf4\[1\]/);
+  assert.match(generated, /ind_bands_map_Buf2\[1\]/);
+});
+
+test('custom indicator initializes plot empty values and releases base handle when MTF initialization fails', () => {
+  const spec = buildDefaultIndicatorSpec('indicator-lifecycle', 'Indicator Lifecycle');
+  spec.indicatorBuilder.mtfEnabled = true;
+  const source = generateMql5FromSpec(spec);
+  assert.match(source, /PlotIndexSetDouble\(0, PLOT_EMPTY_VALUE, EMPTY_VALUE\)/);
+  assert.match(source, /IndicatorRelease\(ExtBaseHandle\);[\s\S]*ExtBaseHandle = INVALID_HANDLE;[\s\S]*return\(INIT_FAILED\)/);
+});
+
+test('static validation detects indicator plot count and buffer binding mismatches', () => {
+  const project = createStarterProjectData({
+    id: 'indicator-buffer-validation',
+    ownerId: 'test-user',
+    name: 'Indicator Buffer Validation',
+    projectType: 'indicator',
+    mql5Generator: generateMql5FromSpec,
+  });
+  const validSource = generateMql5FromSpec(project.spec);
+  const invalidSource = validSource
+    .replace('#property indicator_plots   2', '#property indicator_plots   1')
+    .replace('SetIndexBuffer(1, ExtBuffer1, INDICATOR_DATA);', 'SetIndexBuffer(2, ExtBuffer1, INDICATOR_DATA);');
+  const report = validateProject({ ...project, files: project.files.map((file) =>
+    file.language === 'mql5' ? { ...file, content: invalidSource } : file
+  ) });
+  assert.ok(report.staticCode.issues.some((issue) => issue.code === 'MQL5_BUFFER_PLOT_COUNT_MISMATCH'));
+  assert.ok(report.staticCode.issues.some((issue) => issue.code === 'MQL5_BUFFER_BINDING_INVALID'));
+  assert.ok(report.staticCode.issues.some((issue) => issue.code === 'MQL5_BUFFER_BINDING_INCOMPLETE'));
+});

@@ -196,6 +196,48 @@ function checkStaticMql5Syntax(
         filePath,
       });
     }
+    const declaredBuffers = source.match(/#property\s+indicator_buffers\s+(\d+)/);
+    const declaredPlots = source.match(/#property\s+indicator_plots\s+(\d+)/);
+    if (declaredBuffers && declaredPlots && declaredBuffers[1] !== declaredPlots[1]) {
+      issues.push({
+        id: 'mql5-buffer-plot-count',
+        layer: 'staticCode',
+        severity: 'error',
+        code: 'MQL5_BUFFER_PLOT_COUNT_MISMATCH',
+        message: 'Indicator buffer and plot counts must match for the generated one-buffer-per-plot layout.',
+        filePath,
+      });
+    }
+    if (declaredBuffers) {
+      const expectedCount = Number(declaredBuffers[1]);
+      const bindings = [...source.matchAll(/SetIndexBuffer\(\s*(\d+)\s*,\s*ExtBuffer(\d+)\s*,\s*INDICATOR_DATA\s*\)/g)];
+      const boundIndexes = new Set<number>();
+      for (const binding of bindings) {
+        const plotIndex = Number(binding[1]);
+        const variableIndex = Number(binding[2]);
+        if (plotIndex !== variableIndex || plotIndex >= expectedCount || boundIndexes.has(plotIndex)) {
+          issues.push({
+            id: 'mql5-buffer-binding-' + plotIndex,
+            layer: 'staticCode',
+            severity: 'error',
+            code: 'MQL5_BUFFER_BINDING_INVALID',
+            message: 'Each indicator buffer must be bound exactly once to the matching zero-based plot index.',
+            filePath,
+          });
+        }
+        boundIndexes.add(plotIndex);
+      }
+      if (boundIndexes.size !== expectedCount || Array.from({ length: expectedCount }, (_, index) => index).some((index) => !boundIndexes.has(index))) {
+        issues.push({
+          id: 'mql5-buffer-binding-incomplete',
+          layer: 'staticCode',
+          severity: 'error',
+          code: 'MQL5_BUFFER_BINDING_INCOMPLETE',
+          message: 'Every declared indicator buffer must have one matching SetIndexBuffer binding.',
+          filePath,
+        });
+      }
+    }
     if (/\bExtMtfHandle\b/.test(source)) {
       if (!/CopyBuffer\(\s*ExtMtfHandle\s*,/.test(source)) {
         issues.push({

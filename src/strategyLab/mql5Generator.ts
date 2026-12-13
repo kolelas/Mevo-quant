@@ -120,6 +120,18 @@ function usesHandle(ind: IndicatorDefinitionSpec): boolean {
   return !['VWAP', 'TickVolume', 'SupportResistance', 'PivotLevels', 'Fibonacci', 'PriceAction'].includes(ind.kind);
 }
 
+function nativeIndicatorBufferIndex(ind: IndicatorDefinitionSpec, bufferName: string, fallbackIndex: number): number {
+  const name = bufferName.trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+  const maps: Partial<Record<IndicatorDefinitionSpec['kind'], Record<string, number>>> = {
+    ADX: { main: 0, adx: 0, plusdi: 1, minusdi: 2 },
+    Ichimoku: { tenkan: 0, tenkansen: 0, kijun: 1, kijunsen: 1, senkoua: 2, senkouspana: 2, senkoub: 3, senkouspanb: 3, chikou: 4, chikouspan: 4 },
+    MACD: { main: 0, macd: 0, signal: 1 },
+    Stochastic: { main: 0, k: 0, signal: 1, d: 1 },
+    BollingerBands: { main: 0, middle: 0, baseline: 0, upper: 1, upperband: 1, lower: 2, lowerband: 2 },
+  };
+  return maps[ind.kind]?.[name] ?? fallbackIndex;
+}
+
 function operandExpr(
   op: OperandRef | undefined,
   shiftOverride?: number,
@@ -151,8 +163,12 @@ function operandExpr(
     if (ind && !usesHandle(ind)) {
       return `Compute_${varBase}(${shift})`;
     }
+    const declaredBufferIndex = ind
+      ? ind.outputBuffers.findIndex((buffer) => buffer.trim().toLowerCase() === op.buffer?.trim().toLowerCase())
+      : -1;
+    const fallbackBufferIndex = Math.max(0, declaredBufferIndex);
     const bufferIndex = ind
-      ? Math.max(0, ind.outputBuffers.findIndex((buffer) => buffer === op.buffer))
+      ? nativeIndicatorBufferIndex(ind, op.buffer ?? '', fallbackBufferIndex)
       : op.buffer === 'Signal' || op.buffer === 'PlusDI'
         ? 1
         : op.buffer === 'MinusDI'
@@ -329,6 +345,7 @@ export function generateIndicatorMql5(spec: StrategySpecification): string {
     lines.push(`   SetIndexBuffer(${idx}, ExtBuffer${idx}, INDICATOR_DATA);`);
     lines.push(`   ArraySetAsSeries(ExtBuffer${idx}, true);`);
     lines.push(`   PlotIndexSetString(${idx}, PLOT_LABEL, ${mql5StringLiteral(buf.name)});`);
+    lines.push(`   PlotIndexSetDouble(${idx}, PLOT_EMPTY_VALUE, EMPTY_VALUE);`);
     if (buf.plotType === 'ARROW') {
       lines.push(`   PlotIndexSetInteger(${idx}, PLOT_ARROW, 159);`);
     }
@@ -338,7 +355,12 @@ export function generateIndicatorMql5(spec: StrategySpecification): string {
   lines.push(`   if(ExtBaseHandle == INVALID_HANDLE) return(INIT_FAILED);`);
   if (ib.mtfEnabled) {
     lines.push(`   ExtMtfHandle = ${buildIndicatorHandleCall({ ...primaryInd, timeframe: ib.mtfTimeframe })};`);
-    lines.push(`   if(ExtMtfHandle == INVALID_HANDLE) return(INIT_FAILED);`);
+    lines.push(`   if(ExtMtfHandle == INVALID_HANDLE)`);
+    lines.push(`   {`);
+    lines.push(`      IndicatorRelease(ExtBaseHandle);`);
+    lines.push(`      ExtBaseHandle = INVALID_HANDLE;`);
+    lines.push(`      return(INIT_FAILED);`);
+    lines.push(`   }`);
   }
   lines.push(`   return(INIT_SUCCEEDED);`);
   lines.push(`}`);

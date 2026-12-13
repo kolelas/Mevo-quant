@@ -323,6 +323,18 @@ test('14. Invalid custom indicator formula, hex color, or duplicate buffer setup
 
 // --- Migration Tests (Tests 15-17) ---
 
+test('14b. Custom indicator formulas accept documented variables and reject unsupported code', () => {
+  const valid = cloneSpec(buildDefaultIndicatorSpec());
+  valid.indicatorBuilder.formulaExpression = 'MathMax(MathAbs(FastValue - SlowValue), iRSI_Val / 2.0)';
+  assert.equal(validateSpecAgainstSchema(valid).valid, true);
+  for (const formula of ['AccountInfoDouble(ACCOUNT_EQUITY)', 'FastValue; Alert("x")', 'UnknownSeries + 1']) {
+    const invalid = cloneSpec(buildDefaultIndicatorSpec());
+    invalid.indicatorBuilder.formulaExpression = formula;
+    const result = validateSpecAgainstSchema(invalid);
+    assert.equal(result.valid, false, 'Expected formula to be rejected: ' + formula);
+    assert.ok(result.errors.some((error) => error.path === '$.indicatorBuilder.formulaExpression'));
+  }
+});
 test('15. Valid migration from v0.8 and v0.9 to v1.0.0 preserves user settings and logic', () => {
   const base = buildDefaultExampleStrategySpec('proj-legacy', 'Legacy EMA Reversal');
 

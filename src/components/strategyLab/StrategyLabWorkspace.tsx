@@ -222,6 +222,7 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
   activeProjectIdRef.current = currentProjectId;
   const localProjectServerIdRef = useRef<string | null>(null);
   const saveQueueRef = useRef<Promise<void>>(Promise.resolve());
+  const projectLifecycleLockRef = useRef(false);
 
   // Make a locally-created offline starter project eligible for the Retry action.
   useEffect(() => {
@@ -459,112 +460,156 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
     showToast('Local recovery copy discarded.');
   };
 
-  // Switch active project
+  // Switch only after the active project is safely persisted. Lock prevents
+  // overlapping lifecycle actions from racing one another.
   const handleSelectProject = async (projId: string) => {
     const selected = projects.find((p) => p.id === projId);
-    if (!selected || selected.id === activeProjectIdRef.current) return;
-
+    if (!selected || selected.id === activeProjectIdRef.current || projectLifecycleLockRef.current) return;
+    projectLifecycleLockRef.current = true;
     const activeId = activeProjectIdRef.current;
     const pending = activeId
       ? pendingSavesByProjectRef.current.get(activeId) ||
         (pendingSaveRef.current?.id === activeId ? pendingSaveRef.current : null)
       : null;
-    if (pending) {
-      try {
-        await flushCurrentProject(pending);
-      } catch {
-        showToast('Project switch cancelled: the current project still has unsaved changes. Retry saving before switching.');
-        return;
-      }
-    }
+    try {
+      if (pending) await flushCurrentProject(pending);
+      if (activeProjectIdRef.current !== activeId) return;
 
-    setCurrentProjectId(selected.id);
-    setCurrentProject(selected);
-    pendingSaveRef.current = pendingSavesByProjectRef.current.get(selected.id) || null;
-    const recovery = readStrategyProjectRecoveryDraft(selected.id);
-    const serverUpdatedAt = Date.parse(selected.updatedAt);
-    setRecoveryCandidate(
-      recovery && (!Number.isFinite(serverUpdatedAt) || Date.parse(recovery.savedAt) > serverUpdatedAt)
-        ? recovery
-        : null
-    );
-    setSaveState(pendingSaveRef.current ? 'unsaved' : 'saved');
-    setSaveError(null);
-    navigate(`/strategy-lab/${selected.id}`);
+      setCurrentProjectId(selected.id);
+      setCurrentProject(selected);
+      pendingSaveRef.current = pendingSavesByProjectRef.current.get(selected.id) || null;
+      const recovery = readStrategyProjectRecoveryDraft(selected.id);
+      const serverUpdatedAt = Date.parse(selected.updatedAt);
+      setRecoveryCandidate(
+        recovery && (!Number.isFinite(serverUpdatedAt) || Date.parse(recovery.savedAt) > serverUpdatedAt)
+          ? recovery
+          : null
+      );
+      setSaveState(pendingSaveRef.current ? 'unsaved' : 'saved');
+      setSaveError(null);
+      navigate(`/strategy-lab/${selected.id}`);
+    } catch {
+      showToast('Project switch cancelled: the current project still has unsaved changes. Retry saving before switching.');
+    } finally {
+      projectLifecycleLockRef.current = false;
+    }
   };
 
-  // Create new project
+  // Create a project only after the current project's pending edits are safe.
   const handleCreateProject = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newProjectName.trim()) return;
+    if (!newProjectName.trim() || projectLifecycleLockRef.current) return;
+    projectLifecycleLockRef.current = true;
+    const sourceProject = currentProject;
     try {
       setSaving(true);
+      if (sourceProject && pendingSavesByProjectRef.current.has(sourceProject.id)) {
+        await flushCurrentProject(sourceProject);
+      }
+      if (sourceProject && activeProjectIdRef.current !== sourceProject.id) return;
       const resp = await strategyLabApi.createProject(token || '', {
         name: newProjectName.trim(),
         projectType: newProjectType,
         description: newProjectDesc.trim() || undefined,
       });
       const created = resp.project;
-      setProjects((prev) => [created, ...prev]);
+      setProjects((prev) => [created, ...prev.filter((p) => p.id !== created.id)]);
       setCurrentProject(created);
       setCurrentProjectId(created.id);
+      pendingSaveRef.current = null;
+      setRecoveryCandidate(null);
+      setSaveState('saved');
+      setSaveError(null);
       setShowNewProjectModal(false);
       setNewProjectName('');
       setNewProjectDesc('');
       navigate(`/strategy-lab/${created.id}`);
       showToast(`Project "${created.name}" created successfully.`);
     } catch {
-      showToast('Failed to create project on server.');
+      showToast('Project creation failed. Your current project and its local recovery copy were retained.');
     } finally {
       setSaving(false);
+      projectLifecycleLockRef.current = false;
     }
   };
 
-  // Duplicate project
+  // Duplicate the server's latest persisted version, never a stale pre-autosave copy.
   const handleDuplicateProject = async () => {
-    if (!currentProject) return;
+    const sourceProject = currentProject;
+    if (!sourceProject || projectLifecycleLockRef.current) return;
+    projectLifecycleLockRef.current = true;
     try {
       setSaving(true);
-      const resp = await strategyLabApi.duplicateProject(token || '', currentProject.id);
+      if (pendingSavesByProjectRef.current.has(sourceProject.id)) {
+        await flushCurrentProject(sourceProject);
+      }
+      if (activeProjectIdRef.current !== sourceProject.id) return;
+      const resp = await strategyLabApi.duplicateProject(token || '', sourceProject.id);
       const duplicated = resp.project;
-      setProjects((prev) => [duplicated, ...prev]);
+      setProjects((prev) => [duplicated, ...prev.filter((p) => p.id !== duplicated.id)]);
       setCurrentProject(duplicated);
       setCurrentProjectId(duplicated.id);
+      pendingSaveRef.current = null;
+      setRecoveryCandidate(null);
+      setSaveState('saved');
+      setSaveError(null);
       navigate(`/strategy-lab/${duplicated.id}`);
       showToast(`Duplicated project as "${duplicated.name}".`);
     } catch {
-      showToast('Failed to duplicate project.');
+      showToast('Duplicate failed. Your original project and pending edits were retained.');
     } finally {
       setSaving(false);
+      projectLifecycleLockRef.current = false;
     }
   };
 
-  // Delete project
+  // Persist pending edits before deletion; remove local recovery only after server success.
   const handleDeleteProject = async () => {
-    if (!currentProject) return;
+    const target = currentProject;
+    if (!target || projectLifecycleLockRef.current) return;
     if (projects.length <= 1) {
       showToast('Cannot delete the last remaining project in your workspace.');
       return;
     }
-    const confirmDelete = window.confirm(
-      `Are you sure you want to delete project "${currentProject.name}"?`
-    );
+    const confirmDelete = window.confirm(`Are you sure you want to delete project "${target.name}"?`);
     if (!confirmDelete) return;
-
+    projectLifecycleLockRef.current = true;
     try {
       setSaving(true);
-      await strategyLabApi.deleteProject(token || '', currentProject.id);
-      const remaining = projects.filter((p) => p.id !== currentProject.id);
-      setProjects(remaining);
+      if (pendingSavesByProjectRef.current.has(target.id)) await flushCurrentProject(target);
+      if (activeProjectIdRef.current !== target.id) return;
+      await strategyLabApi.deleteProject(token || '', target.id);
+      const remaining = projects.filter((p) => p.id !== target.id);
       const next = remaining[0];
+      if (!next) throw new Error('Cannot delete the last remaining project.');
+      const timer = saveTimersByProjectRef.current.get(target.id);
+      if (timer) clearTimeout(timer);
+      saveTimersByProjectRef.current.delete(target.id);
+      pendingSavesByProjectRef.current.delete(target.id);
+      saveRevisionsByProjectRef.current.delete(target.id);
+      clearStrategyProjectRecoveryDraft(target.id);
+      if (pendingSaveRef.current?.id === target.id) pendingSaveRef.current = null;
+      setProjects(remaining);
       setCurrentProject(next);
       setCurrentProjectId(next.id);
+      const nextPending = pendingSavesByProjectRef.current.get(next.id) || null;
+      pendingSaveRef.current = nextPending;
+      setSaveState(nextPending ? 'unsaved' : 'saved');
+      setSaveError(null);
+      const recovery = readStrategyProjectRecoveryDraft(next.id);
+      const nextServerUpdatedAt = Date.parse(next.updatedAt);
+      setRecoveryCandidate(
+        recovery && (!Number.isFinite(nextServerUpdatedAt) || Date.parse(recovery.savedAt) > nextServerUpdatedAt)
+          ? recovery
+          : null
+      );
       navigate(`/strategy-lab/${next.id}`);
       showToast('Project deleted.');
     } catch {
-      showToast('Failed to delete project.');
+      showToast('Delete failed. The project and its recovery data were retained.');
     } finally {
       setSaving(false);
+      projectLifecycleLockRef.current = false;
     }
   };
 

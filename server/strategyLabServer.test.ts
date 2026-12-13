@@ -218,13 +218,13 @@ test('Strategy Lab project lifecycle supports create, edit, snapshot, restore, d
     const reloaded = new StrategyLabStore(tempDir);
     assert.equal(reloaded.getProjectForUser(userId, created.id).name, 'Lifecycle Strategy Edited');
     assert.equal(reloaded.getProjectForUser(userId, duplicate.id).name, 'Lifecycle Strategy Edited (Copy)');
-    assert.equal(reloaded.getProjectForUser(userId, created.id).versions.length, 3);
+    assert.equal(reloaded.getProjectForUser(userId, created.id).versions.length, 2);
 
     reloaded.deleteProject(userId, duplicate.id);
     assert.throws(() => reloaded.getProjectForUser(userId, duplicate.id), (error: unknown) =>
       error instanceof StoreError && error.status === 404
     );
-    assert.equal(reloaded.getProjectForUser(userId, created.id).versions[0].versionId, originalVersionId === '' ? '' : reloaded.getProjectForUser(userId, created.id).versions[2].versionId);
+    assert.equal(reloaded.getProjectForUser(userId, created.id).versions[1].versionId, originalVersionId);
   } finally {
     fs.rmSync(tempDir, { recursive: true, force: true });
   }

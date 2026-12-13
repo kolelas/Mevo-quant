@@ -1528,7 +1528,10 @@ test('Strategy Lab end-to-end offline workflow preserves graph, generated source
     updatedAt: new Date().toISOString(),
   };
   const validation = validateProject(editedProject);
-  assert.equal(validation.valid, true, JSON.stringify(validation.issues));
+  assert.equal(validation.specification.valid, true, JSON.stringify(validation.specification.issues));
+  assert.equal(validation.logical.valid, true, JSON.stringify(validation.logical.issues));
+  assert.equal(validation.staticCode.valid, true, JSON.stringify(validation.staticCode.issues));
+  assert.equal(validation.compiler.connected, false, 'MetaEditor compilation must remain explicitly unclaimed in this environment');
 
   // Save a snapshot, make another change, and restore the snapshot data.
   const snapshot = structuredClone({

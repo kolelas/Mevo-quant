@@ -757,6 +757,34 @@ test('Visual graph removals clear stale sell and confirmation rules', () => {
   assert.equal(noConfirmation.eaConfig.requireEntryConfirmation, false);
 });
 
+test('Removing action and risk nodes clears the corresponding specification rules', () => {
+  const project = createStarterProjectData({
+    id: 'graph-action-removal-sync',
+    ownerId: 'u-1',
+    name: 'Graph Action Removal Sync',
+    projectType: 'expert-advisor',
+    mql5Generator: generateMql5FromSpec,
+  });
+  const removedGraph = {
+    ...project.visualGraph,
+    nodes: project.visualGraph.nodes.filter((node) =>
+      !['BUY_SIGNAL', 'SELL_SIGNAL', 'EXIT_CONDITION', 'STOP_LOSS_RULE', 'TAKE_PROFIT_RULE'].includes(node.data.componentType)
+    ),
+    edges: project.visualGraph.edges.filter((edge) => {
+      const removedIds = new Set(project.visualGraph.nodes
+        .filter((node) => ['BUY_SIGNAL', 'SELL_SIGNAL', 'EXIT_CONDITION', 'STOP_LOSS_RULE', 'TAKE_PROFIT_RULE'].includes(node.data.componentType))
+        .map((node) => node.id));
+      return !removedIds.has(edge.source) && !removedIds.has(edge.target);
+    }),
+  };
+  const mapped = visualGraphToSpec(project.spec, removedGraph);
+  assert.equal(mapped.buyEntryRules.children.length, 0);
+  assert.equal(mapped.sellEntryRules.children.length, 0);
+  assert.equal(mapped.exitRules.children.length, 0);
+  assert.equal(mapped.eaConfig.positionManagement.stopLossMode, 'NONE');
+  assert.equal(mapped.eaConfig.positionManagement.takeProfitMode, 'NONE');
+});
+
 test('Example strategy EMA 50 > EMA 200 + RSI crosses above 30 round-trips graph <-> spec and generates valid MQL5 EA', () => {
   const project = createStarterProjectData({
     id: 'example-ema-rsi',

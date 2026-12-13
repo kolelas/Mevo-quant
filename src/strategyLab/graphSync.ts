@@ -365,6 +365,10 @@ export function visualGraphToSpec(
     }
   }
 
+  if (!buyNode) {
+    next.buyEntryRules = { id: 'buy-root', nodeType: 'group', operator: 'AND', label: 'Buy Entry', children: [] };
+  }
+
   if (sellNode) {
     const incoming = incomingByTarget.get(sellNode.id) ?? [];
     const triggerEdge = incoming.find((e) => e.targetHandle === 'in-trigger') ?? incoming[0];
@@ -401,6 +405,10 @@ export function visualGraphToSpec(
     }
   }
 
+  if (!exitNode) {
+    next.exitRules = { id: 'exit-root', nodeType: 'group', operator: 'OR', label: 'Exit Rules', children: [] };
+  }
+
   if (slNode) {
     const slMode = String(slNode.data.params.mode ?? 'FIXED_PIPS');
     if (slMode === 'FIXED_PIPS' || slMode === 'ATR_MULTIPLE' || slMode === 'SWING') {
@@ -415,6 +423,13 @@ export function visualGraphToSpec(
       next.eaConfig.positionManagement.takeProfitMode = tpMode;
     }
     next.eaConfig.positionManagement.takeProfitValue = Number(tpNode.data.params.value ?? 70);
+  }
+
+  if (!slNode && !smartRiskNode) {
+    next.eaConfig.positionManagement.stopLossMode = 'NONE';
+  }
+  if (!tpNode && !smartRiskNode) {
+    next.eaConfig.positionManagement.takeProfitMode = 'NONE';
   }
 
   if (smartRiskNode) {

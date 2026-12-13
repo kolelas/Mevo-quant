@@ -61,7 +61,7 @@ export function readStrategyProjectRecoveryDraft(
       Array.isArray(value) ||
       (value as Record<string, unknown>).formatVersion !== 1 ||
       typeof (value as Record<string, unknown>).savedAt !== 'string' ||
-      !Number.isFinite(Date.parse((value as Record<string, unknown>).savedAt as string)
+      !Number.isFinite(Date.parse((value as Record<string, unknown>).savedAt as string))
     ) return null;
     const project = (value as Record<string, unknown>).project;
     if (

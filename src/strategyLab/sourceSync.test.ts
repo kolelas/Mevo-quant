@@ -453,18 +453,37 @@ test('static validation detects declared MTF handles that are not copied or time
 });
 
 test('native indicator named output buffers map to MetaTrader native buffer slots', () => {
-  const spec = structuredClone(makeProject().spec);
-  spec.indicators = [
-    { id: 'ind-adx-map', kind: 'ADX', label: 'ADX', timeframe: 'CURRENT', params: { period: 14 }, outputBuffers: ['Main', 'PlusDI', 'MinusDI'] },
-    { id: 'ind-macd-map', kind: 'MACD', label: 'MACD', timeframe: 'CURRENT', params: { fastEma: 12, slowEma: 26, signalPeriod: 9 }, outputBuffers: ['Main', 'Signal'] },
-    { id: 'ind-ichi-map', kind: 'Ichimoku', label: 'Ichimoku', timeframe: 'CURRENT', params: { tenkan: 9, kijun: 26, senkou: 52 }, outputBuffers: ['Tenkan', 'Kijun', 'SenkouA', 'SenkouB', 'Chikou'] },
-    { id: 'ind-bands-map', kind: 'BollingerBands', label: 'Bands', timeframe: 'CURRENT', params: { period: 20, deviation: 2 }, outputBuffers: ['Main', 'UpperBand', 'LowerBand'] },
+  const cases = [
+    { id: 'ind-adx-map', kind: 'ADX' as const, params: { period: 14 }, buffers: ['Main', 'PlusDI', 'MinusDI'], selected: 'PlusDI', expected: /ind_adx_map_Buf1\[1\]/ },
+    { id: 'ind-macd-map', kind: 'MACD' as const, params: { fastEma: 12, slowEma: 26, signalPeriod: 9 }, buffers: ['Main', 'Signal'], selected: 'Signal', expected: /ind_macd_map_Buf1\[1\]/ },
+    { id: 'ind-ichi-map', kind: 'Ichimoku' as const, params: { tenkan: 9, kijun: 26, senkou: 52 }, buffers: ['Tenkan', 'Kijun', 'SenkouA', 'SenkouB', 'Chikou'], selected: 'Chikou', expected: /ind_ichi_map_Buf4\[1\]/ },
+    { id: 'ind-bands-map', kind: 'BollingerBands' as const, params: { period: 20, deviation: 2 }, buffers: ['Main', 'UpperBand', 'LowerBand'], selected: 'LowerBand', expected: /ind_bands_map_Buf2\[1\]/ },
   ];
-  const generated = generateMql5FromSpec(spec);
-  assert.match(generated, /ind_adx_map_Buf1\[1\]/);
-  assert.match(generated, /ind_macd_map_Buf1\[1\]/);
-  assert.match(generated, /ind_ichi_map_Buf4\[1\]/);
-  assert.match(generated, /ind_bands_map_Buf2\[1\]/);
+  for (const item of cases) {
+    const spec = structuredClone(makeProject().spec);
+    spec.indicators = [{
+      id: item.id,
+      kind: item.kind,
+      label: item.kind,
+      timeframe: 'CURRENT',
+      params: item.params,
+      outputBuffers: item.buffers,
+    }];
+    spec.buyEntryRules = {
+      id: 'buffer-map-root',
+      nodeType: 'group',
+      operator: 'AND',
+      children: [{
+        id: 'buffer-map-condition',
+        nodeType: 'comparison',
+        operator: 'GT',
+        label: 'Named buffer check',
+        left: { kind: 'indicator', indicatorId: item.id, buffer: item.selected, shift: 1 },
+        right: { kind: 'constant', constantValue: 0 },
+      }],
+    };
+    assert.match(generateMql5FromSpec(spec), item.expected, item.kind);
+  }
 });
 
 test('custom indicator initializes plot empty values and releases base handle when MTF initialization fails', () => {

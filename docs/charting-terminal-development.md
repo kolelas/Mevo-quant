@@ -11,7 +11,7 @@ The Charting workspace is mounted at \`/charting\` and remains isolated from Str
 - Chart controls: symbol selection per panel and shared timeframe selection.
 - Chart navigation: zoom controls, mouse-wheel zoom anchored to the cursor, drag-to-pan, touch/pointer panning, and reset-to-latest view. The viewport keeps indicator series, candles, session overlays, calendar markers, volume and time labels aligned to the same visible bar range.
 - Drawing tools: per-panel horizontal price levels, two-point trendlines, right-extending rays and price/time rectangles, with a clear-drawings control. New drawings store price and bar-time anchors rather than screen pixels, so they remain attached to the same chart data while zooming and panning. Legacy screen-coordinate drawings continue to render for backward compatibility. Drawings are isolated by chart panel, symbol and timeframe, and are included in saved workspace presets.
-- Workspace persistence: named workspaces stored in browser local storage, capped at 20; RSI/MACD parameter settings and per-chart drawings are included in saved workspaces. Older workspace records load with default indicator settings.
+- Workspace persistence: named workspaces stored in browser local storage, capped at 20; load, rename, duplicate and delete actions are available in the manager. RSI/MACD parameter settings and per-chart drawings are included in saved workspaces. Older workspace records load with default indicator settings.
 - Watchlists: create named symbol lists, select an active list, add/remove supported symbols, and load a selected symbol into a chosen visible chart. Watchlists persist in browser local storage independently of chart workspaces.
 - Data API: \`GET /api/v1/charting/bars\`, with bounded range requests.
 - Data source: deterministic synthetic fixture only.
@@ -79,7 +79,7 @@ Before calling this production-ready:
 
 - Existing chart drawings can be selected from the Drawing Manager and by clicking their visible chart geometry. Selected price levels, trendlines, rays, rectangles and Fibonacci groups receive a distinct highlight; selecting an object in the manager keeps it identifiable on the chart.
 - Undo and redo now update the drawing history state separately from the parent drawing update, avoiding parent-state updates from inside a React state updater.
-- Editing existing drawing anchor values, direct pointer dragging/resizing, duplicate, and keyboard deletion are not yet implemented. Locked drawings remain protected from manager deletion and clear-all operations.
+- Drawing editing: select drawings from the manager or chart; rename and recolour; hide/show; lock/unlock; duplicate unlocked drawings; delete unlocked drawings; and drag complete drawings or individual endpoint handles. Locked drawings are protected from dragging, duplication, editing and deletion. Undo/redo tracks drawing changes.
 
 
 ## Per-drawing colours and names
@@ -96,3 +96,11 @@ Before calling this production-ready:
 - Presets only request indicators marked available by the indicator engine. The UI does not enable catalogue entries that remain in development.
 - The Charting workspace sidebar's Saved layouts item opens the existing local Saved Workspaces manager. Saved workspaces include symbols, timeframe, panel layout, studies, indicator parameters/instances/styles, drawings and per-chart hidden indicator lines.
 - Persistence remains browser-local and device-specific; there is no account or server synchronization.
+
+
+## Drawing and workspace management refinements
+
+- The Drawing Manager can duplicate an unlocked drawing. The copy is offset from the original and is immediately selected so it can be renamed, recoloured or repositioned.
+- Saved Workspaces now support inline rename, duplicate and delete in addition to load. Duplicates preserve the saved chart configuration and use a new ID and timestamp.
+- The 20-workspace cap is enforced when duplicating; users must delete a saved item before making room.
+- All drawing and workspace persistence remains local to the current browser. No cloud synchronization or account-level storage is implied.

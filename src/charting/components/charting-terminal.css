@@ -233,8 +233,10 @@
 
 /* Selected drawing anchors: draggable endpoint controls. */
 .mevo-chart-anchor-handles{pointer-events:none}
-.mevo-chart-anchor-handle{fill:#f4eaff;stroke:#9c65ff;stroke-width:2.5;cursor:grab;pointer-events:all;filter:drop-shadow(0 0 4px rgba(156,101,255,.75))}
-.mevo-chart-anchor-handle:active{cursor:grabbing;fill:#b58cff}
+.mevo-chart-anchor-hitarea{pointer-events:all;cursor:grab;touch-action:none;outline:none}
+.mevo-chart-anchor-hitarea:focus-visible{stroke:#fff;stroke-width:2;stroke-dasharray:2 2}
+.mevo-chart-anchor-handle-visual{fill:#f4eaff;stroke:#9c65ff;stroke-width:2.5;filter:drop-shadow(0 0 4px rgba(156,101,255,.75))}
+.mevo-chart-anchor-hitarea:active{cursor:grabbing}
 
 /* Chart annotation tools */
 .mevo-chart-drawing-vertical{stroke-width:1.6;stroke-dasharray:5 4;opacity:.95}

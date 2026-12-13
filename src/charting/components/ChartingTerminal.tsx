@@ -497,6 +497,10 @@ export function ChartingTerminal() {
   }, []);
 
   useEffect(() => {
+    if (window.location.hash === '#saved-workspaces') setSavedOpen(true);
+  }, []);
+
+  useEffect(() => {
     try { const raw = localStorage.getItem(WATCHLIST_STORAGE_KEY); if (raw) { const parsed = JSON.parse(raw) as Watchlist[]; if (Array.isArray(parsed) && parsed.length) { setWatchlists(parsed.filter((item) => item && typeof item.id === 'string' && typeof item.name === 'string' && Array.isArray(item.symbols)).map((item) => ({ ...item, symbols: item.symbols.filter((symbol) => SYMBOLS.some((entry) => entry.symbol === symbol)) }))); } } } catch { /* invalid watchlist data is ignored */ }
   }, []);
 

@@ -296,3 +296,36 @@ test('indicator output buffer names reject whitespace-only and case-insensitive 
   assert.ok(result.specification.issues.some((issue) => issue.message.includes('Duplicate output buffer')));
   assert.ok(result.specification.issues.some((issue) => issue.message.includes('cannot be blank')));
 });
+
+
+test('indicator applied-price values are allowlisted and safely defaulted in generated source', () => {
+  const spec = buildDefaultIndicatorSpec('applied-price-guard', 'Applied Price Guard');
+  spec.indicators[0].params.appliedPrice = 'PRICE_CLOSE); EventSetTimer(1); //';
+  const project = createStarterProjectData({
+    id: 'applied-price-guard',
+    ownerId: 'test-user',
+    name: 'Applied Price Guard',
+    projectType: 'indicator',
+    mql5Generator: generateMql5FromSpec,
+  });
+  const validation = validateProject({ ...project, spec });
+  assert.ok(validation.specification.issues.some((issue) => issue.message.includes('appliedPrice must be one of')));
+  const source = generateMql5FromSpec(spec);
+  assert.ok(source.includes('iRSI(_Symbol, _Period, 14, PRICE_CLOSE)'));
+  assert.equal(source.includes('EventSetTimer(1)'), false);
+});
+
+test('indicator applied-price accepts documented MQL5 applied-price constants', () => {
+  const spec = buildDefaultIndicatorSpec('applied-price-valid', 'Applied Price Valid');
+  spec.indicators[0].params.appliedPrice = 'PRICE_TYPICAL';
+  const project = createStarterProjectData({
+    id: 'applied-price-valid',
+    ownerId: 'test-user',
+    name: 'Applied Price Valid',
+    projectType: 'indicator',
+    mql5Generator: generateMql5FromSpec,
+  });
+  const validation = validateProject({ ...project, spec });
+  assert.equal(validation.specification.valid, true);
+  assert.ok(generateMql5FromSpec(spec).includes('PRICE_TYPICAL'));
+});

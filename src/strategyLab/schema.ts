@@ -594,6 +594,19 @@ function validateIndicatorParameters(
     return raw;
   };
 
+  if (params.appliedPrice !== undefined) {
+    const allowedAppliedPrices = new Set([
+      'PRICE_CLOSE', 'PRICE_OPEN', 'PRICE_HIGH', 'PRICE_LOW',
+      'PRICE_MEDIAN', 'PRICE_TYPICAL', 'PRICE_WEIGHTED',
+    ]);
+    if (typeof params.appliedPrice !== 'string' || !allowedAppliedPrices.has(params.appliedPrice)) {
+      errors.push({
+        path: `${basePath}.appliedPrice`,
+        message: `${ind.kind} appliedPrice must be one of: ${[...allowedAppliedPrices].join(', ')}.`,
+      });
+    }
+  }
+
   if (['EMA', 'SMA', 'WMA', 'ADX', 'RSI', 'CCI', 'ATR', 'BollingerBands'].includes(ind.kind)) {
     if (params.period === undefined) {
       errors.push({ path: `${basePath}.period`, message: `${ind.kind} requires a "period" parameter.` });

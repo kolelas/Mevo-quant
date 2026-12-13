@@ -41,6 +41,14 @@ function uniqueInputIdentifiers(parameters: StrategySpecification['inputParamete
   });
 }
 
+function toMql5AppliedPrice(value: unknown): string {
+  const allowed = new Set([
+    'PRICE_CLOSE', 'PRICE_OPEN', 'PRICE_HIGH', 'PRICE_LOW',
+    'PRICE_MEDIAN', 'PRICE_TYPICAL', 'PRICE_WEIGHTED',
+  ]);
+  return typeof value === 'string' && allowed.has(value) ? value : 'PRICE_CLOSE';
+}
+
 function toMql5Timeframe(tf: string): string {
   switch (tf) {
     case 'M1':
@@ -78,7 +86,7 @@ function buildIndicatorHandleCall(ind: IndicatorDefinitionSpec): string {
   const sym = ind.symbol ? mql5StringLiteral(ind.symbol) : '_Symbol';
   const period = Number(ind.params.period ?? 14);
   const shift = Number(ind.params.shift ?? 0);
-  const applied = String(ind.params.appliedPrice ?? 'PRICE_CLOSE');
+  const applied = toMql5AppliedPrice(ind.params.appliedPrice);
 
   switch (ind.kind) {
     case 'EMA':

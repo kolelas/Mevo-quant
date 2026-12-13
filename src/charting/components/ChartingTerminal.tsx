@@ -137,6 +137,23 @@ function sanitizeDrawingsByChart(value: unknown): Record<string, Drawing[]> | un
   return result;
 }
 
+function sanitizeIndicatorStyle(value: unknown): IndicatorStyle | undefined {
+  if (!isRecord(value) || !isHexColor(value.color) || !isFiniteNumber(value.lineWidth)
+    || !isFiniteNumber(value.opacity) || !isFiniteNumber(value.fillOpacity)
+    || !['solid', 'dashed', 'dotted'].includes(String(value.lineStyle))) return undefined;
+  const seriesColors = isRecord(value.seriesColors)
+    ? Object.fromEntries(Object.entries(value.seriesColors).filter(([, color]) => isHexColor(color)))
+    : undefined;
+  return {
+    color: value.color,
+    lineWidth: Math.min(8, Math.max(0.5, value.lineWidth)),
+    opacity: Math.min(1, Math.max(0, value.opacity)),
+    fillOpacity: Math.min(1, Math.max(0, value.fillOpacity)),
+    lineStyle: value.lineStyle as IndicatorStyle['lineStyle'],
+    ...(seriesColors ? { seriesColors } : {}),
+  };
+}
+
 function sanitizeSavedWorkspace(value: unknown): SavedWorkspace | null {
   if (!isRecord(value) || typeof value.id !== 'string' || !value.id || value.id.length > 160
     || typeof value.name !== 'string' || !value.name.trim() || typeof value.savedAt !== 'string'
@@ -171,21 +188,23 @@ function sanitizeSavedWorkspace(value: unknown): SavedWorkspace | null {
     && value.indicatorInstances.every((item) => isRecord(item) && typeof item.id === 'string'
       && INDICATOR_CATALOG.some((definition) => definition.id === item.indicatorId)
       && typeof item.visible === 'boolean' && isHexColor(item.color) && isRecord(item.params)
-      && Object.values(item.params).every(isFiniteNumber))) {
+      && Object.values(item.params).every(isFiniteNumber)
+      && (item.style === undefined || sanitizeIndicatorStyle(item.style) !== undefined))) {
     indicatorInstances = value.indicatorInstances.map((item) => ({
       id: String((item as Record<string, unknown>).id),
       indicatorId: (item as Record<string, unknown>).indicatorId as IndicatorId,
       visible: (item as Record<string, unknown>).visible as boolean,
       color: (item as Record<string, unknown>).color as string,
       params: { ...((item as Record<string, unknown>).params as Record<string, number>) },
+      ...(sanitizeIndicatorStyle((item as Record<string, unknown>).style) ? { style: sanitizeIndicatorStyle((item as Record<string, unknown>).style) } : {}),
     }));
   }
 
   const indicatorStyles = isRecord(value.indicatorStyles)
-    ? Object.fromEntries(Object.entries(value.indicatorStyles).filter(([, style]) =>
-        isRecord(style) && isHexColor(style.color) && isFiniteNumber(style.lineWidth)
-        && isFiniteNumber(style.opacity) && isFiniteNumber(style.fillOpacity)
-        && ['solid', 'dashed', 'dotted'].includes(String(style.lineStyle))))
+    ? Object.fromEntries(Object.entries(value.indicatorStyles).flatMap(([id, style]) => {
+        const safeStyle = sanitizeIndicatorStyle(style);
+        return safeStyle ? [[id, safeStyle]] : [];
+      }))
     : undefined;
   const hiddenIndicatorLinesByChart = isRecord(value.hiddenIndicatorLinesByChart)
     ? Object.fromEntries(Object.entries(value.hiddenIndicatorLinesByChart).filter(([, lines]) =>

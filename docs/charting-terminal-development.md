@@ -102,5 +102,5 @@ Before calling this production-ready:
 
 - The Drawing Manager can duplicate an unlocked drawing. The copy is offset from the original and is immediately selected so it can be renamed, recoloured or repositioned.
 - Saved Workspaces now support inline rename, duplicate and delete in addition to load. Duplicates preserve the saved chart configuration and use a new ID and timestamp.
-- The 20-workspace cap is enforced when duplicating; users must delete a saved item before making room.
+- The 20-workspace cap is enforced when saving or duplicating; existing workspaces are never silently evicted to make room. Users must delete a saved item before making room.
 - All drawing and workspace persistence remains local to the current browser. No cloud synchronization or account-level storage is implied.

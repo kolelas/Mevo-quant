@@ -1488,3 +1488,73 @@ test('Strategy Lab recovery drafts reject corrupt and mismatched records', async
   }));
   assert.equal(readStrategyProjectRecoveryDraft('wrong-id', storage), null);
 });
+
+
+test('Strategy Lab end-to-end offline workflow preserves graph, generated source, import/export and Quant Lab package', async () => {
+  const { buildStrategyProjectFile, parseStrategyProjectFile } = await import('./projectFile');
+  const { syncGeneratedMql5Source, isMql5SourceInSync } = await import('./sourceSync');
+
+  const project = createStarterProjectData({
+    id: 'workflow-e2e-project',
+    ownerId: 'workflow-test-user',
+    name: 'Workflow Integration Strategy',
+    projectType: 'expert-advisor',
+    mql5Generator: generateMql5FromSpec,
+  });
+
+  // Edit a real indicator node, then synchronize the graph back into the strategy specification.
+  const graph = structuredClone(project.visualGraph);
+  const indicatorNode = graph.nodes.find((node) => node.id === project.spec.indicators[0]?.id);
+  assert.ok(indicatorNode, 'starter graph should contain the starter indicator node');
+  indicatorNode.data.params.period = 34;
+  const editedSpec = visualGraphToSpec(project.spec, graph);
+  assert.equal(editedSpec.indicators[0].params.period, 34);
+  assert.equal(validateSpecAgainstSchema(editedSpec).valid, true);
+
+  // Generate MQL5 from the edited spec and synchronize the source file.
+  const generatedSource = generateMql5FromSpec(editedSpec);
+  assert.match(generatedSource, /OnInit\s*\(/);
+  assert.match(generatedSource, /OnTick\s*\(/);
+  const synced = syncGeneratedMql5Source(editedSpec, project.files, generatedSource);
+  assert.equal(synced.manualOverrideProtected, false);
+  assert.equal(synced.sourceUpdated, true);
+  assert.equal(isMql5SourceInSync(synced.spec, synced.files), true);
+
+  const editedProject = {
+    ...project,
+    spec: synced.spec,
+    visualGraph: graph,
+    files: synced.files,
+    updatedAt: new Date().toISOString(),
+  };
+  const validation = validateProject(editedProject);
+  assert.equal(validation.valid, true, JSON.stringify(validation.issues));
+
+  // Save a snapshot, make another change, and restore the snapshot data.
+  const snapshot = structuredClone({
+    spec: editedProject.spec,
+    visualGraph: editedProject.visualGraph,
+    files: editedProject.files,
+  });
+  const changedAgain = {
+    ...editedProject,
+    spec: { ...editedProject.spec, name: 'Temporary Follow-up Edit' },
+  };
+  const restored = { ...changedAgain, ...snapshot };
+  assert.equal(restored.spec.name, 'Workflow Integration Strategy');
+  assert.equal(restored.spec.indicators[0].params.period, 34);
+
+  // Export/import round-trip must preserve the actual graph and generated source.
+  const portable = buildStrategyProjectFile(restored);
+  const imported = parseStrategyProjectFile(portable);
+  assert.equal(imported.valid, true);
+  if (!imported.valid) return;
+  assert.deepEqual(imported.project.spec, restored.spec);
+  assert.deepEqual(imported.project.visualGraph, restored.visualGraph);
+  assert.deepEqual(imported.project.files, restored.files);
+
+  // Quant Lab package is built from the same restored project and must validate.
+  const packageResult = buildQuantLabExportPackage(restored);
+  assert.equal(validateQuantLabPackage(packageResult).valid, true);
+  assert.equal(packageResult.sourceCodeReference.specHash, computeSpecHash(restored.spec));
+});

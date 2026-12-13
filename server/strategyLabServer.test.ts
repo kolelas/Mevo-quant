@@ -168,3 +168,64 @@ test('StrategyLab router accepts central authenticated users via resolveCentralU
     fs.rmSync(tempDir, { recursive: true, force: true });
   }
 });
+
+
+test('Strategy Lab project lifecycle supports create, edit, snapshot, restore, duplicate, reload and delete', () => {
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mevo-sl-lifecycle-'));
+  try {
+    const store = new StrategyLabStore(tempDir);
+    const registered = store.registerUser({
+      email: 'lifecycle@test.io',
+      password: 'LifecyclePassword!1',
+      fullName: 'Lifecycle Test',
+    });
+    const userId = registered.user.id;
+
+    const created = store.createProject(userId, {
+      name: 'Lifecycle Strategy',
+      projectType: 'expert-advisor',
+      description: 'Initial description',
+    });
+    assert.equal(created.name, 'Lifecycle Strategy');
+    const originalVersionId = created.versions[0].versionId;
+
+    const editedSpec = structuredClone(created.spec);
+    editedSpec.name = 'Lifecycle Strategy Edited';
+    editedSpec.description = 'Edited before snapshot';
+    const edited = store.updateProject(userId, created.id, {
+      spec: editedSpec,
+      visualGraph: structuredClone(created.visualGraph),
+      files: structuredClone(created.files),
+    });
+    assert.equal(edited.name, 'Lifecycle Strategy Edited');
+
+    const snapshot = store.saveVersion(userId, created.id, 'Edited checkpoint');
+    assert.equal(snapshot.currentVersionNumber, 2);
+    assert.equal(snapshot.versions[0].label, 'Edited checkpoint');
+
+    const laterSpec = structuredClone(snapshot.spec);
+    laterSpec.name = 'Temporary Later Change';
+    store.updateProject(userId, created.id, { spec: laterSpec });
+    const restored = store.restoreVersion(userId, created.id, snapshot.versions[0].versionId);
+    assert.equal(restored.name, 'Lifecycle Strategy Edited');
+
+    const duplicate = store.duplicateProject(userId, created.id);
+    assert.notEqual(duplicate.id, created.id);
+    assert.equal(duplicate.name, 'Lifecycle Strategy Edited (Copy)');
+    assert.deepEqual(duplicate.spec, restored.spec);
+    assert.equal(duplicate.currentVersionNumber, 1);
+
+    const reloaded = new StrategyLabStore(tempDir);
+    assert.equal(reloaded.getProjectForUser(userId, created.id).name, 'Lifecycle Strategy Edited');
+    assert.equal(reloaded.getProjectForUser(userId, duplicate.id).name, 'Lifecycle Strategy Edited (Copy)');
+    assert.equal(reloaded.getProjectForUser(userId, created.id).versions.length, 3);
+
+    reloaded.deleteProject(userId, duplicate.id);
+    assert.throws(() => reloaded.getProjectForUser(userId, duplicate.id), (error: unknown) =>
+      error instanceof StoreError && error.status === 404
+    );
+    assert.equal(reloaded.getProjectForUser(userId, created.id).versions[0].versionId, originalVersionId === '' ? '' : reloaded.getProjectForUser(userId, created.id).versions[2].versionId);
+  } finally {
+    fs.rmSync(tempDir, { recursive: true, force: true });
+  }
+});

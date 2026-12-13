@@ -34,7 +34,6 @@ import {
   ValidationReport,
   VisualGraphState,
 } from '../../strategyLab/types';
-import { createStarterProjectData } from '../../strategyLab/defaults';
 import { specToVisualGraph, visualGraphToSpec } from '../../strategyLab/graphSync';
 import { generateMql5FromSpec } from '../../strategyLab/mql5Generator';
 import { validateProject } from '../../strategyLab/validationEngine';
@@ -144,6 +143,7 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
     try {
       const resp = await strategyLabApi.listProjects(token || '');
       let list = resp.projects || [];
+      setLocalStorageMode(false);
       if (list.length === 0) {
         // Create initial starter project for the user
         const initial = await strategyLabApi.createProject(token || '', {

@@ -247,3 +247,52 @@ test('custom indicator generation is deterministic for an unchanged specificatio
   const spec = buildDefaultIndicatorSpec('deterministic-indicator', 'Deterministic Indicator');
   assert.equal(generateMql5FromSpec(spec), generateMql5FromSpec(structuredClone(spec)));
 });
+
+
+test('indicator operands must name an existing output buffer', () => {
+  const project = makeProject();
+  const spec = structuredClone(project.spec);
+  const indicator = spec.indicators[0];
+  assert.ok(indicator);
+  spec.buyEntryRules.children = [{
+    id: 'missing-buffer-rule',
+    nodeType: 'comparison',
+    operator: 'GT',
+    label: 'Missing buffer',
+    left: { kind: 'indicator', indicatorId: indicator.id },
+    right: { kind: 'constant', constantValue: 0 },
+  }];
+  const missing = validateProject({ ...project, spec });
+  assert.ok(missing.specification.issues.some((issue) => issue.message.includes('must specify an output buffer')));
+
+  const invalidSpec = structuredClone(spec);
+  const left = invalidSpec.buyEntryRules.children[0];
+  assert.equal(left.nodeType, 'comparison');
+  if (left.nodeType === 'comparison') left.left.buffer = 'NotARealBuffer';
+  const invalid = validateProject({ ...project, spec: invalidSpec });
+  assert.ok(invalid.specification.issues.some((issue) => issue.message.includes('does not exist on indicator')));
+});
+
+test('indicator IDs that collapse to the same generated MQL5 identifier are rejected', () => {
+  const project = makeProject();
+  const spec = structuredClone(project.spec);
+  const first = spec.indicators[0];
+  assert.ok(first);
+  spec.indicators = [
+    { ...first, id: 'fast-id' },
+    { ...first, id: 'fast_id', label: 'Second indicator' },
+  ];
+  const result = validateProject({ ...project, spec });
+  assert.ok(result.specification.issues.some((issue) => issue.message.includes('collides with "fast-id" after MQL5 identifier sanitization')));
+});
+
+test('indicator output buffer names reject whitespace-only and case-insensitive duplicates', () => {
+  const project = makeProject();
+  const spec = structuredClone(project.spec);
+  const indicator = spec.indicators[0];
+  assert.ok(indicator);
+  indicator.outputBuffers = ['Main', ' main ', '   '];
+  const result = validateProject({ ...project, spec });
+  assert.ok(result.specification.issues.some((issue) => issue.message.includes('Duplicate output buffer')));
+  assert.ok(result.specification.issues.some((issue) => issue.message.includes('cannot be blank')));
+});

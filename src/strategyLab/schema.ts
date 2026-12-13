@@ -648,13 +648,21 @@ function validateIndicatorParameters(
 
   const bufferSet = new Set<string>();
   ind.outputBuffers.forEach((buf, bIdx) => {
-    if (bufferSet.has(buf)) {
+    const normalized = typeof buf === 'string' ? buf.trim().toLowerCase() : '';
+    if (!normalized) {
       errors.push({
         path: `$.indicators[${idx}].outputBuffers[${bIdx}]`,
-        message: `Duplicate output buffer "${buf}" on indicator "${ind.id}".`,
+        message: `Output buffer names on indicator "${ind.id}" cannot be blank.`,
+      });
+      return;
+    }
+    if (bufferSet.has(normalized)) {
+      errors.push({
+        path: `$.indicators[${idx}].outputBuffers[${bIdx}]`,
+        message: `Duplicate output buffer "${buf}" on indicator "${ind.id}" (names are compared without case or surrounding whitespace).`,
       });
     }
-    bufferSet.add(buf);
+    bufferSet.add(normalized);
   });
 }
 
@@ -681,7 +689,12 @@ function validateOperand(
       });
       return;
     }
-    if (operand.buffer && !targetInd.outputBuffers.includes(operand.buffer)) {
+    if (typeof operand.buffer !== 'string' || !operand.buffer.trim()) {
+      errors.push({
+        path: `${path}.buffer`,
+        message: `Indicator operand for "${operand.indicatorId}" must specify an output buffer.`,
+      });
+    } else if (!targetInd.outputBuffers.includes(operand.buffer)) {
       errors.push({
         path: `${path}.buffer`,
         message: `Buffer "${operand.buffer}" does not exist on indicator "${operand.indicatorId}" (available: ${targetInd.outputBuffers.join(', ')}).`,
@@ -994,11 +1007,23 @@ export function validateSpecAgainstSchema(spec: unknown): SchemaValidationResult
 
   // Indicators uniqueness & parameter validation
   const indicatorMap = new Map<string, IndicatorDefinitionSpec>();
+  const generatedIndicatorIdentifiers = new Map<string, string>();
   if (Array.isArray(typed.indicators)) {
     typed.indicators.forEach((ind, idx) => {
       if (!isPlainObject(ind) || typeof ind.id !== 'string' || !Array.isArray(ind.outputBuffers)) return;
       if (indicatorMap.has(ind.id)) {
         errors.push({ path: `$.indicators[${idx}].id`, message: `Duplicate indicator ID "${ind.id}".` });
+      }
+      const sanitizedId = ind.id.replace(/[^A-Za-z0-9_]/g, '_');
+      const generatedId = /^[A-Za-z_]/.test(sanitizedId) ? sanitizedId : `id_${sanitizedId}`;
+      const previousId = generatedIndicatorIdentifiers.get(generatedId);
+      if (previousId && previousId !== ind.id) {
+        errors.push({
+          path: `$.indicators[${idx}].id`,
+          message: `Indicator ID "${ind.id}" collides with "${previousId}" after MQL5 identifier sanitization (both become "${generatedId}"). Choose a distinct ID.`,
+        });
+      } else {
+        generatedIndicatorIdentifiers.set(generatedId, ind.id);
       }
       indicatorMap.set(ind.id, ind);
       validateIndicatorParameters(ind, idx, errors);

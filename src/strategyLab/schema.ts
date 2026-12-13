@@ -994,7 +994,7 @@ export function validateSpecAgainstSchema(spec: unknown): SchemaValidationResult
       if (param.type === 'int' && (typeof param.value !== 'number' || !Number.isFinite(param.value) || !Number.isInteger(param.value))) {
         errors.push({ path: `$.inputParameters[${idx}].value`, message: `Parameter "${param.name}" of type "int" requires an integer value.` });
       } else if (param.type === 'double' && (typeof param.value !== 'number' || !Number.isFinite(param.value))) {
-        errors.push({ path: `$.inputParameters[${idx}].value`, message: `Parameter "${param.name}" of type "double" requires a numeric value.` });
+        errors.push({ path: `$.inputParameters[${idx}].value`, message: `Parameter "${param.name}" of type "double" requires a finite numeric value.` });
       } else if (param.type === 'bool' && typeof param.value !== 'boolean') {
         errors.push({ path: `$.inputParameters[${idx}].value`, message: `Parameter "${param.name}" of type "bool" requires a boolean value.` });
       } else if (param.type === 'string' && typeof param.value !== 'string') {

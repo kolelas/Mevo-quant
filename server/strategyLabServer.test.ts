@@ -232,3 +232,103 @@ test('Strategy Lab project lifecycle supports create, edit, snapshot, restore, d
     fs.rmSync(tempDir, { recursive: true, force: true });
   }
 });
+
+
+test('Strategy Lab HTTP API completes create, edit, version, restore, duplicate, export and delete workflow', async () => {
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mevo-sl-api-workflow-'));
+  const store = new StrategyLabStore(tempDir);
+  const app = express();
+  app.use(express.json());
+  app.use('/api/v1/strategy-lab', createStrategyLabRouter(store));
+  const server = app.listen(0);
+  const address = server.address();
+  const port = typeof address === 'object' && address ? address.port : 0;
+  const baseUrl = `http://127.0.0.1:${port}/api/v1/strategy-lab`;
+
+  try {
+    const registration = await fetch(`${baseUrl}/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: 'api-workflow@test.io',
+        password: 'ApiWorkflowPassword!1',
+        fullName: 'API Workflow',
+      }),
+    });
+    assert.equal(registration.status, 201);
+    const { token } = (await registration.json()) as { token: string };
+    const headers = {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+    };
+    const request = (path: string, method = 'GET', body?: unknown) =>
+      fetch(`${baseUrl}${path}`, {
+        method,
+        headers,
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      });
+
+    const createResponse = await request('/projects', 'POST', {
+      name: 'HTTP Workflow Strategy',
+      projectType: 'expert-advisor',
+      description: 'Created through the Strategy Lab API',
+    });
+    assert.equal(createResponse.status, 201);
+    const { project: created } = (await createResponse.json()) as {
+      project: { id: string; spec: Record<string, unknown>; versions: Array<{ versionId: string }> };
+    };
+
+    const editedSpec = { ...created.spec, name: 'HTTP Workflow Edited' };
+    const updateResponse = await request(`/projects/${created.id}`, 'PATCH', { spec: editedSpec });
+    assert.equal(updateResponse.status, 200);
+
+    const versionResponse = await request(`/projects/${created.id}/versions`, 'POST', {
+      label: 'API checkpoint',
+    });
+    assert.equal(versionResponse.status, 201);
+    const { project: versioned } = (await versionResponse.json()) as {
+      project: { versions: Array<{ versionId: string }> };
+    };
+    const checkpointId = versioned.versions[0].versionId;
+
+    const laterSpec = { ...editedSpec, name: 'HTTP Workflow Temporary Change' };
+    const laterUpdate = await request(`/projects/${created.id}`, 'PATCH', { spec: laterSpec });
+    assert.equal(laterUpdate.status, 200);
+
+    const restoreResponse = await request(
+      `/projects/${created.id}/versions/${checkpointId}/restore`,
+      'POST',
+      {}
+    );
+    assert.equal(restoreResponse.status, 200);
+    const { project: restored } = (await restoreResponse.json()) as {
+      project: { name: string };
+    };
+    assert.equal(restored.name, 'HTTP Workflow Edited');
+
+    const duplicateResponse = await request(`/projects/${created.id}/duplicate`, 'POST', {});
+    assert.equal(duplicateResponse.status, 201);
+    const { project: duplicate } = (await duplicateResponse.json()) as {
+      project: { id: string; name: string };
+    };
+    assert.notEqual(duplicate.id, created.id);
+    assert.equal(duplicate.name, 'HTTP Workflow Edited (Copy)');
+
+    const exportResponse = await request(`/projects/${created.id}/export/quant-lab`, 'POST', {});
+    assert.equal(exportResponse.status, 200);
+    const exportResult = (await exportResponse.json()) as Record<string, unknown>;
+    assert.ok(exportResult.exportPackage || exportResult.package || exportResult.project);
+
+    const deleteResponse = await request(`/projects/${duplicate.id}`, 'DELETE');
+    assert.equal(deleteResponse.status, 200);
+    const missingResponse = await request(`/projects/${duplicate.id}`);
+    assert.equal(missingResponse.status, 404);
+    const originalStillExists = await request(`/projects/${created.id}`);
+    assert.equal(originalStillExists.status, 200);
+  } finally {
+    await new Promise<void>((resolve, reject) => {
+      server.close((error) => (error ? reject(error) : resolve()));
+    });
+    fs.rmSync(tempDir, { recursive: true, force: true });
+  }
+});

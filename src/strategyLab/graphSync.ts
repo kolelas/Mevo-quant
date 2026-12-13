@@ -332,12 +332,11 @@ export function visualGraphToSpec(
     const confirmEdge = incoming.find((e) => e.targetHandle === 'in-confirm');
     if (triggerEdge) {
       const tree = buildRuleSubtree(triggerEdge.source, nodeMap, incomingByTarget);
-      if (tree) {
-        next.buyEntryRules =
-          tree.nodeType === 'group'
-            ? tree
-            : { id: 'buy-root', nodeType: 'group', operator: 'AND', label: 'Buy Entry', children: [tree] };
-      }
+      next.buyEntryRules = tree
+        ? tree.nodeType === 'group'
+          ? tree
+          : { id: 'buy-root', nodeType: 'group', operator: 'AND', label: 'Buy Entry', children: [tree] }
+        : { id: 'buy-root', nodeType: 'group', operator: 'AND', label: 'Buy Entry', children: [] };
     } else {
       next.buyEntryRules = { id: 'buy-root', nodeType: 'group', operator: 'AND', label: 'Buy Entry', children: [] };
     }
@@ -347,21 +346,21 @@ export function visualGraphToSpec(
         const cIncoming = incomingByTarget.get(confirmTargetNode.id) ?? [];
         if (cIncoming[0]) {
           const cTree = buildRuleSubtree(cIncoming[0].source, nodeMap, incomingByTarget);
-          if (cTree) {
-            next.confirmationRules =
-              cTree.nodeType === 'group'
-                ? cTree
-                : { id: 'confirm-root', nodeType: 'group', operator: 'AND', children: [cTree] };
-          }
+          next.confirmationRules = cTree
+            ? cTree.nodeType === 'group'
+              ? cTree
+              : { id: 'confirm-root', nodeType: 'group', operator: 'AND', children: [cTree] }
+            : { id: 'confirm-root', nodeType: 'group', operator: 'AND', children: [] };
+        } else {
+          next.confirmationRules = { id: 'confirm-root', nodeType: 'group', operator: 'AND', children: [] };
         }
       } else {
         const cTree = buildRuleSubtree(confirmEdge.source, nodeMap, incomingByTarget);
-        if (cTree) {
-          next.confirmationRules =
-            cTree.nodeType === 'group'
-              ? cTree
-              : { id: 'confirm-root', nodeType: 'group', operator: 'AND', children: [cTree] };
-        }
+        next.confirmationRules = cTree
+          ? cTree.nodeType === 'group'
+            ? cTree
+            : { id: 'confirm-root', nodeType: 'group', operator: 'AND', children: [cTree] }
+          : { id: 'confirm-root', nodeType: 'group', operator: 'AND', children: [] };
       }
     }
   }
@@ -369,19 +368,24 @@ export function visualGraphToSpec(
   if (sellNode) {
     const incoming = incomingByTarget.get(sellNode.id) ?? [];
     const triggerEdge = incoming.find((e) => e.targetHandle === 'in-trigger') ?? incoming[0];
-    if (triggerEdge) {
-      const tree = buildRuleSubtree(triggerEdge.source, nodeMap, incomingByTarget);
-      if (tree) {
-        next.sellEntryRules =
-          tree.nodeType === 'group'
-            ? tree
-            : { id: 'sell-root', nodeType: 'group', operator: 'AND', label: 'Sell Entry', children: [tree] };
-      }
-    }
+    const tree = triggerEdge
+      ? buildRuleSubtree(triggerEdge.source, nodeMap, incomingByTarget)
+      : null;
+    next.sellEntryRules = tree
+      ? tree.nodeType === 'group'
+        ? tree
+        : { id: 'sell-root', nodeType: 'group', operator: 'AND', label: 'Sell Entry', children: [tree] }
+      : { id: 'sell-root', nodeType: 'group', operator: 'AND', label: 'Sell Entry', children: [] };
+  } else {
+    // Removing a direction's action node must also remove its stale rule tree.
+    next.sellEntryRules = { id: 'sell-root', nodeType: 'group', operator: 'AND', label: 'Sell Entry', children: [] };
   }
 
   if (confirmNode) {
     next.eaConfig.requireEntryConfirmation = Boolean(confirmNode.data.params.required ?? true);
+  } else {
+    next.confirmationRules = { id: 'confirm-root', nodeType: 'group', operator: 'AND', children: [] };
+    next.eaConfig.requireEntryConfirmation = false;
   }
 
   if (exitNode) {

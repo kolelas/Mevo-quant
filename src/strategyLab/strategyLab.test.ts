@@ -723,6 +723,40 @@ test('Visual builder enforces typed port compatibility and blocks cycles', () =>
   assert.equal(cycleAttempt.valid, false);
 });
 
+test('Visual graph removals clear stale sell and confirmation rules', () => {
+  const project = createStarterProjectData({
+    id: 'graph-removal-sync',
+    ownerId: 'u-1',
+    name: 'Graph Removal Sync',
+    projectType: 'expert-advisor',
+    mql5Generator: generateMql5FromSpec,
+  });
+  const graphWithoutSell = {
+    ...project.visualGraph,
+    nodes: project.visualGraph.nodes.filter((node) => node.data.componentType !== 'SELL_SIGNAL'),
+    edges: project.visualGraph.edges.filter((edge) => edge.target !== 'action-sell' && edge.source !== 'action-sell'),
+  };
+  const longOnly = visualGraphToSpec(project.spec, graphWithoutSell);
+  assert.equal(longOnly.direction, 'LONG_ONLY');
+  assert.equal(longOnly.sellEntryRules.children.length, 0);
+
+  const graphWithoutBuyTrigger = {
+    ...project.visualGraph,
+    edges: project.visualGraph.edges.filter((edge) => edge.target !== 'action-buy' || edge.targetHandle !== 'in-trigger'),
+  };
+  const noBuyRule = visualGraphToSpec(project.spec, graphWithoutBuyTrigger);
+  assert.equal(noBuyRule.buyEntryRules.children.length, 0);
+
+  const graphWithoutConfirmation = {
+    ...project.visualGraph,
+    nodes: project.visualGraph.nodes.filter((node) => node.data.componentType !== 'ENTRY_CONFIRMATION'),
+    edges: project.visualGraph.edges.filter((edge) => edge.target !== 'action-buy' || edge.targetHandle !== 'in-confirm'),
+  };
+  const noConfirmation = visualGraphToSpec(project.spec, graphWithoutConfirmation);
+  assert.equal(noConfirmation.confirmationRules.children.length, 0);
+  assert.equal(noConfirmation.eaConfig.requireEntryConfirmation, false);
+});
+
 test('Example strategy EMA 50 > EMA 200 + RSI crosses above 30 round-trips graph <-> spec and generates valid MQL5 EA', () => {
   const project = createStarterProjectData({
     id: 'example-ema-rsi',

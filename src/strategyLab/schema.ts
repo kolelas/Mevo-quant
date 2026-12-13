@@ -827,9 +827,9 @@ function validateFormulaSyntax(formula: string): string | null {
   // Only documented input series and pure math functions are supported.
   const allowedVariables = new Set(['iRSI_Val', 'FastValue', 'SlowValue']);
   const allowedFunctions = new Set(['MathAbs', 'MathMax', 'MathMin', 'MathPow', 'MathSqrt', 'MathLog', 'MathExp']);
-  const tokens = trimmed.match(/[A-Za-z_][A-Za-z0-9_]*|(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][+-]?\\d+)?|[^\\s]/g) ?? [];
+  const tokens = trimmed.match(/[A-Za-z_][A-Za-z0-9_]*|(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?|[^\s]/g) ?? [];
   const reconstructed = tokens.join('');
-  if (reconstructed !== trimmed.replace(/\\s+/g, '')) return 'Formula contains unsupported characters or tokens.';
+  if (reconstructed !== trimmed.replace(/\s+/g, '')) return 'Formula contains unsupported characters or tokens.';
   for (let i = 0; i < tokens.length; i += 1) {
     const token = tokens[i];
     if (/^[A-Za-z_]/.test(token)) {
@@ -837,11 +837,11 @@ function validateFormulaSyntax(formula: string): string | null {
       if (allowedFunctions.has(token) && tokens[i + 1] === '(') continue;
       return 'Unsupported formula identifier: ' + token + '. Use iRSI_Val, FastValue, SlowValue, or a supported Math function.';
     }
-    const isNumber = /^(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][+-]?\\d+)?$/.test(token);
+    const isNumber = /^(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(token);
     const isOperator = new Set(['(', ')', '+', '-', '*', '/', '%', ',']).has(token);
     if (!isNumber && !isOperator) return 'Unsupported formula token: ' + token + '.';
   }
-  if (/[+\\-*/(,]\\s*$/.test(trimmed)) {
+  if (/[+\-*/(,]\s*$/.test(trimmed)) {
     return 'Formula expression ends abruptly with an incomplete operator or delimiter.';
   }
   return null;

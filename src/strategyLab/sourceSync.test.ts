@@ -329,3 +329,31 @@ test('indicator applied-price accepts documented MQL5 applied-price constants', 
   assert.equal(validation.specification.valid, true);
   assert.ok(generateMql5FromSpec(spec).includes('PRICE_TYPICAL'));
 });
+
+
+test('custom indicator CROSS_ZERO alerts detect crossings in either direction', () => {
+  const spec = buildDefaultIndicatorSpec('cross-zero-alert', 'Cross Zero Alert');
+  spec.indicatorBuilder.alerts.enabled = true;
+  spec.indicatorBuilder.alerts.triggerCondition = 'CROSS_ZERO';
+  spec.indicatorBuilder.alerts.thresholdValue = 37;
+  const source = generateMql5FromSpec(spec);
+  assert.ok(source.includes('if(((curr > 0.0 && prev <= 0.0) || (curr < 0.0 && prev >= 0.0)))'));
+  assert.equal(source.includes('curr > 37'), false);
+  assert.equal(source.includes('curr < 37'), false);
+});
+
+test('custom indicator threshold alerts retain directional crossing semantics', () => {
+  const above = buildDefaultIndicatorSpec('threshold-above-alert', 'Threshold Above Alert');
+  above.indicatorBuilder.alerts.enabled = true;
+  above.indicatorBuilder.alerts.triggerCondition = 'THRESHOLD_ABOVE';
+  above.indicatorBuilder.alerts.thresholdValue = 25.5;
+  const aboveSource = generateMql5FromSpec(above);
+  assert.ok(aboveSource.includes('if(curr > 25.5 && prev <= 25.5)'));
+
+  const below = buildDefaultIndicatorSpec('threshold-below-alert', 'Threshold Below Alert');
+  below.indicatorBuilder.alerts.enabled = true;
+  below.indicatorBuilder.alerts.triggerCondition = 'THRESHOLD_BELOW';
+  below.indicatorBuilder.alerts.thresholdValue = -12;
+  const belowSource = generateMql5FromSpec(below);
+  assert.ok(belowSource.includes('if(curr < -12 && prev >= -12)'));
+});

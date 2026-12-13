@@ -403,9 +403,11 @@ export function generateIndicatorMql5(spec: StrategySpecification): string {
     lines.push(`      double prev = ExtBuffer0[2];`);
     const thr = Number(ib.alerts.thresholdValue ?? 0);
     const alertCond =
-      ib.alerts.triggerCondition === 'THRESHOLD_BELOW'
-        ? `curr < ${thr} && prev >= ${thr}`
-        : `curr > ${thr} && prev <= ${thr}`;
+      ib.alerts.triggerCondition === 'CROSS_ZERO'
+        ? '((curr > 0.0 && prev <= 0.0) || (curr < 0.0 && prev >= 0.0))'
+        : ib.alerts.triggerCondition === 'THRESHOLD_BELOW'
+          ? `curr < ${thr} && prev >= ${thr}`
+          : `curr > ${thr} && prev <= ${thr}`;
     lines.push(`      if(${alertCond})`);
     lines.push(`      {`);
     lines.push(`         Alert(${mql5StringLiteral(spec.name + `: ${ib.alerts.message}`)});`);

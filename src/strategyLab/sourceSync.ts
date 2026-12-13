@@ -47,23 +47,29 @@ export function summarizeMql5SourceChange(
 
   const currentLines = currentContent.split(/\r?\n/);
   const generatedLines = generatedContent.split(/\r?\n/);
-  const lineCount = Math.max(currentLines.length, generatedLines.length);
-  let changedLines = 0;
-  let addedLines = 0;
-  let removedLines = 0;
-
-  for (let index = 0; index < lineCount; index += 1) {
-    const currentLine = currentLines[index];
-    const generatedLine = generatedLines[index];
-    if (currentLine === generatedLine) continue;
-    changedLines += 1;
-    if (currentLine === undefined) addedLines += 1;
-    else if (generatedLine === undefined) removedLines += 1;
-    else {
-      addedLines += 1;
-      removedLines += 1;
-    }
+  let prefix = 0;
+  while (
+    prefix < currentLines.length &&
+    prefix < generatedLines.length &&
+    currentLines[prefix] === generatedLines[prefix]
+  ) {
+    prefix += 1;
   }
+
+  let suffix = 0;
+  while (
+    suffix < currentLines.length - prefix &&
+    suffix < generatedLines.length - prefix &&
+    currentLines[currentLines.length - 1 - suffix] === generatedLines[generatedLines.length - 1 - suffix]
+  ) {
+    suffix += 1;
+  }
+
+  const currentMiddle = currentLines.length - prefix - suffix;
+  const generatedMiddle = generatedLines.length - prefix - suffix;
+  const changedLines = Math.min(currentMiddle, generatedMiddle);
+  const addedLines = Math.max(0, generatedMiddle - currentMiddle);
+  const removedLines = Math.max(0, currentMiddle - generatedMiddle);
 
   return { hasChanges: true, changedLines, addedLines, removedLines };
 }

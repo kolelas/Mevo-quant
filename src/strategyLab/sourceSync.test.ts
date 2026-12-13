@@ -91,10 +91,10 @@ test('source status distinguishes missing, manual, stale and synchronised files'
 
 test('line diff counts additions and removals when edits shift subsequent lines', () => {
   assert.deepEqual(summarizeMql5SourceChange('alpha\nbeta\ngamma', 'alpha\ngamma'), {
-    hasChanges: true, changedLines: 2, addedLines: 0, removedLines: 1,
+    hasChanges: true, changedLines: 0, addedLines: 0, removedLines: 1,
   });
   assert.deepEqual(summarizeMql5SourceChange('alpha\ngamma', 'alpha\nbeta\ngamma'), {
-    hasChanges: true, changedLines: 2, addedLines: 1, removedLines: 0,
+    hasChanges: true, changedLines: 0, addedLines: 1, removedLines: 0,
   });
 });
 

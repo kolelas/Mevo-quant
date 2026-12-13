@@ -710,60 +710,67 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
 
   // Version management
   const handleSaveVersion = async (label: string) => {
-    if (!currentProject) return;
+    const target = currentProject;
+    if (!target) return;
     try {
       setSaving(true);
-      await flushCurrentProject(currentProject);
-      const resp = await strategyLabApi.saveVersion(token || '', currentProject.id, label);
-      setCurrentProject(resp.project);
+      await flushCurrentProject(target);
+      const resp = await strategyLabApi.saveVersion(token || '', target.id, label);
       setProjects((prev) => prev.map((p) => (p.id === resp.project.id ? resp.project : p)));
+      if (activeProjectIdRef.current === target.id) setCurrentProject(resp.project);
       showToast(`Snapshot version saved: "${label}"`);
     } catch {
       showToast('Failed to save version.');
     } finally {
-      setSaving(false);
+      if (activeProjectIdRef.current === target.id) setSaving(false);
     }
   };
 
   const handleRestoreVersion = async (versionId: string) => {
-    if (!currentProject) return;
+    const target = currentProject;
+    if (!target) return;
     try {
       setSaving(true);
-      await flushCurrentProject(currentProject);
-      const resp = await strategyLabApi.restoreVersion(token || '', currentProject.id, versionId);
-      pendingSaveRef.current = null;
-      setSaveState('saved');
-      setSaveError(null);
-      setCurrentProject(resp.project);
+      await flushCurrentProject(target);
+      const resp = await strategyLabApi.restoreVersion(token || '', target.id, versionId);
       setProjects((prev) => prev.map((p) => (p.id === resp.project.id ? resp.project : p)));
+      if (activeProjectIdRef.current === target.id) {
+        pendingSaveRef.current = null;
+        pendingSavesByProjectRef.current.delete(target.id);
+        clearStrategyProjectRecoveryDraft(target.id);
+        setSaveState('saved');
+        setSaveError(null);
+        setCurrentProject(resp.project);
+      }
       showToast('Version restored.');
     } catch {
       showToast('Failed to restore version.');
     } finally {
-      setSaving(false);
+      if (activeProjectIdRef.current === target.id) setSaving(false);
     }
   };
 
   // Export to Quant Lab
   const handlePrepareQuantLabExport = async () => {
-    if (!currentProject) return;
+    const target = currentProject;
+    if (!target) return;
     try {
       setSaving(true);
-      await flushCurrentProject(currentProject);
-      const resp = await strategyLabApi.exportQuantLab(token || '', currentProject.id);
-      setExportPackage(resp.exportPackage);
-      setCurrentProject(resp.project);
+      await flushCurrentProject(target);
+      const resp = await strategyLabApi.exportQuantLab(token || '', target.id);
       setProjects((prev) => prev.map((p) => (p.id === resp.project.id ? resp.project : p)));
+      if (activeProjectIdRef.current === target.id) setCurrentProject(resp.project);
+      setExportPackage(resp.exportPackage);
       setDrawerOpen(true);
       showToast('Built Quant Lab deployment package.');
     } catch {
-      // Local fallback
-      const pkg = buildQuantLabExportPackage(currentProject);
+      // Local fallback is built from the captured project, never whichever project is now active.
+      const pkg = buildQuantLabExportPackage(target);
       setExportPackage(pkg);
       setDrawerOpen(true);
       showToast('Quant Lab package ready.');
     } finally {
-      setSaving(false);
+      if (activeProjectIdRef.current === target.id) setSaving(false);
     }
   };
 
@@ -889,51 +896,56 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
 
   // AI Prompt submission
   const handleSubmitAiPrompt = async (mode: 'build-with-ai' | 'build-together', promptText: string) => {
-    if (!currentProject) return;
+    const target = currentProject;
+    if (!target) return;
     setAiLoading(true);
     setAiError(null);
     try {
-      const resp = await strategyLabApi.runAiBuild(token || '', currentProject.id, {
+      const resp = await strategyLabApi.runAiBuild(token || '', target.id, {
         mode,
         prompt: promptText,
       });
-      setCurrentProject(resp.project);
       setProjects((prev) => prev.map((p) => (p.id === resp.project.id ? resp.project : p)));
+      if (activeProjectIdRef.current === target.id) setCurrentProject(resp.project);
       showToast('AI Engineering proposal generated.');
     } catch (err) {
-      setAiError(err instanceof Error ? err.message : 'AI service request failed.');
+      if (activeProjectIdRef.current === target.id) {
+        setAiError(err instanceof Error ? err.message : 'AI service request failed.');
+      }
     } finally {
-      setAiLoading(false);
+      if (activeProjectIdRef.current === target.id) setAiLoading(false);
     }
   };
 
   const handleAcceptAiProposal = async (proposalId: string) => {
-    if (!currentProject) return;
+    const target = currentProject;
+    if (!target) return;
     try {
       setSaving(true);
-      const resp = await strategyLabApi.acceptAiProposal(token || '', currentProject.id, proposalId);
-      setCurrentProject(resp.project);
+      const resp = await strategyLabApi.acceptAiProposal(token || '', target.id, proposalId);
       setProjects((prev) => prev.map((p) => (p.id === resp.project.id ? resp.project : p)));
+      if (activeProjectIdRef.current === target.id) setCurrentProject(resp.project);
       showToast('AI proposal applied to strategy.');
     } catch {
       showToast('Failed to accept AI proposal.');
     } finally {
-      setSaving(false);
+      if (activeProjectIdRef.current === target.id) setSaving(false);
     }
   };
 
   const handleRejectAiProposal = async (proposalId: string) => {
-    if (!currentProject) return;
+    const target = currentProject;
+    if (!target) return;
     try {
       setSaving(true);
-      const resp = await strategyLabApi.rejectAiProposal(token || '', currentProject.id, proposalId);
-      setCurrentProject(resp.project);
+      const resp = await strategyLabApi.rejectAiProposal(token || '', target.id, proposalId);
       setProjects((prev) => prev.map((p) => (p.id === resp.project.id ? resp.project : p)));
+      if (activeProjectIdRef.current === target.id) setCurrentProject(resp.project);
       showToast('AI proposal rejected.');
     } catch {
       showToast('Failed to reject proposal.');
     } finally {
-      setSaving(false);
+      if (activeProjectIdRef.current === target.id) setSaving(false);
     }
   };
 

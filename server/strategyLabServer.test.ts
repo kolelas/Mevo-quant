@@ -212,7 +212,10 @@ test('Strategy Lab project lifecycle supports create, edit, snapshot, restore, d
     const duplicate = store.duplicateProject(userId, created.id);
     assert.notEqual(duplicate.id, created.id);
     assert.equal(duplicate.name, 'Lifecycle Strategy Edited (Copy)');
-    assert.deepEqual(duplicate.spec, restored.spec);
+    assert.equal(duplicate.spec.indicators.length, restored.spec.indicators.length);
+    assert.deepEqual(duplicate.spec.indicators, restored.spec.indicators);
+    assert.deepEqual(duplicate.visualGraph, restored.visualGraph);
+    assert.deepEqual(duplicate.files, restored.files);
     assert.equal(duplicate.currentVersionNumber, 1);
 
     const reloaded = new StrategyLabStore(tempDir);

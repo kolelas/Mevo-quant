@@ -31,9 +31,9 @@ export function ChartingWorkspacePage() {
               <Link className="mevo-charting-nav-item" to="/charting/news">
                 <CalendarDays size={15} /> News Calendar
               </Link>
-              <div className="mevo-charting-nav-item is-muted" aria-disabled="true">
+              <Link className="mevo-charting-nav-item" to="/charting#saved-workspaces">
                 <Layers3 size={15} /> Saved layouts
-              </div>
+              </Link>
             </div>
           </nav>
 

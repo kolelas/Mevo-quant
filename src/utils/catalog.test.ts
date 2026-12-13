@@ -221,7 +221,7 @@ test('filterProducts and summarizeCatalogueCounts accurately reflect all 13 prod
   for (const slug of ['screener-stocks', 'screener-crypto', 'screener-forex']) {
     const screener = PRODUCTS.find((product) => product.slug === slug);
     assert.equal(screener?.status, 'In Development');
-    assert.ok(screener?.integrationEntryPath?.startsWith('/screeners/'));
+    assert.equal(screener?.integrationEntryPath, '/screeners');
   }
   assert.ok(summary.independentApps >= 3);
 

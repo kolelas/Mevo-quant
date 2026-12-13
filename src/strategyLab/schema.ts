@@ -837,7 +837,9 @@ function validateFormulaSyntax(formula: string): string | null {
       if (allowedFunctions.has(token) && tokens[i + 1] === '(') continue;
       return 'Unsupported formula identifier: ' + token + '. Use iRSI_Val, FastValue, SlowValue, or a supported Math function.';
     }
-    if (!/^(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][+-]?\\d+)?$/.test(token) && !/^[()+\\-*/%,]$/.test(token)) return 'Unsupported formula token: ' + token + '.';
+    const isNumber = /^(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][+-]?\\d+)?$/.test(token);
+    const isOperator = new Set(['(', ')', '+', '-', '*', '/', '%', ',']).has(token);
+    if (!isNumber && !isOperator) return 'Unsupported formula token: ' + token + '.';
   }
   if (/[+\\-*/(,]\\s*$/.test(trimmed)) {
     return 'Formula expression ends abruptly with an incomplete operator or delimiter.';

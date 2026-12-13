@@ -25,7 +25,7 @@ test('manual MQL5 edits are retained when the specification changes', () => {
   const project = makeProject();
   const source = getPrimaryMql5File(project.files);
   assert.ok(source);
-  const manualContent = `${source.content}\\n// preserved manual note\\n`;
+  const manualContent = `${source.content}\n// preserved manual note\n`;
   const manual = markMql5SourceManualEdit(project.spec, project.files, source.path, manualContent);
   const changedSpec = { ...manual.spec, name: 'Changed Strategy Name' };
   const generated = generateMql5FromSpec(changedSpec);
@@ -43,7 +43,7 @@ test('regeneration explicitly replaces manual source and restores sync metadata'
   const project = makeProject();
   const source = getPrimaryMql5File(project.files);
   assert.ok(source);
-  const manual = markMql5SourceManualEdit(project.spec, project.files, source.path, `${source.content}\\n// custom edit\\n`);
+  const manual = markMql5SourceManualEdit(project.spec, project.files, source.path, `${source.content}\n// custom edit\n`);
   const generated = generateMql5FromSpec(manual.spec);
   const result = syncGeneratedMql5Source(manual.spec, manual.files, generated, '2026-12-13T12:00:00.000Z', true);
 
@@ -56,10 +56,10 @@ test('regeneration explicitly replaces manual source and restores sync metadata'
 });
 
 test('source diff summary reports added, removed and changed lines', () => {
-  assert.deepEqual(summarizeMql5SourceChange('one\\ntwo', 'one\\ntwo'), {
+  assert.deepEqual(summarizeMql5SourceChange('one\ntwo', 'one\ntwo'), {
     hasChanges: false, changedLines: 0, addedLines: 0, removedLines: 0,
   });
-  assert.deepEqual(summarizeMql5SourceChange('one\\ntwo', 'one\\nthree\\nfour'), {
+  assert.deepEqual(summarizeMql5SourceChange('one\ntwo', 'one\nthree\nfour'), {
     hasChanges: true, changedLines: 2, addedLines: 2, removedLines: 1,
   });
 });
@@ -68,7 +68,7 @@ test('validation flags manual edits even when the old spec hash comment remains'
   const project = makeProject();
   const source = getPrimaryMql5File(project.files);
   assert.ok(source);
-  const manual = markMql5SourceManualEdit(project.spec, project.files, source.path, `${source.content}\\n// manual edit\\n`);
+  const manual = markMql5SourceManualEdit(project.spec, project.files, source.path, `${source.content}\n// manual edit\n`);
   const report = validateProject({ ...project, spec: manual.spec, files: manual.files });
   assert.equal(report.staticCode.specSourceInSync, false);
   assert.ok(report.staticCode.issues.some((issue) => issue.code === 'SPEC_SOURCE_DRIFT'));

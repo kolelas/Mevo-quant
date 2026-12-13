@@ -33,7 +33,7 @@ export function summarizeMql5SourceChange(
     return { hasChanges: false, changedLines: 0, addedLines: 0, removedLines: 0 };
   }
 
-  const currentLines = currentContent.split(/\\r?\\n/);
+  const currentLines = currentContent.split(/\r?\n/);
   const generatedLines = generatedContent.split(/\\r?\\n/);
   const lineCount = Math.max(currentLines.length, generatedLines.length);
   let changedLines = 0;

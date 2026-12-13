@@ -825,7 +825,7 @@ function validateFormulaSyntax(formula: string): string | null {
     return 'Formula expression contains empty parentheses "()".';
   }
   // Only documented input series and pure math functions are supported.
-  const allowedVariables = new Set(['iRSI_Val', 'FastValue', 'SlowValue']);
+  const allowedVariables = new Set(['iRSI_Val', 'RsiValue', 'FastValue', 'SlowValue']);
   const allowedFunctions = new Set(['MathAbs', 'MathMax', 'MathMin', 'MathPow', 'MathSqrt', 'MathLog', 'MathExp']);
   const tokens = trimmed.match(/[A-Za-z_][A-Za-z0-9_]*|(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?|[^\s]/g) ?? [];
   const reconstructed = tokens.join('');
@@ -835,7 +835,7 @@ function validateFormulaSyntax(formula: string): string | null {
     if (/^[A-Za-z_]/.test(token)) {
       if (allowedVariables.has(token)) continue;
       if (allowedFunctions.has(token) && tokens[i + 1] === '(') continue;
-      return 'Unsupported formula identifier: ' + token + '. Use iRSI_Val, FastValue, SlowValue, or a supported Math function.';
+      return 'Unsupported formula identifier: ' + token + '. Use iRSI_Val, RsiValue, FastValue, SlowValue, or a supported Math function.';
     }
     const isNumber = /^(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(token);
     const isOperator = new Set(['(', ')', '+', '-', '*', '/', '%', ',']).has(token);

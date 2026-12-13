@@ -426,15 +426,16 @@ function ChartPanel({ symbol, timeframe, studies, indicatorSettings, indicatorPa
               if(drawing.kind==='ray'){const dx=x2-x1;const endX=plot.width-plot.right;const endY=dx===0?y2:y1+((y2-y1)/dx)*(endX-x1);return <line key={drawing.id} x1={x1} y1={y1} x2={endX} y2={endY} className={'mevo-chart-drawing-trend '+(selectedDrawingId===drawing.id?'is-selected':'')} onPointerDown={(event)=>beginDrawingDrag(event,'move')} onClick={(event)=>{event.stopPropagation();setSelectedDrawingId(drawing.id);setDrawingManagerOpen(true);}} style={{cursor:'move',pointerEvents:'stroke',stroke:drawing.color || '#b58cff'}}/>;}
               return <line key={drawing.id} x1={x1} y1={y1} x2={x2} y2={y2} className={'mevo-chart-drawing-trend '+(selectedDrawingId===drawing.id?'is-selected':'')} onPointerDown={(event)=>beginDrawingDrag(event,'move')} onClick={(event)=>{event.stopPropagation();setSelectedDrawingId(drawing.id);setDrawingManagerOpen(true);}} style={{cursor:'pointer',pointerEvents:'stroke',stroke:drawing.color || '#b58cff'}}/>;
             })}
-            {selectedDrawingId && plot && drawings.filter((drawing): drawing is Exclude<Drawing, { kind: 'level' }> => drawing.id===selectedDrawingId && !drawing.hidden && drawing.kind!=='level' && drawing.kind!=='vertical').map((drawing)=>{
+            {selectedDrawingId && plot && drawings.filter((drawing): drawing is Exclude<Drawing, { kind: 'level' }> => drawing.id===selectedDrawingId && !drawing.hidden && drawing.kind!=='level').map((drawing)=>{
               const nearest=(time:number|undefined,fallback:number)=>{if(time===undefined)return Math.max(0,Math.min(bars.length-1,Math.round((fallback-plot.left)/plot.xStep+plot.start-.5)));let best=0;for(let i=1;i<bars.length;i++)if(Math.abs(bars[i].time-time)<Math.abs(bars[best].time-time))best=i;return best;};
               const ax=drawing.time1===undefined?drawing.x1:plot.x(nearest(drawing.time1,drawing.x1));
               const bx=drawing.time2===undefined?drawing.x2:plot.x(nearest(drawing.time2,drawing.x2));
               const ay=drawing.price1===undefined?drawing.y1:plot.y(drawing.price1);
               const by=drawing.price2===undefined?drawing.y2:plot.y(drawing.price2);
               return <g key={'handles-'+drawing.id} className="mevo-chart-anchor-handles">
-                <circle cx={ax} cy={ay} r="7" className="mevo-chart-anchor-handle" role="button" aria-label="Adjust first drawing anchor" onPointerDown={(event)=>beginAnchorDrag(event,drawing,'start')}/>
-                {drawing.kind!=='text' && <circle cx={bx} cy={by} r="7" className="mevo-chart-anchor-handle" role="button" aria-label="Adjust second drawing anchor" onPointerDown={(event)=>beginAnchorDrag(event,drawing,'end')}/>}
+                {drawing.kind==='vertical' ? <circle cx={ax} cy={(plot.top+plot.height-plot.bottom)/2} r="7" className="mevo-chart-anchor-handle" role="button" aria-label="Adjust vertical marker position" onPointerDown={(event)=>beginAnchorDrag(event,drawing,'start')}/> : <>
+                  <circle cx={ax} cy={ay} r="7" className="mevo-chart-anchor-handle" role="button" aria-label="Adjust first drawing anchor" onPointerDown={(event)=>beginAnchorDrag(event,drawing,'start')}/>
+                  {drawing.kind!=='text' && <circle cx={bx} cy={by} r="7" className="mevo-chart-anchor-handle" role="button" aria-label="Adjust second drawing anchor" onPointerDown={(event)=>beginAnchorDrag(event,drawing,'end')}/>}</>}
               </g>;
             })}
             {pendingTrendPoint && <circle cx={pendingTrendPoint.x} cy={pendingTrendPoint.y} r="4" className="mevo-chart-drawing-point" />}

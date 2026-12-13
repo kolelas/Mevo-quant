@@ -212,8 +212,13 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
 
   // Save changes to the backend with debouncing and truthful persistence status.
   const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const saveTimersByProjectRef = useRef<Map<string, NodeJS.Timeout>>(new Map());
   const saveRevisionRef = useRef(0);
+  const saveRevisionsByProjectRef = useRef<Map<string, number>>(new Map());
   const pendingSaveRef = useRef<StrategyLabProject | null>(null);
+  const pendingSavesByProjectRef = useRef<Map<string, StrategyLabProject>>(new Map());
+  const activeProjectIdRef = useRef<string | null>(currentProjectId);
+  activeProjectIdRef.current = currentProjectId;
   const localProjectServerIdRef = useRef<string | null>(null);
   const saveQueueRef = useRef<Promise<void>>(Promise.resolve());
 
@@ -226,28 +231,21 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
 
   const persistProject = useCallback(
     async (project: StrategyLabProject, revision: number) => {
-      setSaving(true);
-      setSaveState('saving');
-      setSaveError(null);
+      const isActive = () => activeProjectIdRef.current === project.id;
+      if (isActive()) {
+        setSaving(true);
+        setSaveState('saving');
+        setSaveError(null);
+      }
 
-      const request = saveQueueRef.current.then(
-        () =>
-          strategyLabApi.updateProject(token || '', project.id, {
-            name: project.name,
-            description: project.description,
-            spec: project.spec,
-            visualGraph: project.visualGraph,
-            files: project.files,
-          }),
-        () =>
-          strategyLabApi.updateProject(token || '', project.id, {
-            name: project.name,
-            description: project.description,
-            spec: project.spec,
-            visualGraph: project.visualGraph,
-            files: project.files,
-          })
-      );
+      const writeProject = () => strategyLabApi.updateProject(token || '', project.id, {
+        name: project.name,
+        description: project.description,
+        spec: project.spec,
+        visualGraph: project.visualGraph,
+        files: project.files,
+      });
+      const request = saveQueueRef.current.then(writeProject, writeProject);
       saveQueueRef.current = request.then(
         () => undefined,
         () => undefined
@@ -255,13 +253,17 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
 
       try {
         await request;
-        if (saveRevisionRef.current === revision) {
-          pendingSaveRef.current = null;
+        if (saveRevisionsByProjectRef.current.get(project.id) === revision) {
+          pendingSavesByProjectRef.current.delete(project.id);
+          if (pendingSaveRef.current?.id === project.id) pendingSaveRef.current = null;
           clearStrategyProjectRecoveryDraft(project.id);
-          setSaveState('saved');
+          if (isActive()) {
+            setSaveState('saved');
+            setSaveError(null);
+          }
         }
       } catch (error) {
-        if (saveRevisionRef.current === revision) {
+        if (saveRevisionsByProjectRef.current.get(project.id) === revision && isActive()) {
           setSaveState('error');
           setSaveError(
             error instanceof Error ? error.message : 'The project could not be saved.'
@@ -269,7 +271,7 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
         }
         throw error;
       } finally {
-        setSaving(false);
+        if (isActive()) setSaving(false);
       }
     },
     [token]
@@ -279,11 +281,18 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
   // This prevents the 700ms autosave debounce from racing those operations.
   const flushCurrentProject = useCallback(
     async (project: StrategyLabProject) => {
-      if (saveTimeoutRef.current) {
+      const timer = saveTimersByProjectRef.current.get(project.id);
+      if (timer) {
+        clearTimeout(timer);
+        saveTimersByProjectRef.current.delete(project.id);
+      }
+      if (saveTimeoutRef.current && pendingSaveRef.current?.id === project.id) {
         clearTimeout(saveTimeoutRef.current);
         saveTimeoutRef.current = null;
       }
-      await persistProject(project, saveRevisionRef.current);
+      const latest = pendingSavesByProjectRef.current.get(project.id) || project;
+      const revision = saveRevisionsByProjectRef.current.get(project.id) ?? saveRevisionRef.current;
+      await persistProject(latest, revision);
     },
     [persistProject]
   );
@@ -293,18 +302,24 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
       setCurrentProject(updated);
       setProjects((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
       pendingSaveRef.current = updated;
+      pendingSavesByProjectRef.current.set(updated.id, updated);
       saveStrategyProjectRecoveryDraft(updated);
       const revision = ++saveRevisionRef.current;
-      setSaveState('unsaved');
-      setSaveError(null);
-
-      if (saveTimeoutRef.current) {
-        clearTimeout(saveTimeoutRef.current);
+      saveRevisionsByProjectRef.current.set(updated.id, revision);
+      if (activeProjectIdRef.current === updated.id) {
+        setSaveState('unsaved');
+        setSaveError(null);
       }
 
-      saveTimeoutRef.current = setTimeout(() => {
+      const previousTimer = saveTimersByProjectRef.current.get(updated.id);
+      if (previousTimer) clearTimeout(previousTimer);
+      const timer = setTimeout(() => {
+        saveTimersByProjectRef.current.delete(updated.id);
+        if (saveTimeoutRef.current === timer) saveTimeoutRef.current = null;
         void persistProject(updated, revision).catch(() => undefined);
       }, 700);
+      saveTimersByProjectRef.current.set(updated.id, timer);
+      saveTimeoutRef.current = timer;
     },
     [persistProject]
   );
@@ -384,12 +399,14 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
 
   useEffect(
     () => () => {
+      for (const timer of saveTimersByProjectRef.current.values()) clearTimeout(timer);
+      saveTimersByProjectRef.current.clear();
       if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
 
       // Flush the latest debounced project write when the workspace is unmounted
       // (for example, when navigating to another MEVO QUANT application).
-      const pendingProject = pendingSaveRef.current;
-      if (pendingProject && !pendingProject.id.startsWith('proj-local-')) {
+      for (const pendingProject of pendingSavesByProjectRef.current.values()) {
+        if (pendingProject.id.startsWith('proj-local-')) continue;
         const writePendingProject = () =>
           strategyLabApi.updateProject(token || '', pendingProject.id, {
             name: pendingProject.name,
@@ -398,14 +415,8 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
             visualGraph: pendingProject.visualGraph,
             files: pendingProject.files,
           });
-        const request = saveQueueRef.current.then(
-          writePendingProject,
-          writePendingProject
-        );
-        saveQueueRef.current = request.then(
-          () => undefined,
-          () => undefined
-        );
+        const request = saveQueueRef.current.then(writePendingProject, writePendingProject);
+        saveQueueRef.current = request.then(() => undefined, () => undefined);
         void request.catch(() => undefined);
       }
     },
@@ -430,6 +441,7 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
     setCurrentProjectId(recovered.id);
     setProjects((previous) => previous.map((project) => project.id === recovered.id ? recovered : project));
     pendingSaveRef.current = recovered;
+    pendingSavesByProjectRef.current.set(recovered.id, recovered);
     setRecoveryCandidate(null);
     queueSave(recovered);
     showToast('Recovered local edits. Strategy Lab will retry saving them.');
@@ -443,11 +455,33 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
   };
 
   // Switch active project
-  const handleSelectProject = (projId: string) => {
+  const handleSelectProject = async (projId: string) => {
     const selected = projects.find((p) => p.id === projId);
-    if (!selected) return;
+    if (!selected || selected.id === activeProjectIdRef.current) return;
+
+    const activeId = activeProjectIdRef.current;
+    const pending = activeId ? pendingSavesByProjectRef.current.get(activeId) : null;
+    if (pending) {
+      try {
+        await flushCurrentProject(pending);
+      } catch {
+        showToast('Project switch cancelled: the current project still has unsaved changes. Retry saving before switching.');
+        return;
+      }
+    }
+
     setCurrentProjectId(selected.id);
     setCurrentProject(selected);
+    pendingSaveRef.current = pendingSavesByProjectRef.current.get(selected.id) || null;
+    const recovery = readStrategyProjectRecoveryDraft(selected.id);
+    const serverUpdatedAt = Date.parse(selected.updatedAt);
+    setRecoveryCandidate(
+      recovery && (!Number.isFinite(serverUpdatedAt) || Date.parse(recovery.savedAt) > serverUpdatedAt)
+        ? recovery
+        : null
+    );
+    setSaveState(pendingSaveRef.current ? 'unsaved' : 'saved');
+    setSaveError(null);
     navigate(`/strategy-lab/${selected.id}`);
   };
 

@@ -88,6 +88,32 @@ export function rollingStandardDeviation(values: number[], period: number): (num
   });
 }
 
+function exponentialNullable(values: (number | null)[], period: number): (number | null)[] {
+  const result: (number | null)[] = Array(values.length).fill(null);
+  const alpha = 2 / (period + 1);
+  let seed: number[] = [];
+  let previous: number | null = null;
+
+  values.forEach((value, index) => {
+    if (value === null) {
+      seed = [];
+      previous = null;
+      return;
+    }
+    if (previous === null) {
+      seed.push(value);
+      if (seed.length === period) {
+        previous = seed.reduce((sum, item) => sum + item, 0) / period;
+        result[index] = previous;
+      }
+      return;
+    }
+    previous = value * alpha + previous * (1 - alpha);
+    result[index] = previous;
+  });
+  return result;
+}
+
 function wilderAverage(values: (number | null)[], period: number): (number | null)[] {
   const result: (number | null)[] = Array(values.length).fill(null);
   const seed: number[] = [];
@@ -156,7 +182,7 @@ export function calculateIndicator(id: IndicatorId, bars: IndicatorBar[], params
       const fast = exponentialMovingAverage(close, periodOf(params, 'fast', 12));
       const slow = exponentialMovingAverage(close, periodOf(params, 'slow', 26));
       const line = fast.map((value, i) => value === null || slow[i] === null ? null : value - (slow[i] as number));
-      const signal = wilderAverage(line, periodOf(params, 'signal', 9));
+      const signal = exponentialNullable(line, periodOf(params, 'signal', 9));
       return { line, signal, histogram: line.map((value, i) => value === null || signal[i] === null ? null : value - (signal[i] as number)) };
     }
     case 'stochastic': {

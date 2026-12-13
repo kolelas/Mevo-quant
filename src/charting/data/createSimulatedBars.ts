@@ -46,24 +46,31 @@ export function createSimulatedBars(
   const base = 20 + (seed % 9000) / 100;
   const lastTime = Math.floor(now / interval) * interval;
   const firstTime = lastTime - interval * (limit - 1);
-  let previousClose = base;
   const bars: SimulatedBar[] = [];
 
+  // Anchor each synthetic candle to its absolute timeframe bucket. Overlapping
+  // requests therefore return identical OHLCV values for the same timestamp.
+  const priceAt = (barIndex: number) => Math.max(
+    0.0001,
+    base
+      + Math.sin((barIndex + (seed % 97)) / 5.5) * base * 0.002
+      + Math.cos((barIndex + (seed % 53)) / 13) * base * 0.0007,
+  );
+
   for (let index = 0; index < limit; index += 1) {
-    const wave = Math.sin((index + (seed % 97)) / 5.5) * base * 0.002;
-    const drift = Math.cos((index + (seed % 53)) / 13) * base * 0.0007;
-    const open = previousClose;
-    const close = Math.max(0.0001, open + wave + drift);
+    const time = firstTime + index * interval;
+    const barIndex = time / interval;
+    const open = priceAt(barIndex - 1);
+    const close = priceAt(barIndex);
     const wick = Math.max(base * 0.00015, Math.abs(close - open) * 0.65);
     bars.push({
-      time: firstTime + index * interval,
+      time,
       open,
       high: Math.max(open, close) + wick,
       low: Math.max(0.00001, Math.min(open, close) - wick * 0.9),
       close,
-      volume: 100 + ((seed + index * 7919) % 50_000),
+      volume: 100 + ((seed + barIndex * 7919) % 50_000),
     });
-    previousClose = close;
   }
 
   return bars;

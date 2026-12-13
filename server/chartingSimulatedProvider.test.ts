@@ -54,3 +54,32 @@ test('factory registers the fixture in the shared Gateway', async () => {
   assert.equal(result.providerId, SIMULATED_FIXTURE_PROVIDER.id);
   assert.ok(result.bars.length > 0);
 });
+
+
+test('overlapping historical requests preserve identical synthetic candles', async () => {
+  const interval = 3_600_000;
+  const from = 1_700_000_000_000;
+  const firstWindow = await adapter.getHistoricalBars({
+    assetClass: 'forex', symbol: 'EURUSD', mode: 'simulated',
+    from, to: from + interval * 2, interval: '1h',
+  });
+  const secondWindow = await adapter.getHistoricalBars({
+    assetClass: 'forex', symbol: 'EURUSD', mode: 'simulated',
+    from: from + interval, to: from + interval * 3, interval: '1h',
+  });
+  assert.deepEqual(firstWindow[1], secondWindow[0]);
+  assert.deepEqual(firstWindow[2], secondWindow[1]);
+});
+
+test('browser and server fixtures agree on the same synthetic candle window', async () => {
+  const { createSimulatedBars } = await import('../src/charting/data/createSimulatedBars');
+  const now = 1_700_000_000_000;
+  const browserBars = createSimulatedBars('EURUSD', '1h', 8, now);
+  const serverBars = await adapter.getHistoricalBars({
+    assetClass: 'forex', symbol: 'EURUSD', mode: 'simulated',
+    from: browserBars[0].time, to: browserBars[browserBars.length - 1].time, interval: '1h',
+  });
+  assert.deepEqual(serverBars.map(({ timestamp, open, high, low, close, volume }) => ({
+    time: timestamp, open, high, low, close, volume,
+  })), browserBars);
+});

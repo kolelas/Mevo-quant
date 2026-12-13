@@ -87,3 +87,20 @@ test('indicator visibility toggles independently and preserves other series', ()
 test('indicator visibility defaults to visible for legacy workspaces without saved state', () => {
   assert.equal(isIndicatorSeriesVisible({}, 'study:rsi:value'), true);
 });
+
+
+test('MACD signal line uses EMA smoothing after its first complete signal period', () => {
+  const sample: IndicatorBar[] = [100, 102, 101, 105, 103, 108, 107, 111].map((close, index) => ({
+    open: close - 0.5, high: close + 1, low: close - 1, close, volume: 100 + index,
+  }));
+  const output = calculateIndicator('macd', sample, { fast: 2, slow: 3, signal: 2 });
+  const firstLineIndex = output.line.findIndex((value) => value !== null);
+  const firstSignalIndex = firstLineIndex + 1;
+  assert.ok(firstLineIndex >= 0);
+  assert.equal(output.signal[firstSignalIndex - 1], null);
+  const seed = ((output.line[firstSignalIndex - 1] as number) + (output.line[firstSignalIndex] as number)) / 2;
+  assert.ok(Math.abs((output.signal[firstSignalIndex] as number) - seed) < 1e-10);
+  const alpha = 2 / 3;
+  const expectedNext = (output.line[firstSignalIndex + 1] as number) * alpha + seed * (1 - alpha);
+  assert.ok(Math.abs((output.signal[firstSignalIndex + 1] as number) - expectedNext) < 1e-10);
+});

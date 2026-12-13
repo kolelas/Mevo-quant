@@ -36,3 +36,13 @@ test('rejects unsupported timeframes and invalid bar limits', () => {
   assert.throws(() => createSimulatedBars('EURUSD', '1h', 0));
   assert.throws(() => createSimulatedBars('EURUSD', '1h', 501));
 });
+
+
+test('overlapping windows preserve identical synthetic candles by timestamp', () => {
+  const interval = 60_000;
+  const end = 1_700_000_000_000;
+  const earlier = createSimulatedBars('EURUSD', '1m', 3, end);
+  const later = createSimulatedBars('EURUSD', '1m', 3, end + interval);
+  assert.deepEqual(earlier[2], later[1]);
+  assert.deepEqual(earlier[1], later[0]);
+});

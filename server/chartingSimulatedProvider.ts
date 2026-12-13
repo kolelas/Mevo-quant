@@ -57,27 +57,33 @@ export class SimulatedFixtureAdapter implements DataProviderAdapter {
 
     const seed = hashSymbol(request.symbol);
     const base = 20 + (seed % 9000) / 100;
-    let previousClose = base;
     const output: NormalizedOhlcvBar[] = [];
+
+    // Use the absolute timeframe bucket so the same timestamp always maps to
+    // the same synthetic candle, regardless of the requested window.
+    const priceAt = (barIndex: number) => Math.max(
+      0.0001,
+      base
+        + Math.sin((barIndex + (seed % 97)) / 5.5) * base * 0.002
+        + Math.cos((barIndex + (seed % 53)) / 13) * base * 0.0007,
+    );
 
     for (let index = 0; index < count; index += 1) {
       const timestamp = first + index * step;
-      const wave = Math.sin((index + (seed % 97)) / 5.5) * base * 0.002;
-      const drift = Math.cos((index + (seed % 53)) / 13) * base * 0.0007;
-      const open = previousClose;
-      const close = Math.max(0.0001, open + wave + drift);
+      const barIndex = timestamp / step;
+      const open = priceAt(barIndex - 1);
+      const close = priceAt(barIndex);
       const wick = Math.max(base * 0.00015, Math.abs(close - open) * 0.65);
       const high = Math.max(open, close) + wick;
       const low = Math.max(0.00001, Math.min(open, close) - wick * 0.9);
       output.push({
         timestamp, open, high, low, close,
-        volume: 100 + ((seed + index * 7919) % 50_000),
+        volume: 100 + ((seed + barIndex * 7919) % 50_000),
         symbol: request.symbol,
         assetClass: request.assetClass,
         sourceProviderId: this.descriptor.id,
         dataMode: 'simulated',
       });
-      previousClose = close;
     }
 
     return output;

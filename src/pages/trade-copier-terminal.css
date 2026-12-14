@@ -86,3 +86,9 @@
 .copier-assignment-audit{justify-content:flex-start}.copier-assignment-audit span{flex:1}.copier-assignment-audit button{display:flex;align-items:center;white-space:nowrap}
 .copier-assignment-select{max-width:180px;min-height:29px;padding:5px 7px;border:1px solid var(--cline);border-radius:5px;background:#090f1d;color:#dce5f7;font-size:8px}
 @media(max-width:720px){.copier-workspace-tools,.copier-assignment-overview{align-items:stretch;flex-direction:column}.copier-assignment-audit{align-items:flex-start;flex-direction:column}.copier-assignment-metrics{justify-content:space-between}}
+
+/* Assignment status is a local metadata check, not a provider health indicator. */
+.copier-assignment-status{display:inline-flex;margin-top:5px;padding:3px 6px;border:1px solid var(--cline);border-radius:4px;font-size:7px;font-weight:850;letter-spacing:.06em;white-space:nowrap}
+.copier-assignment-status.compatible{border-color:#5bd8b244;background:#5bd8b20e;color:#78dfbd}
+.copier-assignment-status.unassigned{border-color:#8290a933;color:#9aa8c0}
+.copier-assignment-status.missing,.copier-assignment-status.review{border-color:#e6b66a55;background:#e6b66a0e;color:#e9c17e}

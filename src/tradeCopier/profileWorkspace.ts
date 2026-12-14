@@ -27,17 +27,29 @@ export function sanitizeConnectionWorkspaceBackup(value: unknown): { accounts: W
   for (const item of input.accounts) {
     if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
     const account = item as Record<string, unknown>;
-    if (typeof account.id !== 'string' || seen.has(account.id) || typeof account.name !== 'string' ||
-        typeof account.venue !== 'string' || typeof account.balance !== 'number' ||
+    if (typeof account.id !== 'string' || !account.id.trim() || account.id.length > 80 || seen.has(account.id) ||
+        typeof account.name !== 'string' || !account.name.trim() || account.name.length > 40 ||
+        typeof account.venue !== 'string' || !account.venue.trim() || account.venue.length > 80 ||
+        typeof account.balance !== 'number' || !Number.isFinite(account.balance) || account.balance < 0 || account.balance > 1_000_000_000_000 ||
         (account.role !== 'Source' && account.role !== 'Destination') ||
-        (account.status !== 'Ready' && account.status !== 'Paused') ||
-        account.name.length > 40 || account.venue.length > 80 || !Number.isFinite(account.balance) || account.balance < 0) continue;
+        (account.status !== 'Ready' && account.status !== 'Paused')) continue;
+    const connectionProfileId = typeof account.connectionProfileId === 'string' &&
+      account.connectionProfileId.trim().length > 0 && account.connectionProfileId.length <= 100
+      ? account.connectionProfileId.trim() : null;
     seen.add(account.id);
-    accounts.push({ id: account.id, name: account.name.trim(), venue: account.venue, balance: account.balance, role: account.role, status: account.status,
-      ...(typeof account.connectionProfileId === 'string' && account.connectionProfileId.length <= 100 ? { connectionProfileId: account.connectionProfileId } : {}) });
+    accounts.push({
+      id: account.id.trim(), name: account.name.trim(), venue: account.venue.trim(),
+      balance: account.balance, role: account.role, status: account.status,
+      connectionProfileId,
+    });
     if (accounts.length >= 50) break;
   }
+  if (accounts.length === 0) return null;
   const connectionProfiles = sanitizeConnectionProfiles(input.connectionProfiles).slice(0, 30);
   const validProfileIds = new Set(connectionProfiles.map(profile => profile.id));
-  return { accounts: accounts.map(account => account.connectionProfileId && !validProfileIds.has(account.connectionProfileId) ? { ...account, connectionProfileId: null } : account), connectionProfiles };
+  return {
+    accounts: accounts.map(account => account.connectionProfileId && !validProfileIds.has(account.connectionProfileId)
+      ? { ...account, connectionProfileId: null } : account),
+    connectionProfiles,
+  };
 }

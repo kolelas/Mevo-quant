@@ -42,7 +42,7 @@ const NAV_PRODUCT_GROUPS = [
   },
   {
     title: 'Market Screeners',
-    slugs: ['screener-stocks', 'screener-crypto', 'screener-forex'],
+    slugs: ['market-screener'],
   },
   {
     title: 'Automation, Indicators & Signals',
@@ -145,7 +145,7 @@ export function Navbar() {
                         MEVO QUANT Product Directory
                       </h2>
                       <p className="text-xs text-[#F5F3F8]/65 mt-0.5">
-                        13 dedicated product pages across research, authoring, copying, screeners, and execution
+                        11 dedicated product pages across research, authoring, copying, screening, and execution
                       </p>
                     </div>
                     <div className="flex items-center gap-4">

@@ -11,6 +11,7 @@ export function ComparativePerformancePanel({ timeframe }: { timeframe: string }
   const [symbols, setSymbols] = useState(['EURUSD', 'BTCUSD', 'XAUUSD']);
   const [benchmark, setBenchmark] = useState('EURUSD');
   const [candidate, setCandidate] = useState('MSFT');
+  const [visibleSeries, setVisibleSeries] = useState<Record<string, boolean>>({});
   const anchorTime = useMemo(() => Date.now(), [timeframe]);
   const result = useMemo(() => buildRelativePerformance(
     symbols.map((symbol) => ({ symbol, bars: createSimulatedBars(symbol, timeframe, 180, anchorTime) })),
@@ -19,7 +20,8 @@ export function ComparativePerformancePanel({ timeframe }: { timeframe: string }
   const strength = useMemo(() => calculateRelativeStrength(symbols.map((symbol) => ({ symbol, bars: createSimulatedBars(symbol, timeframe, 180, anchorTime) })), benchmark, 24), [symbols, timeframe, benchmark, anchorTime]);
   const [seasonalityDimension, setSeasonalityDimension] = useState<'hour' | 'weekday'>('hour');
   const seasonalBuckets = useMemo(() => calculateSeasonality(createSimulatedBars(symbols[0], '1h', 180, anchorTime), seasonalityDimension), [symbols, anchorTime, seasonalityDimension]);
-  const allValues = result.series.flatMap((item) => item.points.map((point) => point.value));
+  const displayedSeries = result.series.filter((item) => visibleSeries[item.symbol] !== false);
+  const allValues = displayedSeries.flatMap((item) => item.points.map((point) => point.value));
   const low = Math.min(100, ...allValues);
   const high = Math.max(100, ...allValues);
   const range = Math.max(0.5, high - low);
@@ -38,23 +40,23 @@ export function ComparativePerformancePanel({ timeframe }: { timeframe: string }
 
   return <section className="mevo-chart-comparison" aria-label="Relative performance comparison">
     <div className="mevo-chart-comparison-head">
-      <div><strong>Relative performance</strong><span>Rebased to 100 · {timeframe} · 180 synthetic bars</span></div>
+      <div><strong>Multi-symbol overlay &amp; relative performance</strong><span>Rebased to 100 · {timeframe} · 180 synthetic bars</span></div>
       <div className="mevo-chart-comparison-controls">
         <label>Benchmark<select aria-label="Comparison benchmark" value={benchmark} onChange={(event) => setBenchmark(event.target.value)}>{symbols.map((symbol) => <option key={symbol} value={symbol}>{symbol}</option>)}</select></label>
         <label>Add symbol<select aria-label="Add comparison symbol" value={candidate} onChange={(event) => setCandidate(event.target.value)}>{SYMBOL_OPTIONS.filter((symbol) => !symbols.includes(symbol)).map((symbol) => <option key={symbol} value={symbol}>{symbol}</option>)}</select></label>
         <button type="button" disabled={symbols.length >= 4 || symbols.includes(candidate)} onClick={addSymbol}>Add</button>
       </div>
     </div>
-    <div className="mevo-chart-comparison-legend">{result.series.map((item, index) => <span key={item.symbol}><i style={{ background: SERIES_COLORS[index % SERIES_COLORS.length] }} />{item.symbol}<button type="button" aria-label={'Remove ' + item.symbol} disabled={symbols.length <= 2} onClick={() => removeSymbol(item.symbol)}>×</button></span>)}</div>
+    <div className="mevo-chart-comparison-legend">{result.series.map((item, index) => <span key={item.symbol} className={visibleSeries[item.symbol] === false ? 'is-muted' : ''}><button type="button" className="mevo-chart-overlay-toggle" aria-pressed={visibleSeries[item.symbol] !== false} onClick={() => setVisibleSeries((current) => ({ ...current, [item.symbol]: current[item.symbol] === false }))}><i style={{ background: SERIES_COLORS[index % SERIES_COLORS.length] }} />{item.symbol}</button><button type="button" aria-label={'Remove ' + item.symbol} disabled={symbols.length <= 2} onClick={() => removeSymbol(item.symbol)}>×</button></span>)}</div>
     {result.timestamps.length < 2 ? <p className="mevo-chart-empty">Not enough aligned demonstration bars to compare these symbols.</p> : <>
       <svg className="mevo-chart-comparison-svg" viewBox="0 0 960 270" role="img" aria-label="Synthetic relative performance chart, rebased to 100">
         {[0, 1, 2, 3, 4].map((step) => { const value = high + range * .08 - (range * 1.16 * step / 4); return <g key={step}><line x1="42" x2="912" y1={y(value)} y2={y(value)} /><text x="34" y={y(value) + 4} textAnchor="end">{value.toFixed(1)}</text></g>; })}
         <line x1="42" x2="912" y1={y(100)} y2={y(100)} className="baseline" />
-        {result.series.map((item, index) => <polyline key={item.symbol} points={item.points.map((point, pointIndex) => x(pointIndex) + ',' + y(point.value)).join(' ')} style={{ stroke: SERIES_COLORS[index % SERIES_COLORS.length] }} />)}
+        {displayedSeries.map((item) => { const index = result.series.findIndex((entry) => entry.symbol === item.symbol); return <polyline key={item.symbol} points={item.points.map((point, pointIndex) => x(pointIndex) + ',' + y(point.value)).join(' ')} style={{ stroke: SERIES_COLORS[index % SERIES_COLORS.length] }} />; })}
         <text x="42" y="258">Start · 100</text><text x="912" y="258" textAnchor="end">Latest</text>
       </svg>
       <div className="mevo-chart-comparison-table"><div className="header"><span>SYMBOL</span><span>RETURN</span><span>VS {benchmark}</span><span>MAX DRAWDOWN</span></div>
-        {result.series.map((item, index) => <div key={item.symbol}><span><i style={{ background: SERIES_COLORS[index % SERIES_COLORS.length] }} />{item.symbol}</span><b className={item.totalReturnPct >= 0 ? 'positive' : 'negative'}>{formatPct(item.totalReturnPct)}</b><b className={item.relativeReturnPct >= 0 ? 'positive' : 'negative'}>{formatPct(item.relativeReturnPct)}</b><b>{item.maxDrawdownPct.toFixed(2)}%</b></div>)}
+        {displayedSeries.map((item, index) => <div key={item.symbol}><span><i style={{ background: SERIES_COLORS[index % SERIES_COLORS.length] }} />{item.symbol}</span><b className={item.totalReturnPct >= 0 ? 'positive' : 'negative'}>{formatPct(item.totalReturnPct)}</b><b className={item.relativeReturnPct >= 0 ? 'positive' : 'negative'}>{formatPct(item.relativeReturnPct)}</b><b>{item.maxDrawdownPct.toFixed(2)}%</b></div>)}
       </div>
     </>}
     <div className="mevo-chart-insights-grid">

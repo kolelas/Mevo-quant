@@ -56,7 +56,7 @@ const sessionCountdown = (prefs: SessionPreferences, now: Date) => {
   const secs=Math.max(0,Math.floor((next.target-now.getTime())/1000)); const h=Math.floor(secs/3600),m=Math.floor(secs%3600/60),s=secs%60;
   return next.s.label+' '+(next.opening?'opens':'closes')+' in '+[h,m,s].map(v=>String(v).padStart(2,'0')).join(':');
 };
-type SavedWorkspace = { id: string; name: string; symbols: string[]; timeframe: string; studies: Study[]; layout: '1' | '2' | '4'; indicatorSettings?: IndicatorSettings; indicatorParameters?: Record<string, Record<string, number>>; indicatorInstances?: IndicatorInstance[]; indicatorStyles?: Record<string, IndicatorStyle>; drawingsByChart?: Record<string, Drawing[]>; hiddenIndicatorLinesByChart?: Record<string, Record<string, boolean>>; savedAt: string };
+type SavedWorkspace = { id: string; name: string; symbols: string[]; timeframe: string; studies: Study[]; layout: '1' | '2' | '3' | '4'; indicatorSettings?: IndicatorSettings; indicatorParameters?: Record<string, Record<string, number>>; indicatorInstances?: IndicatorInstance[]; indicatorStyles?: Record<string, IndicatorStyle>; drawingsByChart?: Record<string, Drawing[]>; hiddenIndicatorLinesByChart?: Record<string, Record<string, boolean>>; savedAt: string };
 type Watchlist = { id: string; name: string; symbols: string[] };
 const DEFAULT_INDICATOR_SETTINGS: IndicatorSettings = { rsiPeriod: 14, macdFast: 12, macdSlow: 26, macdSignal: 9 };
 const INDICATOR_PARAMETER_META: Record<string, { label: string; min: number; max: number; step: number }> = {
@@ -171,7 +171,7 @@ function sanitizeSavedWorkspace(value: unknown): SavedWorkspace | null {
     || typeof value.name !== 'string' || !value.name.trim() || typeof value.savedAt !== 'string'
     || !Number.isFinite(Date.parse(value.savedAt))) return null;
   if (!Array.isArray(value.symbols) || !Array.isArray(value.studies)
-    || !['1', '2', '4'].includes(String(value.layout))
+    || !['1', '2', '3', '4'].includes(String(value.layout))
     || typeof value.timeframe !== 'string' || !TIMEFRAMES.some((item) => item.value === value.timeframe)) return null;
 
   const symbols = [...new Set(value.symbols.filter((symbol): symbol is string =>
@@ -726,7 +726,7 @@ function ChartPanel({ symbol, timeframe, studies, indicatorSettings, indicatorPa
 export function ChartingTerminal({ initialSymbol, initialAssetClass }: { initialSymbol?: string; initialAssetClass?: AssetClass } = {}) {
   const [symbols, setSymbols] = useState([initialSymbol || 'EURUSD', 'BTCUSD', 'XAUUSD', 'AAPL']);
   const [timeframe, setTimeframe] = useState('1h');
-  const [layout, setLayout] = useState<'1' | '2' | '4'>('1');
+  const [layout, setLayout] = useState<'1' | '2' | '3' | '4'>('1');
   const [studies, setStudies] = useState<Study[]>(['volume']);
   const [indicatorSettings, setIndicatorSettings] = useState<IndicatorSettings>(DEFAULT_INDICATOR_SETTINGS);
   const [indicatorParameters, setIndicatorParameters] = useState<Record<string, Record<string, number>>>({});
@@ -769,6 +769,7 @@ export function ChartingTerminal({ initialSymbol, initialAssetClass }: { initial
   const [replayPlaying, setReplayPlaying] = useState(false);
   const [replaySpeed, setReplaySpeed] = useState(1);
   const [synchronizedTime, setSynchronizedTime] = useState<number | null>(null);
+  const [syncCrosshair, setSyncCrosshair] = useState(true);
 
   useEffect(() => {
     try {
@@ -871,7 +872,7 @@ export function ChartingTerminal({ initialSymbol, initialAssetClass }: { initial
         <div className="mevo-chart-toolbar-group"><span className="mevo-chart-toolbar-label">TIMEFRAME</span>{TIMEFRAMES.map((item) => <button key={item.value} type="button" className={'mevo-chart-tool-button ' + (timeframe === item.value ? 'active' : '')} onClick={() => setTimeframe(item.value)}>{item.label}</button>)}</div>
         <div className="mevo-chart-toolbar-group">
           <span className="mevo-chart-toolbar-label">LAYOUT</span>
-          {(['1', '2', '4'] as const).map((item) => <button key={item} type="button" className={'mevo-chart-tool-button ' + (layout === item ? 'active' : '')} onClick={() => setLayout(item)}>{item} chart{item === '1' ? '' : 's'}</button>)}
+          {(['1', '2', '3', '4'] as const).map((item) => <button key={item} type="button" className={'mevo-chart-tool-button ' + (layout === item ? 'active' : '')} onClick={() => setLayout(item)}>{item} chart{item === '1' ? '' : 's'}</button>)}
         </div>
         <div className="mevo-chart-toolbar-actions">
           <button type="button" className="mevo-chart-action-button" onClick={() => { if (replayIndex === null) { setReplayIndex(59); setReplayPlaying(false); } else { setReplayIndex(null); setReplayPlaying(false); } }}>{replayIndex === null ? 'Start replay' : 'Exit replay'}</button>
@@ -882,6 +883,7 @@ export function ChartingTerminal({ initialSymbol, initialAssetClass }: { initial
             <label className="mevo-chart-replay-speed">Speed<select aria-label="Replay speed" value={replaySpeed} onChange={(event) => setReplaySpeed(Number(event.target.value))}><option value={0.5}>0.5×</option><option value={1}>1×</option><option value={2}>2×</option><option value={4}>4×</option></select></label>
             <label className="mevo-chart-replay-position">BAR {replayIndex + 1}/180<input aria-label="Replay position" type="range" min="0" max="179" value={replayIndex} onChange={(event) => { setReplayPlaying(false); setReplayIndex(Number(event.target.value)); }} /></label>
           </>}
+          <button type="button" className={'mevo-chart-action-button ' + (syncCrosshair ? 'active' : '')} aria-pressed={syncCrosshair} onClick={() => { setSyncCrosshair((value) => !value); setSynchronizedTime(null); }}><Activity size={13} /> Crosshair sync {syncCrosshair ? 'On' : 'Off'}</button>
           <button type="button" className="mevo-chart-action-button" onClick={() => setComparisonOpen(!comparisonOpen)}><TrendingUp size={13} /> Compare</button>
           <button type="button" className="mevo-chart-action-button" onClick={() => setWatchlistOpen(!watchlistOpen)}><Activity size={13} /> Watchlists</button>
           <button type="button" className="mevo-chart-action-button" onClick={() => setQuickStudiesOpen(!quickStudiesOpen)}><Sparkles size={13} /> Quick Studies</button>
@@ -956,7 +958,7 @@ export function ChartingTerminal({ initialSymbol, initialAssetClass }: { initial
         snapshot={{ studies, indicatorSettings, indicatorParameters, indicatorStyles }}
         onApply={(template: ChartStudySnapshot) => { setStudies(template.studies as Study[]); setIndicatorSettings({ ...DEFAULT_INDICATOR_SETTINGS, ...template.indicatorSettings }); setIndicatorParameters(template.indicatorParameters); setIndicatorStyles(template.indicatorStyles); setStatus('Study template applied.'); }}
       />
-      <div className={'mevo-chart-panels layout-' + layout}>{visibleSymbols.map((symbol, index) => <ChartPanel key={index + '-' + workspaceLoadVersion} initialAssetClass={initialAssetClass} symbol={symbol} timeframe={timeframe} studies={studies} indicatorSettings={indicatorSettings} indicatorParameters={indicatorParameters} indicatorInstances={indicatorInstances} indicatorStyles={indicatorStyles} sessionPreferences={sessionPreferences} newsEvents={newsEvents} clock={clock} hiddenIndicatorLines={hiddenIndicatorLinesByChart[chartDrawingKey(index, symbol, timeframe)] ?? {}} onToggleIndicatorLine={(key) => setHiddenIndicatorLinesByChart((current) => ({ ...current, [chartDrawingKey(index, symbol, timeframe)]: toggleIndicatorVisibility(current[chartDrawingKey(index, symbol, timeframe)] ?? {}, key) }))} drawings={drawingsByChart[chartDrawingKey(index, symbol, timeframe)] ?? []} onDrawingsChange={(next) => setDrawingsByChart((current) => ({ ...current, [chartDrawingKey(index, symbol, timeframe)]: next }))} index={index} onSymbolChange={(next) => setSymbols((current) => current.map((value, i) => i === index ? next : value))} onTimeframeChange={setTimeframe} replayIndex={replayIndex} synchronizedTime={synchronizedTime} onSyncTimeChange={setSynchronizedTime} />)}</div>
+      <div className={'mevo-chart-panels layout-' + layout}>{visibleSymbols.map((symbol, index) => <ChartPanel key={index + '-' + workspaceLoadVersion} initialAssetClass={initialAssetClass} symbol={symbol} timeframe={timeframe} studies={studies} indicatorSettings={indicatorSettings} indicatorParameters={indicatorParameters} indicatorInstances={indicatorInstances} indicatorStyles={indicatorStyles} sessionPreferences={sessionPreferences} newsEvents={newsEvents} clock={clock} hiddenIndicatorLines={hiddenIndicatorLinesByChart[chartDrawingKey(index, symbol, timeframe)] ?? {}} onToggleIndicatorLine={(key) => setHiddenIndicatorLinesByChart((current) => ({ ...current, [chartDrawingKey(index, symbol, timeframe)]: toggleIndicatorVisibility(current[chartDrawingKey(index, symbol, timeframe)] ?? {}, key) }))} drawings={drawingsByChart[chartDrawingKey(index, symbol, timeframe)] ?? []} onDrawingsChange={(next) => setDrawingsByChart((current) => ({ ...current, [chartDrawingKey(index, symbol, timeframe)]: next }))} index={index} onSymbolChange={(next) => setSymbols((current) => current.map((value, i) => i === index ? next : value))} onTimeframeChange={setTimeframe} replayIndex={replayIndex} synchronizedTime={syncCrosshair ? synchronizedTime : null} onSyncTimeChange={syncCrosshair ? setSynchronizedTime : () => undefined} />)}</div>
       <div className="mevo-chart-terminal-foot"><span>{status}</span><span>OHLCV values are generated demonstration fixtures, not live or historical market prices.</span></div>
     </section>
   );

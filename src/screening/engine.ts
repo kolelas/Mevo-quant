@@ -63,3 +63,27 @@ export function normalizeScreeningColumns(columns:unknown,fallback:ScreeningColu
  const valid=columns.filter((key):key is ScreeningColumnKey=>typeof key==='string'&&allowed.has(key as ScreeningColumnKey));
  return [...new Set(valid)];
 }
+
+
+/** Deterministic illustrative sequence for profile visualisation; not historical market data. */
+export function buildIllustrativeSeries(row:ScreeningRow,points=24):number[]{
+ const count=Math.max(2,Math.min(120,Math.floor(points)||24));
+ const seed=[...row.symbol].reduce((sum,char)=>sum+char.charCodeAt(0),0);
+ const amplitude=Math.max(0.2,Math.min(4,row.atrPct*0.72));
+ return Array.from({length:count},(_,index)=>{
+  const progress=index/(count-1);
+  const wave=Math.sin((progress*4.8)+(seed%11))*amplitude*0.42+
+   Math.cos((progress*9.2)+(seed%7))*amplitude*0.18;
+  return Number((100+(row.changePct*progress)+wave).toFixed(3));
+ });
+}
+/** Percentile rank within the supplied synthetic comparison universe. */
+export function metricPercentile(rows:ScreeningRow[],symbol:string,field:keyof Pick<ScreeningRow,'changePct'|'liquidityUsd'|'relativeVolume'|'atrPct'|'rsi'|'spreadBps'|'strengthScore'>,higherIsBetter=true):number{
+ const selected=rows.find(row=>row.symbol===symbol);
+ if(!selected||!rows.length)return 50;
+ const value=selected[field];
+ const below=rows.filter(row=>row[field]<value).length;
+ const equal=rows.filter(row=>row[field]===value).length;
+ const percentile=((below+(equal-1)/2)/Math.max(1,rows.length-1))*100;
+ return Number((higherIsBetter?percentile:100-percentile).toFixed(1));
+}

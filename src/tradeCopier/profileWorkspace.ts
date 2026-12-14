@@ -18,6 +18,11 @@ export function evaluateProfileAssignment(account: Pick<WorkspaceAccount, 'venue
   return { status: 'COMPATIBLE', message: 'Local metadata matches the account profile label.', profile };
 }
 
+
+export function createImportedDestinationMapping(accounts: Pick<WorkspaceAccount, 'id' | 'role'>[]): Record<string, boolean> {
+  return Object.fromEntries(accounts.filter(account => account.role === 'Destination').map(account => [account.id, false]));
+}
+
 export function sanitizeConnectionWorkspaceBackup(value: unknown): { accounts: WorkspaceAccount[]; connectionProfiles: ConnectionProfile[] } | null {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
   const input = value as Record<string, unknown>;
@@ -27,7 +32,8 @@ export function sanitizeConnectionWorkspaceBackup(value: unknown): { accounts: W
   for (const item of input.accounts) {
     if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
     const account = item as Record<string, unknown>;
-    if (typeof account.id !== 'string' || !account.id.trim() || account.id.length > 80 || seen.has(account.id) ||
+    const normalizedId = typeof account.id === 'string' ? account.id.trim() : '';
+    if (!normalizedId || normalizedId.length > 80 || seen.has(normalizedId) ||
         typeof account.name !== 'string' || !account.name.trim() || account.name.length > 40 ||
         typeof account.venue !== 'string' || !account.venue.trim() || account.venue.length > 80 ||
         typeof account.balance !== 'number' || !Number.isFinite(account.balance) || account.balance < 0 || account.balance > 1_000_000_000_000 ||
@@ -36,9 +42,9 @@ export function sanitizeConnectionWorkspaceBackup(value: unknown): { accounts: W
     const connectionProfileId = typeof account.connectionProfileId === 'string' &&
       account.connectionProfileId.trim().length > 0 && account.connectionProfileId.length <= 100
       ? account.connectionProfileId.trim() : null;
-    seen.add(account.id);
+    seen.add(normalizedId);
     accounts.push({
-      id: account.id.trim(), name: account.name.trim(), venue: account.venue.trim(),
+      id: normalizedId, name: account.name.trim(), venue: account.venue.trim(),
       balance: account.balance, role: account.role, status: account.status,
       connectionProfileId,
     });

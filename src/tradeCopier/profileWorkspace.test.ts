@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { evaluateProfileAssignment, sanitizeConnectionWorkspaceBackup } from './profileWorkspace';
+import { createImportedDestinationMapping, evaluateProfileAssignment, sanitizeConnectionWorkspaceBackup } from './profileWorkspace';
 import type { ConnectionProfile } from './connectionProfiles';
 
 const profile: ConnectionProfile = { id:'p1', name:'MT5 Demo', adapterId:'mt5-demo', environment:'DEMO', symbolLabels:{EURUSD:'EURUSD.DEMO'}, createdAt:'2026-12-14T10:00:00.000Z', updatedAt:'2026-12-14T10:00:00.000Z' };
@@ -50,4 +50,26 @@ test('limits imported account profiles and strips unrecognized fields', () => {
   assert.ok(result);
   assert.equal(result.accounts.length, 50);
   assert.equal('unexpected' in result.accounts[0], false);
+});
+
+test('normalizes account IDs before duplicate detection during import', () => {
+  const result = sanitizeConnectionWorkspaceBackup({
+    version: 1,
+    accounts: [
+      { ...account, id: 'account-1' },
+      { ...account, id: ' account-1 ' },
+    ],
+    connectionProfiles: [profile],
+  });
+  assert.ok(result);
+  assert.equal(result.accounts.length, 1);
+  assert.equal(result.accounts[0].id, 'account-1');
+});
+
+test('imported destination mappings start disabled and exclude source profiles', () => {
+  assert.deepEqual(createImportedDestinationMapping([
+    { id: 'source-1', role: 'Source' },
+    { id: 'dest-1', role: 'Destination' },
+    { id: 'dest-2', role: 'Destination' },
+  ]), { 'dest-1': false, 'dest-2': false });
 });

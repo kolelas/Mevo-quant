@@ -8,7 +8,7 @@ import { runLocalSimulation, type SimulationResult } from '../tradeCopier/simula
 import { buildRoutingPreview, type PreviewDirection, type PreviewSession } from '../tradeCopier/routingPreview';
 import { OFFLINE_CONNECTION_ADAPTERS, runOfflineConnectionCheck, sanitizeOfflineConnectionChecks, type OfflineConnectionCheck } from '../tradeCopier/connectionInfrastructure';
 import { formatConnectionProfileMappings, sanitizeConnectionProfiles, validateConnectionProfileDraft, type ConnectionProfile } from '../tradeCopier/connectionProfiles';
-import { evaluateProfileAssignment, sanitizeConnectionWorkspaceBackup } from '../tradeCopier/profileWorkspace';
+import { createImportedDestinationMapping, evaluateProfileAssignment, sanitizeConnectionWorkspaceBackup } from '../tradeCopier/profileWorkspace';
 
 type Section = 'overview' | 'accounts' | 'routing' | 'connections' | 'simulation' | 'controls' | 'monitoring' | 'history' | 'settings';
 type Account = WorkspaceAccount;
@@ -183,7 +183,13 @@ export function TradeCopierTerminalPage() {
         if (!imported) { addEvent('Workspace backup', 'Import rejected: unsupported or invalid backup structure.', 'REVIEW'); return; }
         setConnectionProfiles(imported.connectionProfiles);
         setAccounts(imported.accounts);
-        addEvent('Workspace backup', 'Imported ' + imported.connectionProfiles.length + ' local provider profiles and ' + imported.accounts.length + ' account profiles. Review assignments before using the simulator.', 'PASS');
+        setMapping(createImportedDestinationMapping(imported.accounts));
+        setEditingAccountId(null);
+        resetConnectionProfileForm();
+        setSimulationResult(null);
+        setSimulationRunAt('');
+        setPreviewAliases({});
+        addEvent('Workspace backup', 'Imported ' + imported.connectionProfiles.length + ' local provider profiles and ' + imported.accounts.length + ' account profiles. Destination routes were left disabled; review the local mapping before running a preview.', 'PASS');
       } catch { addEvent('Workspace backup', 'Import rejected: file is not valid JSON.', 'ERROR'); }
     };
     reader.onerror = () => addEvent('Workspace backup', 'Could not read the selected backup file.', 'ERROR');

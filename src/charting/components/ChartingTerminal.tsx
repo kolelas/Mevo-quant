@@ -346,7 +346,7 @@ function ChartPanel({ symbol, timeframe, studies, indicatorSettings, indicatorPa
   const [symbolMenu, setSymbolMenu] = useState(false);
   const [query, setQuery] = useState('');
   const [chartStyle, setChartStyle] = useState<'candles' | 'line'>('candles');
-  const selected = SYMBOLS.find((item) => item.symbol === symbol) ?? SYMBOLS[0];
+  const selected = SYMBOLS.find((item) => item.symbol === symbol) ?? { symbol, assetClass: initialAssetClass ?? (symbol.startsWith('BTC') || symbol.startsWith('ETH') || symbol.startsWith('SOL') ? 'crypto' : symbol.includes('USD') ? 'forex' : 'stocks'), label: 'Synthetic screener instrument' };
 
   useEffect(() => {
     let active = true;
@@ -702,8 +702,8 @@ function ChartPanel({ symbol, timeframe, studies, indicatorSettings, indicatorPa
   );
 }
 
-export function ChartingTerminal() {
-  const [symbols, setSymbols] = useState(['EURUSD', 'BTCUSD', 'XAUUSD', 'AAPL']);
+export function ChartingTerminal({ initialSymbol, initialAssetClass }: { initialSymbol?: string; initialAssetClass?: AssetClass } = {}) {
+  const [symbols, setSymbols] = useState([initialSymbol || 'EURUSD', 'BTCUSD', 'XAUUSD', 'AAPL']);
   const [timeframe, setTimeframe] = useState('1h');
   const [layout, setLayout] = useState<'1' | '2' | '4'>('1');
   const [studies, setStudies] = useState<Study[]>(['volume']);
@@ -729,6 +729,11 @@ export function ChartingTerminal() {
   const [watchlistSymbol, setWatchlistSymbol] = useState('');
   const [activeChartIndex, setActiveChartIndex] = useState(0);
   const [workspaceLoadVersion, setWorkspaceLoadVersion] = useState(0);
+  useEffect(() => {
+    if (!initialSymbol) return;
+    setSymbols((current) => current.map((value, index) => index === 0 ? initialSymbol : value));
+    setActiveChartIndex(0);
+  }, [initialSymbol, initialAssetClass]);
   const [status, setStatus] = useState('Synthetic demonstration feed · not connected to a market data provider');
   const [sessionPreferences, setSessionPreferences] = useState<SessionPreferences>(DEFAULT_SESSION_PREFERENCES);
   const [newsEvents, setNewsEvents] = useState<NewsEvent[]>([]);

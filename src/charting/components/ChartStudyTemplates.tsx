@@ -4,7 +4,7 @@ import { BookmarkPlus, Check, Layers3, Trash2, X } from 'lucide-react';
 type IndicatorStyle = { color: string; lineWidth: number; lineStyle: 'solid' | 'dashed' | 'dotted'; opacity: number; fillOpacity: number; seriesColors?: Record<string, string> };
 export type ChartStudySnapshot = {
   studies: string[];
-  indicatorSettings: Record<string, number>;
+  indicatorSettings: { rsiPeriod: number; macdFast: number; macdSlow: number; macdSignal: number };
   indicatorParameters: Record<string, Record<string, number>>;
   indicatorStyles: Record<string, IndicatorStyle>;
 };
@@ -21,7 +21,7 @@ const sanitizeSnapshot = (value: unknown, available: string[]): ChartStudySnapsh
   if (!isRecord(value) || !Array.isArray(value.studies)) return null;
   const studies = [...new Set(value.studies.filter((item): item is string => typeof item === 'string' && available.includes(item)))].slice(0, 40);
   const settings = isRecord(value.indicatorSettings) ? value.indicatorSettings : {};
-  const indicatorSettings = Object.fromEntries(Object.entries(settings).filter(([, n]) => typeof n === 'number' && Number.isFinite(n)).slice(0, 20)) as Record<string, number>;
+  const indicatorSettings = Object.fromEntries(Object.entries(settings).filter(([, n]) => typeof n === 'number' && Number.isFinite(n)).slice(0, 20)) as ChartStudySnapshot['indicatorSettings'];
   const params: Record<string, Record<string, number>> = {};
   if (isRecord(value.indicatorParameters)) for (const [id, raw] of Object.entries(value.indicatorParameters).slice(0, 40)) {
     if (isRecord(raw)) params[id] = Object.fromEntries(Object.entries(raw).filter(([, n]) => typeof n === 'number' && Number.isFinite(n)).slice(0, 20)) as Record<string, number>;

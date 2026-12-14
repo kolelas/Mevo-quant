@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import{applyAdvancedConditions,calculateScreeningScores,createDemoUniverse,DEFAULT_SCREENING_FILTERS,filterAndSortUniverse,selectUniverse,serializeScreeningCsv,paginateScreeningRows,ScreeningFilters,DEFAULT_SCREENING_COLUMNS,normalizeScreeningColumns,reorderScreeningColumns}from'./engine';
+import{applyAdvancedConditions,calculateScreeningScores,createDemoUniverse,DEFAULT_SCREENING_FILTERS,filterAndSortUniverse,selectUniverse,serializeScreeningCsv,paginateScreeningRows,ScreeningFilters,DEFAULT_SCREENING_COLUMNS,normalizeScreeningColumns,reorderScreeningColumns,buildIllustrativeSeries,metricPercentile}from'./engine';
 test('demo universes are deterministic and asset-class specific',()=>{assert.deepEqual(createDemoUniverse('stocks'),createDemoUniverse('stocks'));assert.notDeepEqual(createDemoUniverse('stocks'),createDemoUniverse('crypto'));});
 test('the unified universe combines all asset classes into one expanded synthetic set',()=>{const all=createDemoUniverse('all');assert.equal(all.length,118);assert.equal(new Set(all.map(r=>r.symbol)).size,118);assert.deepEqual(new Set(all.map(r=>r.market)),new Set(['NASDAQ','NYSE','DIGITAL ASSETS','G10 FX']));assert.deepEqual(all,createDemoUniverse('all'));});
 test('filter matrix applies search, liquidity, momentum, spread and RSI gates',()=>{const f:ScreeningFilters={...DEFAULT_SCREENING_FILTERS,search:'USD',minChangePct:0,minLiquidityUsd:1e9,maxSpreadBps:3.5,minRsi:35,maxRsi:70};const rows=filterAndSortUniverse(createDemoUniverse('forex'),f);assert.ok(rows.every(r=>r.symbol.includes('USD')&&r.changePct>=0&&r.liquidityUsd>=1e9&&r.spreadBps<=3.5&&r.rsi>=35&&r.rsi<=70));});
@@ -28,4 +28,22 @@ test('column layouts retain valid unique columns and support stable reordering',
  assert.deepEqual(reorderScreeningColumns(DEFAULT_SCREENING_COLUMNS,0,'up'),DEFAULT_SCREENING_COLUMNS);
  assert.deepEqual(normalizeScreeningColumns(['instrument','price','instrument','bad']),['instrument','price']);
  assert.deepEqual(normalizeScreeningColumns(null),DEFAULT_SCREENING_COLUMNS);
+});
+
+test('instrument research series is deterministic, bounded and explicitly illustrative',()=>{
+ const row=createDemoUniverse('stocks')[0];
+ const series=buildIllustrativeSeries(row,24);
+ assert.equal(series.length,24);
+ assert.deepEqual(series,buildIllustrativeSeries(row,24));
+ assert.ok(series.every(Number.isFinite));
+ assert.notDeepEqual(series,buildIllustrativeSeries(createDemoUniverse('stocks')[1],24));
+});
+test('peer percentile research returns bounded and direction-aware ranks',()=>{
+ const rows=createDemoUniverse('crypto');
+ const row=rows[0];
+ const high=metricPercentile(rows,row.symbol,'liquidityUsd',true);
+ const low=metricPercentile(rows,row.symbol,'liquidityUsd',false);
+ assert.ok(high>=0&&high<=100);
+ assert.equal(Number((high+low).toFixed(1)),100);
+ assert.equal(metricPercentile(rows,'UNKNOWN','rsi'),50);
 });

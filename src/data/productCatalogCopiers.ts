@@ -10,23 +10,23 @@ export const COPIER_PRODUCTS: ProductDefinition[] = [
     categoryLabel: 'Execution & Trade Copying',
     entitlementCode: 'COPIER_PRO',
     tagline:
-      'Advanced multi-account copying with multi-master routing, custom symbol mapping, and granular per-follower risk controls.',
+      'A unified local workspace for multi-profile topology previews, symbol-label mapping, configuration checks, and event history.',
     shortDescription:
-      'Multi-master execution routing, cross-broker symbol and contract normalization, and per-follower drawdown & session safeguards.',
+      'Offline multi-profile routing previews, symbol-label normalization, local configuration review, and persistent audit history.',
     highlights: [
-      'Multi-master routing rules & expanded follower capacity',
-      'Cross-broker symbol suffix & contract-size mapping',
-      'Per-follower equity stops, reverse copy & session filters',
+      'Multi-profile topology and routing previews',
+      'Local symbol-label mapping and validation',
+      'Per-profile review flags and configuration filters',
     ],
     fullDescription:
-      'Trade Copier Pro is built for active multi-account traders and portfolio operators who outgrow single-master replication. Unlike Starter, Pro introduces multi-master routing matrices, custom cross-broker symbol mapping, reverse-copy options, and automated per-follower risk protections.',
+      'Mevo Trade-Copier Pro is the single MEVO copier product page and its current terminal is an offline simulation workspace. It provides local profile management, illustrative routing previews, symbol-label validation, configuration review, and event history. No external account connections or order transmission are available.',
     introduction: {
       positioning: 'Advanced Multi-Master Portfolio Execution & Risk Routing',
-      audience: 'Active portfolio traders, multi-strategy operators, and account managers running heterogeneous brokers.',
+      audience: 'Users reviewing multi-profile routing concepts in an isolated local simulation.',
       problemSolved:
-        'Combining multiple master strategies across brokers with differing symbol suffixes, contract specifications, and risk budgets breaks simple copiers. Pro handles routing and normalization cleanly.',
+        'Comparing multiple local profile configurations and symbol labels can be difficult without a single workspace to inspect them consistently.',
       ecosystemRole:
-        'Connects multiple strategy streams (manual, Strategy Lab EAs, or signal accounts) into customized follower portfolios with centralized MEVO licensing.',
+        'Provides one browser-based workspace for offline profile configuration, topology previews, and validation history.',
     },
     status: 'Coming Soon',
     featured: false,
@@ -85,15 +85,15 @@ export const COPIER_PRODUCTS: ProductDefinition[] = [
     modules: [
       {
         name: 'Multi-Master Routing Matrix',
-        description: 'Filters and routes streams by source account, magic number, or instrument group.',
+        description: 'Displays illustrative routing decisions for local demo profiles and fixed sample data.',
       },
       {
         name: 'Symbol & Contract Translation Engine',
-        description: 'Resolves broker naming differences, tick values, and non-standard CFD contract sizes.',
+        description: 'Validates user-entered symbol labels in local demo configuration only.',
       },
       {
         name: 'Per-Follower Equity Circuit Breaker',
-        description: 'Halts copying or decouples specific followers if daily drawdown limits are reached.',
+        description: 'Records local review states; it does not monitor accounts or enforce live risk limits.',
       },
     ],
     useCases: [
@@ -109,35 +109,35 @@ export const COPIER_PRODUCTS: ProductDefinition[] = [
       'Does not include team sub-user RBAC permissions, compliance export audit logs, or external REST/webhook distribution APIs (reserved for Institutional).',
     ],
     benefits: [
-      'Solves real cross-broker symbol mismatches and contract discrepancies cleanly.',
-      'Protects individual follower accounts with automated drawdown circuit breakers.',
-      'Differentiates clearly above Starter with multi-master routing.',
+      'Keeps local profile metadata and symbol-label validation in one place.',
+      'Makes simulated profile and routing configuration easier to inspect.',
+      'Combines the copier's planned product scope under one Pro identity.',
     ],
     editionComparison: [],
     specs: [
       { label: 'Product', value: 'Mevo Trade-Copier Pro' },
       { label: 'Dedicated URL', value: '/products/trade-copier/pro' },
-      { label: 'Master Topology', value: 'Multi-Master with Magic/Symbol Routing' },
-      { label: 'Difference vs Starter', value: 'Adds Multi-Master, Symbol Mapping, Equity Guards' },
-      { label: 'Risk Allocation', value: 'Fixed, Ratio, Risk-% Based' },
+      { label: 'Workspace', value: 'Offline Multi-Profile Simulation' },
+      { label: 'Configuration', value: 'Local Symbol Labels & Profile Validation' },
+      { label: 'Order Transmission', value: 'Unavailable in current build' },
       { label: 'Current Stage', value: 'Planned — Coming Soon' },
     ],
     systemRequirements: [
-      'MetaTrader 5 desktop or low-latency Windows VPS environment',
-      'Central MEVO QUANT account with Pro edition entitlement upon launch',
+      'Modern desktop or mobile browser for the local simulation workspace',
+      'Profile settings and demonstration events are stored locally in this browser',
     ],
     pricingNote:
-      'Pro licensing will be offered via subscription tiers detailed on the Pricing page prior to commercial activation.',
+      'The product remains in development. The current terminal is an offline simulation and does not connect to external accounts or transmit orders.',
     faqs: [
       {
-        question: 'How does Trade Copier Pro differ from Starter?',
+        question: 'What is available in the current Mevo Trade-Copier Pro workspace?',
         answer:
-          'Starter supports 1 master to up to 3 personal followers on matching symbols. Pro unlocks multi-master routing, magic-number filtering, custom symbol/contract mapping across different brokers, risk-% sizing, and per-follower equity stops.',
+          'The current workspace supports local demo profiles, symbol-label validation, offline routing previews, and local event history. It does not connect to external accounts or transmit orders.',
       },
       {
-        question: 'When should I choose Institutional instead of Pro?',
+        question: 'Can this workspace connect to a broker or transmit orders?',
         answer:
-          'Choose Institutional if you manage high-capacity desk follower pools, require formal execution audit logs, need team-level role governance, or require external API distribution hooks.',
+          'No. The current build is an offline simulation workspace. External connections, account access, and order transmission are unavailable.',
       },
     ],
     documentationLinks: [

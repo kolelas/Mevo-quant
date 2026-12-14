@@ -374,3 +374,35 @@
 
 .mevo-chart-synced-crosshair line{stroke:#f2c879;stroke-width:1;stroke-dasharray:4 4;opacity:.9;pointer-events:none}
 .mevo-chart-synced-crosshair circle{fill:#f2c879;stroke:#091323;stroke-width:2;pointer-events:none}
+
+
+/* Relative-performance comparison workspace */
+.mevo-chart-comparison{margin:10px;padding:14px;border:1px solid rgba(132,148,179,.18);border-radius:10px;background:linear-gradient(135deg,rgba(13,23,43,.98),rgba(15,13,35,.98));}
+.mevo-chart-comparison-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.mevo-chart-comparison-head>div:first-child{display:grid;gap:4px}
+.mevo-chart-comparison-head strong{color:#edf4ff;font-size:12px;letter-spacing:.03em}
+.mevo-chart-comparison-head span{color:#8193b1;font-size:9px}
+.mevo-chart-comparison-controls{display:flex;align-items:flex-end;gap:7px;flex-wrap:wrap}
+.mevo-chart-comparison-controls label{display:grid;gap:4px;color:#8496b5;font-size:8px;font-weight:800;text-transform:uppercase;letter-spacing:.06em}
+.mevo-chart-comparison-controls select{min-height:29px;max-width:150px;padding:0 8px;border:1px solid rgba(132,148,179,.23);border-radius:6px;background:#091429;color:#e6efff;font-size:10px}
+.mevo-chart-comparison-controls button{min-height:29px;padding:0 11px;border:1px solid rgba(88,199,255,.3);border-radius:6px;background:linear-gradient(110deg,rgba(54,185,255,.14),rgba(156,101,255,.15));color:#d9eaff;font-size:10px;font-weight:750;cursor:pointer}
+.mevo-chart-comparison-controls button:disabled{opacity:.45;cursor:not-allowed}
+.mevo-chart-comparison-legend{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 4px}
+.mevo-chart-comparison-legend>span{display:inline-flex;align-items:center;gap:6px;padding:5px 7px;border:1px solid rgba(132,148,179,.15);border-radius:6px;background:rgba(255,255,255,.025);color:#cbd8eb;font-size:9px}
+.mevo-chart-comparison-legend i,.mevo-chart-comparison-table i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.mevo-chart-comparison-legend button{padding:0 2px;border:0;background:transparent;color:#8293af;font-size:14px;cursor:pointer}
+.mevo-chart-comparison-legend button:disabled{opacity:.3;cursor:not-allowed}
+.mevo-chart-comparison-svg{display:block;width:100%;height:auto;max-height:310px;overflow:visible}
+.mevo-chart-comparison-svg line{stroke:rgba(132,148,179,.15);stroke-width:1}
+.mevo-chart-comparison-svg line.baseline{stroke:rgba(243,189,114,.5);stroke-dasharray:5 4}
+.mevo-chart-comparison-svg polyline{fill:none;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.mevo-chart-comparison-svg text{fill:#7f91ae;font-size:10px}
+.mevo-chart-comparison-table{display:grid;gap:1px;margin-top:8px;border:1px solid rgba(132,148,179,.13);border-radius:7px;overflow:hidden;background:rgba(132,148,179,.1)}
+.mevo-chart-comparison-table>div{display:grid;grid-template-columns:1.2fr 1fr 1fr 1fr;gap:8px;align-items:center;padding:8px 10px;background:rgba(7,15,29,.92);font-size:10px;font-variant-numeric:tabular-nums}
+.mevo-chart-comparison-table>div.header{color:#778aa8;font-size:8px;font-weight:800;letter-spacing:.08em}
+.mevo-chart-comparison-table>div>span:first-child{display:flex;align-items:center;gap:7px;color:#dce8f8;font-weight:750}
+.mevo-chart-comparison-table b{color:#c7d5e9;font-size:10px}
+.mevo-chart-comparison-table b.positive{color:#52d6ad}
+.mevo-chart-comparison-table b.negative{color:#fb8c9c}
+.mevo-chart-comparison-disclaimer{margin:10px 0 0;color:#71839f;font-size:8px;line-height:1.5}
+@media(max-width:620px){.mevo-chart-comparison{padding:10px}.mevo-chart-comparison-table>div{grid-template-columns:1fr 1fr;gap:7px}.mevo-chart-comparison-table>div.header{display:none}.mevo-chart-comparison-table>div>span:first-child{grid-column:1/-1}.mevo-chart-comparison-controls{width:100%}.mevo-chart-comparison-controls label{flex:1}.mevo-chart-comparison-controls select{max-width:none;width:100%}}

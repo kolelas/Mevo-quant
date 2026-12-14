@@ -362,3 +362,11 @@
 .mevo-chart-volume-profile-row.is-poc>span,.mevo-chart-volume-profile-row.is-poc>b{color:#f3bd72;font-weight:800}
 .mevo-chart-volume-profile-row.is-poc>div i{background:linear-gradient(90deg,#d18c35,#f3bd72)}
 @media(max-width:640px){.mevo-chart-volume-profile-rows{grid-template-columns:minmax(0,1fr)}.mevo-chart-volume-profile-head{align-items:flex-start;flex-direction:column;gap:4px}.mevo-chart-style-select select{max-width:88px}}
+
+
+/* Shared historical replay controls */
+.mevo-chart-replay-speed,.mevo-chart-replay-position{display:inline-flex;align-items:center;gap:6px;color:#9fb0cb;font-size:8px;font-weight:800;letter-spacing:.04em}
+.mevo-chart-replay-speed select{min-height:26px;padding:0 6px;border:1px solid rgba(132,148,179,.2);border-radius:5px;background:#0a1428;color:#e4edff;font-size:9px}
+.mevo-chart-replay-position{min-width:150px}
+.mevo-chart-replay-position input{width:112px;accent-color:#9c65ff;cursor:pointer}
+@media(max-width:720px){.mevo-chart-replay-position{min-width:100%;}.mevo-chart-replay-position input{flex:1;width:auto}.mevo-chart-toolbar-actions{width:100%}}

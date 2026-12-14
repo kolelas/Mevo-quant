@@ -51,7 +51,7 @@ export const COPIER_PRODUCTS: ProductDefinition[] = [
           'Enforce per-follower daily equity stops, maximum open exposure caps, reverse-copying, and trading-hour windows.',
       },
       {
-        title: 'Flexible Sizing Beyond Starter',
+        title: 'Profile Configuration & Preview Controls',
         description:
           'Includes risk-percentage-per-trade sizing alongside fixed, multiplier, and equity-ratio modes.',
       },
@@ -61,7 +61,7 @@ export const COPIER_PRODUCTS: ProductDefinition[] = [
         step: '01',
         title: 'Register Master & Follower Portfolios',
         description:
-          'Connect multiple master feeds and expand beyond Starter follower capacity inside your central account.',
+          'Configure local demo profiles and inspect illustrative routing previews in one workspace.',
       },
       {
         step: '02',
@@ -106,7 +106,7 @@ export const COPIER_PRODUCTS: ProductDefinition[] = [
     ],
     limitations: [
       'Designed for active individual/portfolio operators rather than organization-wide multi-desk administration.',
-      'Does not include team sub-user RBAC permissions, compliance export audit logs, or external REST/webhook distribution APIs (reserved for Institutional).',
+      'Team governance, compliance exports, and external API distribution are outside the current offline simulation scope.',
     ],
     benefits: [
       'Keeps local profile metadata and symbol-label validation in one place.',
@@ -142,7 +142,7 @@ export const COPIER_PRODUCTS: ProductDefinition[] = [
     ],
     documentationLinks: [
       { title: 'Central MEVO Licensing Architecture', path: '/resources?item=licensing-architecture' },
-      { title: 'Compare All Trade Copier Editions', path: '/products/trade-copiers' },
+      { title: 'Open Mevo Trade-Copier Pro', path: '/products/trade-copier/pro' },
     ],
     nextAction: {
       primaryLabel: 'Open Mevo Trade-Copier Pro',

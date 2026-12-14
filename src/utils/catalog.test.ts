@@ -23,9 +23,7 @@ import { RESOURCES } from '../data/resources';
 const REQUIRED_DEDICATED_PRODUCT_ROUTES = [
   '/products/quant-lab',
   '/products/strategy-lab',
-  '/products/trade-copier/starter',
   '/products/trade-copier/pro',
-  '/products/trade-copier/institutional',
   '/products/screeners/stocks',
   '/products/screeners/crypto',
   '/products/screeners/forex',
@@ -36,9 +34,9 @@ const REQUIRED_DEDICATED_PRODUCT_ROUTES = [
   '/products/charting',
 ] as const;
 
-test('PRODUCTS defines all 13 dedicated MEVO QUANT product pages with unique URLs and complete content sections', () => {
+test('PRODUCTS defines all 11 dedicated MEVO QUANT product pages with unique URLs and complete content sections', () => {
   const canonicalPaths = PRODUCTS.map((p) => p.canonicalPath);
-  assert.equal(PRODUCTS.length, 13);
+  assert.equal(PRODUCTS.length, 11);
   assert.equal(new Set(canonicalPaths).size, 13);
 
   for (const requiredPath of REQUIRED_DEDICATED_PRODUCT_ROUTES) {
@@ -68,20 +66,17 @@ test('PRODUCTS defines all 13 dedicated MEVO QUANT product pages with unique URL
   }
 });
 
-test('Trade Copier Starter, Pro, and Institutional are separated into distinct products and URLs', () => {
-  const starter = getProductByCanonicalPath(PRODUCTS, '/products/trade-copier/starter');
+test('Mevo Trade-Copier Pro is the only copier product', () => {
+  const copierProducts = PRODUCTS.filter((product) => product.categoryId === 'execution-copying');
   const pro = getProductByCanonicalPath(PRODUCTS, '/products/trade-copier/pro');
-  const institutional = getProductByCanonicalPath(PRODUCTS, '/products/trade-copier/institutional');
 
-  assert.ok(starter && pro && institutional);
-  assert.notEqual(starter.id, pro.id);
-  assert.notEqual(pro.id, institutional.id);
-  assert.equal(starter.entitlementCode, 'COPIER_STARTER');
+  assert.equal(copierProducts.length, 1);
+  assert.ok(pro);
+  assert.equal(pro.slug, 'trade-copier-pro');
+  assert.equal(pro.name, 'Mevo Trade-Copier Pro');
   assert.equal(pro.entitlementCode, 'COPIER_PRO');
-  assert.equal(institutional.entitlementCode, 'COPIER_INSTITUTIONAL');
-  assert.ok(starter.shortDescription.includes('3 follower'));
-  assert.ok(pro.shortDescription.toLowerCase().includes('multi-master'));
-  assert.ok(institutional.shortDescription.toLowerCase().includes('prop'));
+  assert.ok(pro.shortDescription.toLowerCase().includes('offline'));
+  assert.equal(PRODUCTS.some((product) => /starter|institutional/i.test(product.slug)), false);
 });
 
 test('Stock, Crypto, and Forex Screeners resolve independently with domain-specific metrics', () => {
@@ -133,19 +128,12 @@ test('Strategy Lab public info page (/products/strategy-lab) is distinct from ap
   }
 });
 
-test('Product family overview pages resolve and link to their exact separated child products', () => {
-  const copierFamily = resolveProductRoute(PRODUCTS, PRODUCT_FAMILIES, '/products/trade-copiers');
-  assert.equal(copierFamily.kind, 'family');
-  if (copierFamily.kind === 'family') {
-    assert.deepEqual(
-      copierFamily.members.map((m) => m.canonicalPath),
-      [
-        '/products/trade-copier/starter',
-        '/products/trade-copier/pro',
-        '/products/trade-copier/institutional',
-      ]
-    );
-  }
+test('Product family overview pages resolve for remaining multi-product families; copier family is retired', () => {
+  assert.equal(PRODUCT_FAMILIES.some((family) => family.id === 'trade-copiers'), false);
+  assert.deepEqual(
+    resolveProductRoute(PRODUCTS, PRODUCT_FAMILIES, '/products/trade-copiers', LEGACY_PRODUCT_ROUTE_REDIRECTS),
+    { kind: 'redirect', to: '/products/trade-copier/pro' }
+  );
 
   const screenerFamily = resolveProductRoute(PRODUCTS, PRODUCT_FAMILIES, '/products/market-screeners');
   assert.equal(screenerFamily.kind, 'family');
@@ -188,7 +176,10 @@ test('Legacy aliases redirect cleanly and unknown product routes resolve to not-
     '/products/trade-copiers/starter',
     LEGACY_PRODUCT_ROUTE_REDIRECTS
   );
-  assert.deepEqual(legacyCopier, { kind: 'redirect', to: '/products/trade-copier/starter' });
+  assert.deepEqual(legacyCopier, { kind: 'redirect', to: '/products/trade-copier/pro' });
+  for (const retiredPath of ['/products/trade-copier/starter', '/products/trade-copier/institutional', '/products/trade-copiers/institutional']) {
+    assert.deepEqual(resolveProductRoute(PRODUCTS, PRODUCT_FAMILIES, retiredPath, LEGACY_PRODUCT_ROUTE_REDIRECTS), { kind: 'redirect', to: '/products/trade-copier/pro' });
+  }
 
   const unknown1 = resolveProductRoute(PRODUCTS, PRODUCT_FAMILIES, '/products/non-existent');
   assert.equal(unknown1.kind, 'not-found');
@@ -198,26 +189,25 @@ test('Legacy aliases redirect cleanly and unknown product routes resolve to not-
 });
 
 test('getProductBySlug, getProductCanonicalPath, and getRelatedProducts handle separated products accurately', () => {
-  const starterByPath = getProductBySlug(PRODUCTS, 'trade-copier/starter');
-  assert.equal(starterByPath?.slug, 'trade-copier-starter');
+  const proByPath = getProductBySlug(PRODUCTS, 'trade-copier/pro');
+  assert.equal(proByPath?.slug, 'trade-copier-pro');
 
   assert.equal(getProductCanonicalPath(PRODUCTS, 'trading-signals'), '/products/signals');
   assert.equal(getProductCanonicalPath(PRODUCTS, 'strategy-lab'), '/products/strategy-lab');
 
-  if (starterByPath) {
-    const related = getRelatedProducts(PRODUCTS, starterByPath, 3);
+  if (proByPath) {
+    const related = getRelatedProducts(PRODUCTS, proByPath, 3);
     assert.equal(related.length, 3);
-    assert.ok(related.some((p) => p.canonicalPath === '/products/trade-copier/pro'));
-    assert.ok(related.some((p) => p.canonicalPath === '/products/trade-copier/institutional'));
+    assert.equal(related.some((product) => product.categoryId === 'execution-copying'), false);
   }
 });
 
-test('filterProducts and summarizeCatalogueCounts accurately reflect all 13 products', () => {
+test('filterProducts and summarizeCatalogueCounts accurately reflect all 11 products', () => {
   const summary = summarizeCatalogueCounts(PRODUCTS);
-  assert.equal(summary.total, 13);
+  assert.equal(summary.total, 11);
   assert.equal(summary.available, 0);
   assert.equal(summary.inDevelopment, 6);
-  assert.equal(summary.comingSoon, 7);
+  assert.equal(summary.comingSoon, 5);
   for (const slug of ['screener-stocks', 'screener-crypto', 'screener-forex']) {
     const screener = PRODUCTS.find((product) => product.slug === slug);
     assert.equal(screener?.status, 'In Development');
@@ -225,8 +215,8 @@ test('filterProducts and summarizeCatalogueCounts accurately reflect all 13 prod
   }
   assert.ok(summary.independentApps >= 3);
 
-  const institutionalMatches = filterProducts(PRODUCTS, { query: 'Institutional' });
-  assert.ok(institutionalMatches.some((p) => p.canonicalPath === '/products/trade-copier/institutional'));
+  const retiredCopierMatches = filterProducts(PRODUCTS, { query: 'Institutional' });
+  assert.equal(retiredCopierMatches.some((product) => product.categoryId === 'execution-copying'), false);
 });
 
 test('Source navigation & routing audit: no homepage anchor links or /products/strategy-lab app misroutes', () => {

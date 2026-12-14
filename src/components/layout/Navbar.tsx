@@ -37,8 +37,8 @@ const NAV_PRODUCT_GROUPS = [
     slugs: ['quant-lab', 'strategy-lab', 'charting'],
   },
   {
-    title: 'Trade Copiers',
-    slugs: ['trade-copier-starter', 'trade-copier-pro', 'trade-copier-institutional'],
+    title: 'Mevo Trade-Copier Pro',
+    slugs: ['trade-copier-pro'],
   },
   {
     title: 'Market Screeners',

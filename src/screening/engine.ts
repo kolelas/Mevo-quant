@@ -45,3 +45,21 @@ export function calculateScreeningScores(rows:ScreeningRow[],weights:ScreeningSc
 
 /** Return a bounded page slice without mutating the source result set. */
 export function paginateScreeningRows<T>(rows:T[],page:number,pageSize:number):T[]{const safeSize=Math.max(1,Math.min(500,Math.floor(pageSize)||1));const safePage=Math.max(1,Math.floor(page)||1);const start=(safePage-1)*safeSize;return rows.slice(start,start+safeSize);}
+
+
+export type ScreeningColumnKey='instrument'|'market'|'price'|'changePct'|'liquidityUsd'|'assetMetric'|'correlationBtc'|'sessionRangePct'|'atrPct'|'rsi'|'spreadBps'|'score'|'compare'|'watchlist';
+export const DEFAULT_SCREENING_COLUMNS:ScreeningColumnKey[]=['instrument','market','price','changePct','liquidityUsd','assetMetric','atrPct','rsi','spreadBps','score','compare','watchlist'];
+/** Reorder a column without mutating the saved layout. */
+export function reorderScreeningColumns(columns:ScreeningColumnKey[],index:number,direction:'up'|'down'):ScreeningColumnKey[]{
+ const next=[...columns],target=index+(direction==='up'?-1:1);
+ if(index<0||index>=next.length||target<0||target>=next.length)return next;
+ [next[index],next[target]]=[next[target],next[index]];
+ return next;
+}
+/** Remove invalid/duplicate column keys while preserving the caller's order. */
+export function normalizeScreeningColumns(columns:unknown,fallback:ScreeningColumnKey[]=DEFAULT_SCREENING_COLUMNS):ScreeningColumnKey[]{
+ const allowed=new Set<ScreeningColumnKey>(['instrument','market','price','changePct','liquidityUsd','assetMetric','correlationBtc','sessionRangePct','atrPct','rsi','spreadBps','score','compare','watchlist']);
+ if(!Array.isArray(columns))return [...fallback];
+ const valid=columns.filter((key):key is ScreeningColumnKey=>typeof key==='string'&&allowed.has(key as ScreeningColumnKey));
+ return [...new Set(valid)];
+}

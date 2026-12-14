@@ -316,3 +316,13 @@
 .screening-workbench-path svg path{stroke:#52627e;stroke-width:1;stroke-dasharray:4 5;fill:none}
 .screening-workbench-path svg polyline{stroke:#75c9ec;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;fill:none}
 @media(max-width:760px){.screening-research-panel-grid{grid-template-columns:1fr}.screening-workbench-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.screening-workbench-relationships{grid-template-columns:repeat(2,minmax(0,1fr))}.screening-research-panel.is-focused{inset:2vh 2vw;max-height:96vh}}
+
+/* Mevo Charts shared engine integration inside screener research */
+.screening-mevo-charts-integration{display:grid;gap:10px;margin:12px 0}
+.screening-mevo-charts-integration>header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px;border:1px solid #8b9ec72b;border-radius:9px;background:linear-gradient(110deg,#101d34,#16152f)}
+.screening-mevo-charts-integration>header>div{display:grid;gap:4px}
+.screening-mevo-charts-integration>header b{color:#e8f1ff;font-size:12px;letter-spacing:.08em}
+.screening-mevo-charts-integration>header span{color:#8da2c1;font-size:9px}
+.screening-mevo-charts-note{margin:0;color:#91a4c1;font-size:9px;line-height:1.6}
+.screening-mevo-charts-integration .mevo-chart-terminal{width:100%;min-width:0}
+@media(max-width:760px){.screening-mevo-charts-integration{margin-inline:-4px}}

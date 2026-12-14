@@ -49,7 +49,8 @@ export function ScreeningTerminalPage(){
  const[columnConfig,setColumnConfig]=useState<ScreeningColumnConfig>(()=>{const stored=read<Partial<ScreeningColumnConfig>>('mevo-screening-columns-v1',{});const order=normalizeScreeningColumns(stored.order);const visible=normalizeScreeningColumns(stored.visible,DEFAULT_SCREENING_COLUMNS).filter(key=>order.includes(key));return{order:[...DEFAULT_SCREENING_COLUMNS,...order.filter(key=>!DEFAULT_SCREENING_COLUMNS.includes(key))],visible:visible.length?visible:DEFAULT_SCREENING_COLUMNS.filter(key=>order.includes(key))};});
  const[advancedConditions,setAdvancedConditions]=useState<AdvancedCondition[]>([]),[advancedLogic,setAdvancedLogic]=useState<'and'|'or'>('and');
  const[rule,setRule]=useState<CustomRule>({field:'changePct',operator:'gte',value:0}),[ruleEnabled,setRuleEnabled]=useState(false),[selectedSymbol,setSelectedSymbol]=useState<string|null>(null);
- const[scoreWeights,setScoreWeights]=useState<ScreeningScoreWeights>(DEFAULT_SCREENING_SCORE_WEIGHTS),[comparedSymbols,setComparedSymbols]=useState<string[]>([]);\n const[researchTab,setResearchTab]=useState<'overview'|'metrics'|'peers'|'path'|'relationships'|'charts'>('overview'),[peerUniverseMode,setPeerUniverseMode]=useState<'category'|'all'>('category');
+ const[scoreWeights,setScoreWeights]=useState<ScreeningScoreWeights>(DEFAULT_SCREENING_SCORE_WEIGHTS),[comparedSymbols,setComparedSymbols]=useState<string[]>([]);
+ const[researchTab,setResearchTab]=useState<'overview'|'metrics'|'peers'|'path'|'relationships'|'charts'>('overview'),[peerUniverseMode,setPeerUniverseMode]=useState<'category'|'all'>('category');
  const[researchMetric,setResearchMetric]=useState<'changePct'|'liquidityUsd'|'relativeVolume'|'atrPct'|'rsi'|'spreadBps'|'strengthScore'>('changePct');
  const[researchProfiles,setResearchProfiles]=useState<{id:string;name:string;tab:'overview'|'metrics'|'peers'|'path'|'relationships'|'charts';peerUniverse:'category'|'all';metric:'changePct'|'liquidityUsd'|'relativeVolume'|'atrPct'|'rsi'|'spreadBps'|'strengthScore'}[]>(()=>read('mevo-screening-research-profiles-v1',[]));
  const[researchProfileName,setResearchProfileName]=useState('');
@@ -65,6 +66,7 @@ export function ScreeningTerminalPage(){
  useEffect(()=>{try{localStorage.setItem('mevo-screening-dashboard-v1',JSON.stringify(dashboardLayout));}catch{}},[dashboardLayout]);
  useEffect(()=>{try{localStorage.setItem('mevo-screening-dashboard-row-limit-v1',String(dashboardRowLimit));}catch{}},[dashboardRowLimit]);
  useEffect(()=>{try{localStorage.setItem('mevo-screening-dashboard-profiles-v1',JSON.stringify(dashboardProfiles));}catch{}},[dashboardProfiles]);
+ useEffect(()=>{try{localStorage.setItem('mevo-screening-research-profiles-v1',JSON.stringify(researchProfiles));}catch{}},[researchProfiles]);
  useEffect(()=>{setCurrentPage(1);},[assetClass,filters,watchOnly,rule,ruleEnabled,advancedConditions,advancedLogic,sortBy,direction,pageSize]);
  const scopedUniverse=useMemo(()=>selectUniverse(universe,assetClass),[universe,assetClass]);
  const moverRows=useMemo(()=>[...scopedUniverse].sort((a,b)=>b.changePct-a.changePct),[scopedUniverse]);

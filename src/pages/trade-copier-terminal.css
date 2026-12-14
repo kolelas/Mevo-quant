@@ -92,3 +92,51 @@
 .copier-assignment-status.compatible{border-color:#5bd8b244;background:#5bd8b20e;color:#78dfbd}
 .copier-assignment-status.unassigned{border-color:#8290a933;color:#9aa8c0}
 .copier-assignment-status.missing,.copier-assignment-status.review{border-color:#e6b66a55;background:#e6b66a0e;color:#e9c17e}
+
+
+/* Responsive and keyboard QA — shared terminal interaction refinements */
+.mevo-copier-app button,
+.mevo-copier-app a,
+.mevo-copier-app input,
+.mevo-copier-app select,
+.mevo-copier-app textarea{touch-action:manipulation}
+.mevo-copier-app button:focus-visible,
+.mevo-copier-app a:focus-visible,
+.mevo-copier-app input:focus-visible,
+.mevo-copier-app select:focus-visible,
+.mevo-copier-app textarea:focus-visible,
+.mevo-copier-app [tabindex="0"]:focus-visible{outline:2px solid #b69aff;outline-offset:3px}
+.copier-sidebar nav button{min-height:38px}
+.copier-table-wrap,.copier-routing-preview-table{overscroll-behavior-inline:contain;scrollbar-width:thin;scrollbar-color:#7661a9 #101526}
+.copier-table-wrap:focus-visible,.copier-routing-preview-table:focus-visible{border-radius:6px}
+.copier-table-wrap table,.copier-routing-preview-table table{min-width:640px}
+.copier-import-label{min-height:36px;display:inline-flex;align-items:center;justify-content:center}
+.copier-account-actions .copier-text-button,.copier-profile-item-foot .copier-text-button{min-height:32px;padding:5px 4px}
+@media(max-width:720px){
+ .copier-sidebar nav{gap:6px;padding:2px 1px 8px;scroll-snap-type:x proximity;scrollbar-width:thin;scrollbar-color:#7661a9 #101526}
+ .copier-sidebar nav button{min-height:42px;padding:0 12px;scroll-snap-align:start}
+ .copier-sidebar-bottom{gap:9px}
+ .copier-sidebar-bottom a{min-height:36px;display:inline-flex;align-items:center}
+ .copier-topbar>div:first-child{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+ .copier-topbar>div:last-child{flex-shrink:0}
+ .copier-heading-actions{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .copier-heading-actions button{justify-content:center;min-height:40px}
+ .copier-panel-head{align-items:flex-start;gap:10px}
+ .copier-panel-head>div{min-width:0}
+ .copier-panel-head>button{flex-shrink:0}
+ .copier-table-wrap table,.copier-routing-preview-table table{min-width:680px}
+ .copier-search{align-items:stretch}
+ .copier-search input{min-height:38px}
+ .copier-search select{min-height:38px}
+ .copier-workspace-tools>div:last-child{width:100%}
+ .copier-workspace-tools>div:last-child>*{flex:1;min-height:38px}
+}
+@media(max-width:420px){
+ .copier-content{padding:10px}
+ .copier-kpis{gap:8px}
+ .copier-kpis article{min-width:0;padding:11px}
+ .copier-heading-actions{grid-template-columns:1fr}
+ .copier-sidebar-bottom{display:grid;grid-template-columns:1fr}
+ .copier-topbar{gap:7px}
+ .copier-topbar>div:first-child{font-size:8px}
+}

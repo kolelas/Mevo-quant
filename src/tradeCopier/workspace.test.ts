@@ -73,3 +73,33 @@ test('preserves valid local connection profile assignments and drops malformed v
   assert.equal(restored.accounts[0].connectionProfileId, 'conn-1');
   assert.equal(restored.accounts[1].connectionProfileId, undefined);
 });
+
+test('normalizes persisted account IDs before duplicate checks and trims profile metadata', () => {
+  const restored = sanitizeWorkspaceSnapshot({ accounts: [
+    { ...defaults.accounts[0], id: 'source-1', name: '  Source One  ', venue: '  Demo Venue  ', connectionProfileId: ' conn-1 ' },
+    { ...defaults.accounts[1], id: ' source-1 ' },
+  ] }, defaults);
+  assert.equal(restored.accounts.length, 1);
+  assert.equal(restored.accounts[0].id, 'source-1');
+  assert.equal(restored.accounts[0].name, 'Source One');
+  assert.equal(restored.accounts[0].venue, 'Demo Venue');
+  assert.equal(restored.accounts[0].connectionProfileId, 'conn-1');
+});
+
+test('drops persisted account balances above the supported reference ceiling', () => {
+  const restored = sanitizeWorkspaceSnapshot({ accounts: [
+    { ...defaults.accounts[0], balance: 1_000_000_000_001 },
+    { ...defaults.accounts[1], id: 'valid-destination' },
+  ] }, defaults);
+  assert.deepEqual(restored.accounts.map(account => account.id), ['DST-1']);
+});
+
+test('caps persisted account collections and clears whitespace-only provider assignments', () => {
+  const accounts = Array.from({ length: 55 }, (_, index) => ({
+    ...defaults.accounts[0], id: 'source-' + index,
+    connectionProfileId: index === 0 ? '   ' : undefined,
+  }));
+  const restored = sanitizeWorkspaceSnapshot({ accounts }, defaults);
+  assert.equal(restored.accounts.length, 50);
+  assert.equal(restored.accounts[0].connectionProfileId, undefined);
+});

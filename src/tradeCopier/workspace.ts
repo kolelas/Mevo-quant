@@ -28,13 +28,20 @@ export function sanitizeWorkspaceSnapshot(value: unknown, defaults: WorkspaceSna
   if (Array.isArray(value.accounts)) {
     const seen = new Set<string>();
     accounts = value.accounts.flatMap((item): WorkspaceAccount[] => {
-      if (!isRecord(item) || !isText(item.id, 80) || !isText(item.name, 40) ||
-          !isText(item.venue, 80) || !Number.isFinite(item.balance) || Number(item.balance) < 0 ||
+      if (!isRecord(item)) return [];
+      const id = typeof item.id === 'string' ? item.id.trim() : '';
+      const name = typeof item.name === 'string' ? item.name.trim() : '';
+      const venue = typeof item.venue === 'string' ? item.venue.trim() : '';
+      const balance = Number(item.balance);
+      if (!isText(id, 80) || !isText(name, 40) || !isText(venue, 80) ||
+          !Number.isFinite(balance) || balance < 0 || balance > 1_000_000_000_000 ||
           (item.role !== 'Source' && item.role !== 'Destination') ||
-          (item.status !== 'Ready' && item.status !== 'Paused') || seen.has(item.id)) return [];
-      seen.add(item.id);
-      return [{ id: item.id, name: item.name.trim(), venue: item.venue, balance: Number(item.balance),
-        role: item.role, status: item.status, ...(typeof item.connectionProfileId === 'string' && item.connectionProfileId.length <= 100 ? { connectionProfileId: item.connectionProfileId } : {}) }];
+          (item.status !== 'Ready' && item.status !== 'Paused') || seen.has(id)) return [];
+      const connectionProfileId = typeof item.connectionProfileId === 'string' && item.connectionProfileId.trim().length > 0 && item.connectionProfileId.trim().length <= 100
+        ? item.connectionProfileId.trim() : null;
+      seen.add(id);
+      return [{ id, name, venue, balance, role: item.role, status: item.status,
+        ...(connectionProfileId ? { connectionProfileId } : {}) }];
     }).slice(0, 50);
   }
   let events = defaults.events;

@@ -33,4 +33,7 @@ test('volume-at-price profile allocates candle volume and identifies one point o
 test('empty volume profile is empty and invalid bin counts are rejected', () => {
   assert.deepEqual(buildVolumeAtPriceProfile([]), []);
   assert.throws(() => buildVolumeAtPriceProfile(bars, 1), /between 2 and 100/);
+  const flat = buildVolumeAtPriceProfile([{ time: 1, open: 10, high: 10, low: 10, close: 10, volume: 5 }], 4);
+  assert.ok(flat.every((bin) => bin.high > bin.low));
+  assert.equal(flat.reduce((sum, bin) => sum + bin.volume, 0), 5);
 });

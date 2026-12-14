@@ -185,10 +185,22 @@ export function TradeCopierTerminalPage() {
         setAccounts(imported.accounts);
         setMapping(createImportedDestinationMapping(imported.accounts));
         setEditingAccountId(null);
+        setEditName('');
+        setEditVenue('');
+        setEditBalance('');
+        setEditRole('Destination');
+        setNewName('');
+        setNewRole('Destination');
+        setShowAdd(false);
         resetConnectionProfileForm();
         setSimulationResult(null);
         setSimulationRunAt('');
+        setPreviewSymbol('EURUSD');
         setPreviewAliases({});
+        setPreviewDirection('Any');
+        setPreviewSession('Any');
+        setSearch('');
+        setHistoryStatus('ALL');
         addEvent('Workspace backup', 'Imported ' + imported.connectionProfiles.length + ' local provider profiles and ' + imported.accounts.length + ' account profiles. Destination routes were left disabled; review the local mapping before running a preview.', 'PASS');
       } catch { addEvent('Workspace backup', 'Import rejected: file is not valid JSON.', 'ERROR'); }
     };

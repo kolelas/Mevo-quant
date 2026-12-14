@@ -275,3 +275,44 @@
 .screening-research-chart svg .screening-overlay-line.overlay-1{stroke:#b18aff}
 .screening-research-chart svg .screening-overlay-line.overlay-2{stroke:#e9b75c}
 @media(max-width:560px){.screening-metric-bars button{grid-template-columns:66px minmax(50px,1fr) 72px}.screening-research-profile-toolbar>*{max-width:100%}}
+
+
+/* Configurable instrument research workbench */
+.screening-research-workbench{display:grid;gap:12px;margin:14px 0;padding:13px;border:1px solid #8b9ec72b;border-radius:10px;background:linear-gradient(145deg,#101b2e,#0b1322)}
+.screening-research-workbench-header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.screening-research-workbench-header>div{display:grid;gap:4px}
+.screening-research-workbench-header>div>b{color:#e8f1ff;font-size:12px}
+.screening-research-workbench-header>div>span{color:#879bb9;font-size:9px}
+.screening-research-panel-manager{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:9px;border:1px solid #8b9ec725;border-radius:7px;background:#080f1d}
+.screening-research-panel-manager>span{margin-right:4px;color:#91a6c5;font-size:8px;font-weight:850;text-transform:uppercase;letter-spacing:.08em}
+.screening-research-panel-manager label{display:flex;align-items:center;gap:5px;padding:5px 7px;border:1px solid #8b9ec725;border-radius:5px;color:#b7c9e2;font-size:8px}
+.screening-research-panel-manager input{accent-color:#72c9ed}
+.screening-research-panel-manager button,.screening-research-panel>header button{min-height:26px;padding:0 8px;border:1px solid #8b9ec744;border-radius:5px;background:#14233a;color:#c5d8f2;font-size:8px;font-weight:750;cursor:pointer}
+.screening-research-panel-manager button{margin-left:auto}
+.screening-research-panel-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}
+.screening-research-panel{min-width:0;overflow:hidden;border:1px solid #8b9ec72b;border-radius:8px;background:#0a1322}
+.screening-research-panel.is-focused{position:fixed;z-index:80;inset:5vh 5vw;display:flex;flex-direction:column;max-height:90vh;overflow:auto;box-shadow:0 24px 90px #000b;border-color:#72c9ed88}
+.screening-research-panel>header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 11px;border-bottom:1px solid #8b9ec725;background:#111d31}
+.screening-research-panel>header>b{color:#e5efff;font-size:9px}
+.screening-research-panel>header>div{display:flex;gap:4px;flex-wrap:wrap}
+.screening-research-panel>header button:disabled{opacity:.3;cursor:not-allowed}
+.screening-workbench-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:11px}
+.screening-workbench-kpis>div{display:grid;gap:5px;padding:9px;border:1px solid #8b9ec71c;border-radius:6px;background:#0d192b}
+.screening-workbench-kpis small{color:#8397b5;font-size:7px;font-weight:800}
+.screening-workbench-kpis b{color:#dceaff;font-size:11px}
+.screening-workbench-table{overflow:auto;padding:8px}
+.screening-workbench-table table{width:100%;border-collapse:collapse;white-space:nowrap}
+.screening-workbench-table th,.screening-workbench-table td{padding:8px;border-bottom:1px solid #8b9ec71c;color:#aebfda;text-align:right;font-size:8px}
+.screening-workbench-table th{color:#8197b7;background:#111d31;font-size:7px;text-transform:uppercase}
+.screening-workbench-table th:first-child,.screening-workbench-table td:first-child{text-align:left}
+.screening-workbench-table p,.screening-workbench-path p{margin:8px 3px;color:#8194b1;font-size:8px;line-height:1.5}
+.screening-workbench-relationships{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:10px}
+.screening-workbench-relationships>div{display:grid;gap:4px;padding:9px;border:1px solid #8b9ec71c;border-radius:6px;background:#0d192b}
+.screening-workbench-relationships span{color:#b7c9e2;font-size:8px}
+.screening-workbench-relationships b{color:#bce6ff;font-size:13px}
+.screening-workbench-relationships small{color:#8194b1;font-size:7px}
+.screening-workbench-path{padding:12px}
+.screening-workbench-path svg{width:100%;height:150px}
+.screening-workbench-path svg path{stroke:#52627e;stroke-width:1;stroke-dasharray:4 5;fill:none}
+.screening-workbench-path svg polyline{stroke:#75c9ec;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;fill:none}
+@media(max-width:760px){.screening-research-panel-grid{grid-template-columns:1fr}.screening-workbench-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.screening-workbench-relationships{grid-template-columns:repeat(2,minmax(0,1fr))}.screening-research-panel.is-focused{inset:2vh 2vw;max-height:96vh}}

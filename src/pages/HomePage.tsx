@@ -44,7 +44,7 @@ const CORE_DIFFERENTIATORS = [
     number: '02.',
     title: 'Specialised Market & Execution Tools',
     description:
-      'Dedicated editions and asset-class modules—so Starter copiers, Pro routing, Stock/Crypto/Forex scanners, and Directional vs. Grid EAs stay clearly defined.',
+      'A unified Pro copier, specialized Stock/Crypto/Forex screeners, and distinct Directional and Grid EA products.',
   },
   {
     number: '03.',
@@ -75,7 +75,7 @@ const ECOSYSTEM_FLOW = [
     step: '03',
     title: 'Deploy & Scale cleanly',
     description:
-      'Pair validated Expert Advisors, indicators, market screeners, and Trade Copier editions under one central account.',
+      'Pair validated Expert Advisors, indicators, market screeners, and Mevo Trade-Copier Pro under one central account.',
     ctaLabel: 'View Architecture',
     to: '/solutions',
   },

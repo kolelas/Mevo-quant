@@ -1,201 +1,13 @@
 import { ProductDefinition } from '../types/ecosystem';
 
-const COPIER_EDITION_COMPARISON = [
-  {
-    editionName: 'Trade Copier Starter',
-    targetPath: '/products/trade-copier/starter',
-    summary: 'Personal copying · 1 Master → up to 3 Followers · standard lot scaling',
-  },
-  {
-    editionName: 'Trade Copier Pro',
-    targetPath: '/products/trade-copier/pro',
-    summary: 'Multi-master routing · symbol & contract mapping · per-follower risk guards',
-  },
-  {
-    editionName: 'Trade Copier Institutional',
-    targetPath: '/products/trade-copier/institutional',
-    summary: 'High-capacity desk distribution · execution audit logs · organizational governance & API',
-  },
-];
-
 export const COPIER_PRODUCTS: ProductDefinition[] = [
   {
-    id: 'prod-trade-copier-starter',
-    slug: 'trade-copier-starter',
-    canonicalPath: '/products/trade-copier/starter',
-    name: 'Trade Copier Starter',
-    categoryId: 'execution-copying',
-    categoryLabel: 'Execution & Trade Copying',
-    familyId: 'trade-copiers',
-    familyLabel: 'Trade Copiers',
-    familyPath: '/products/trade-copiers',
-    editionLabel: 'Starter Edition',
-    entitlementCode: 'COPIER_STARTER',
-    tagline:
-      'Essential single-master trade replication built for individual traders mirroring positions across personal accounts.',
-    shortDescription:
-      'Personal multi-account replication from 1 master account to up to 3 follower accounts with straightforward lot scaling.',
-    highlights: [
-      '1 Master account to up to 3 Follower accounts',
-      'Fixed lot, balance-ratio & equity-proportional sizing',
-      'Essential slippage threshold & copy-direction toggles',
-    ],
-    fullDescription:
-      'Trade Copier Starter is engineered specifically for individual traders managing a small group of personal or evaluation trading accounts. It provides reliable single-master to multi-follower trade replication with clear lot-scaling presets while intentionally omitting complex multi-master routing matrices and enterprise audit tooling.',
-    introduction: {
-      positioning: 'Entry Personal Multi-Account Trade Replication',
-      audience: 'Individual retail and systematic traders copying a single primary strategy across 1 to 3 personal follower accounts.',
-      problemSolved:
-        'Manually repeating entries and stop adjustments across personal accounts introduces execution lag and sizing mistakes. Starter automates single-master mirroring cleanly.',
-      ecosystemRole:
-        'Replicates positions produced by personal manual execution or MEVO Expert Advisors across personal accounts licensed under one central MEVO account.',
-    },
-    status: 'Coming Soon',
-    featured: false,
-    isIndependentApp: false,
-    integrationEntryPath: '/trade-copier',
-    heroImage: '/src/assets/images/ecosystem_execution_nodes_1796906012691.jpg',
-    accentTone: 'emerald',
-    features: [
-      {
-        title: '1-to-3 Master-to-Follower Topology',
-        description:
-          'Connect a single primary master account to as many as three personal follower accounts simultaneously.',
-      },
-      {
-        title: 'Core Allocation & Lot-Sizing Methods',
-        description:
-          'Choose between Fixed Lot, Balance-Proportional, Equity-Proportional, or fixed multiplier sizing per follower.',
-      },
-      {
-        title: 'Slippage & Spread Threshold Guards',
-        description:
-          'Skip delayed entries automatically if current follower spread or price deviation exceeds your configured points cap.',
-      },
-      {
-        title: 'Stop-Loss & Take-Profit Synchronization',
-        description:
-          'Mirror trade openings, partial closes, SL/TP edits, and full position exits deterministically.',
-      },
-    ],
-    workflowSteps: [
-      {
-        step: '01',
-        title: 'Bind Central MEVO License Key',
-        description:
-          'Activate your Trade Copier Starter license from your central MEVO QUANT account inside your local terminal setup.',
-      },
-      {
-        step: '02',
-        title: 'Assign 1 Master & Up to 3 Followers',
-        description:
-          'Select one source master account and map up to three target personal follower accounts.',
-      },
-      {
-        step: '03',
-        title: 'Select Lot-Sizing Method',
-        description:
-          'Configure fixed lot, multiplier, or equity-proportional allocation alongside basic slippage limits.',
-      },
-      {
-        step: '04',
-        title: 'Monitor Personal Mirroring',
-        description:
-          'Entries, modifications, and closes from the master stream synchronously to the connected follower accounts.',
-      },
-    ],
-    modules: [
-      {
-        name: 'Single-Master Listener',
-        description: 'Monitors ticket opens, SL/TP updates, partial exits, and closes on one master account.',
-      },
-      {
-        name: 'Lot-Sizing Normalizer',
-        description: 'Calculates follower order volume and rounds cleanly to each follower broker SYMBOL_VOLUME_STEP.',
-      },
-      {
-        name: 'Slippage Protection Gate',
-        description: 'Prevents stale fills when market price moves past your tolerance before follower execution.',
-      },
-    ],
-    useCases: [
-      {
-        title: 'Mirroring One Primary Strategy Across Two Personal Brokers',
-        scenario: 'An individual trader runs an Expert Advisor on a primary account and mirrors trades to two secondary accounts.',
-        outcome:
-          'Positions synchronize automatically with each follower scaled proportionally to its own account equity.',
-      },
-    ],
-    limitations: [
-      'Strictly capped at 1 Master source and a maximum of 3 Follower accounts.',
-      'Does not include multi-master portfolio routing or conflict-resolution rules (available in Pro).',
-      'Does not include cross-broker symbol suffix remapping tables or per-follower equity circuit breakers (available in Pro).',
-      'Does not include desk-wide audit logs, organizational sub-user roles, or external API hooks (available in Institutional).',
-    ],
-    benefits: [
-      'Simple personal setup without complex desk routing matrices.',
-      'Automatic broker lot-step normalization prevents invalid volume rejections.',
-      'Upgrades cleanly to Pro or Institutional within your central MEVO account.',
-    ],
-    editionComparison: COPIER_EDITION_COMPARISON.map((row) => ({
-      ...row,
-      isCurrent: row.editionName === 'Trade Copier Starter',
-    })),
-    specs: [
-      { label: 'Edition Tier', value: 'Starter (Personal Use)' },
-      { label: 'Dedicated URL', value: '/products/trade-copier/starter' },
-      { label: 'Master Account Limit', value: '1 Master' },
-      { label: 'Follower Capacity', value: 'Up to 3 Follower Accounts' },
-      { label: 'Allocation Methods', value: 'Fixed Lot, Multiplier, Balance / Equity Ratio' },
-      { label: 'Current Stage', value: 'Planned — Coming Soon' },
-    ],
-    systemRequirements: [
-      'Supported MetaTrader 5 terminal environment (local desktop or Windows VPS)',
-      'Active MEVO QUANT account with Starter license upon release',
-      'Matching standard symbol naming on connected personal broker feeds',
-    ],
-    pricingNote:
-      'Trade Copier Starter pricing will be published prior to release as an accessible personal tier.',
-    faqs: [
-      {
-        question: 'Can Starter connect multiple master accounts into one follower?',
-        answer:
-          'No. Multi-master routing and per-strategy signal filtering require Trade Copier Pro or Institutional.',
-      },
-      {
-        question: 'What happens if my follower broker uses symbol suffixes like EURUSD.pro?',
-        answer:
-          'Starter targets standard matching symbols. Cross-broker custom symbol mapping and contract-size normalization are part of Trade Copier Pro.',
-      },
-      {
-        question: 'Can I upgrade from Starter to Pro later?',
-        answer:
-          'Yes. Because licenses are tied to your single central MEVO QUANT account, upgrades apply without recreating separate accounts.',
-      },
-    ],
-    documentationLinks: [
-      { title: 'Central MEVO Licensing Architecture', path: '/resources?item=licensing-architecture' },
-      { title: 'Compare All Trade Copier Editions', path: '/products/trade-copiers' },
-    ],
-    nextAction: {
-      primaryLabel: 'View Pricing & Tiers',
-      primaryPath: '/pricing',
-      secondaryLabel: 'Compare Pro Edition',
-      secondaryPath: '/products/trade-copier/pro',
-      availabilitySummary: 'Coming Soon. Starter license registration opens upon Trade Copier release.',
-    },
-  },
-  {
-    id: 'prod-trade-copier-pro',
+    id: 'prod-mevo-trade-copier-pro',
     slug: 'trade-copier-pro',
     canonicalPath: '/products/trade-copier/pro',
-    name: 'Trade Copier Pro',
+    name: 'Mevo Trade-Copier Pro',
     categoryId: 'execution-copying',
     categoryLabel: 'Execution & Trade Copying',
-    familyId: 'trade-copiers',
-    familyLabel: 'Trade Copiers',
-    familyPath: '/products/trade-copiers',
-    editionLabel: 'Pro Edition',
     entitlementCode: 'COPIER_PRO',
     tagline:
       'Advanced multi-account copying with multi-master routing, custom symbol mapping, and granular per-follower risk controls.',
@@ -301,12 +113,9 @@ export const COPIER_PRODUCTS: ProductDefinition[] = [
       'Protects individual follower accounts with automated drawdown circuit breakers.',
       'Differentiates clearly above Starter with multi-master routing.',
     ],
-    editionComparison: COPIER_EDITION_COMPARISON.map((row) => ({
-      ...row,
-      isCurrent: row.editionName === 'Trade Copier Pro',
-    })),
+    editionComparison: [],
     specs: [
-      { label: 'Edition Tier', value: 'Pro (Multi-Account & Routing)' },
+      { label: 'Product', value: 'Mevo Trade-Copier Pro' },
       { label: 'Dedicated URL', value: '/products/trade-copier/pro' },
       { label: 'Master Topology', value: 'Multi-Master with Magic/Symbol Routing' },
       { label: 'Difference vs Starter', value: 'Adds Multi-Master, Symbol Mapping, Equity Guards' },
@@ -336,10 +145,10 @@ export const COPIER_PRODUCTS: ProductDefinition[] = [
       { title: 'Compare All Trade Copier Editions', path: '/products/trade-copiers' },
     ],
     nextAction: {
-      primaryLabel: 'Compare Starter vs Institutional',
-      primaryPath: '/products/trade-copiers',
-      secondaryLabel: 'View Licensing Plans',
-      secondaryPath: '/pricing',
+      primaryLabel: 'Open Mevo Trade-Copier Pro',
+      primaryPath: '/products/trade-copier/pro',
+      secondaryLabel: 'Return to Products',
+      secondaryPath: '/products',
       availabilitySummary: 'Coming Soon. Pro capabilities are finalized in specification ahead of commercial release.',
     },
   },

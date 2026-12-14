@@ -26,7 +26,7 @@ export const PRODUCT_CATEGORIES: ProductCategory[] = [
     id: 'execution-copying',
     name: 'Execution & Trade Copying',
     description:
-      'Dedicated Starter, Pro, and Institutional multi-account trade copier editions.',
+      'One unified Pro multi-account trade copier product.',
   },
   {
     id: 'market-intelligence',
@@ -61,21 +61,6 @@ export const PRODUCT_CATEGORIES: ProductCategory[] = [
 ];
 
 export const PRODUCT_FAMILIES: ProductFamilyDefinition[] = [
-  {
-    id: 'trade-copiers',
-    slug: 'trade-copiers',
-    canonicalPath: '/products/trade-copiers',
-    name: 'MEVO Trade Copiers',
-    categoryId: 'execution-copying',
-    categoryLabel: 'Execution & Trade Copying',
-    tagline: 'Compare Starter, Pro, and Institutional trade replication editions.',
-    overview:
-      'Each MEVO Trade Copier tier serves a distinct operational scale—from 1-to-3 personal account copying (Starter), to multi-master cross-broker routing (Pro), up to high-capacity desk distribution with audit trails and API hooks (Institutional). Select the dedicated edition page below for complete specs and limitations.',
-    status: 'Coming Soon',
-    memberSlugs: ['trade-copier-starter', 'trade-copier-pro', 'trade-copier-institutional'],
-    comparisonNote:
-      'Starter, Pro, and Institutional are independent product pages with separate specifications and capabilities.',
-  },
   {
     id: 'market-screeners',
     slug: 'market-screeners',
@@ -117,9 +102,13 @@ export const PRODUCTS: ProductDefinition[] = [
 
 export const LEGACY_PRODUCT_ROUTE_REDIRECTS: Record<string, string> = {
   '/products/trading-signals': '/products/signals',
-  '/products/trade-copiers/starter': '/products/trade-copier/starter',
+  '/trade-copier': '/products/trade-copier/pro',
+  '/products/trade-copiers': '/products/trade-copier/pro',
+  '/products/trade-copiers/starter': '/products/trade-copier/pro',
   '/products/trade-copiers/pro': '/products/trade-copier/pro',
-  '/products/trade-copiers/institutional': '/products/trade-copier/institutional',
+  '/products/trade-copiers/institutional': '/products/trade-copier/pro',
+  '/products/trade-copier/starter': '/products/trade-copier/pro',
+  '/products/trade-copier/institutional': '/products/trade-copier/pro',
 };
 
 export const INTEGRATION_CONTRACTS: IntegrationContract[] = [

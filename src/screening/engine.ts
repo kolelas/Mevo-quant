@@ -98,3 +98,17 @@ export function metricDistribution(rows:ScreeningRow[],field:ResearchMetricKey):
  const quantile=(p:number)=>{const position=(values.length-1)*p,lower=Math.floor(position),fraction=position-lower;return values[lower]+((values[Math.min(lower+1,values.length-1)]-values[lower])*fraction);};
  return {min:values[0],q1:quantile(.25),median:quantile(.5),q3:quantile(.75),max:values[values.length-1],count:values.length};
 }
+
+
+export interface MetricRelationship { correlation:number; sampleSize:number }
+/** Pearson correlation across a supplied synthetic comparison set; descriptive only. */
+export function metricCorrelation(rows:ScreeningRow[],xField:ResearchMetricKey,yField:ResearchMetricKey):MetricRelationship {
+ const pairs=rows.map(row=>[row[xField],row[yField]] as const).filter(([x,y])=>Number.isFinite(x)&&Number.isFinite(y));
+ if(pairs.length<2)return {correlation:0,sampleSize:pairs.length};
+ const meanX=pairs.reduce((sum,pair)=>sum+pair[0],0)/pairs.length;
+ const meanY=pairs.reduce((sum,pair)=>sum+pair[1],0)/pairs.length;
+ let covariance=0,varianceX=0,varianceY=0;
+ for(const [x,y] of pairs){const dx=x-meanX,dy=y-meanY;covariance+=dx*dy;varianceX+=dx*dx;varianceY+=dy*dy;}
+ const denominator=Math.sqrt(varianceX*varianceY);
+ return {correlation:denominator?Number((covariance/denominator).toFixed(4)):0,sampleSize:pairs.length};
+}

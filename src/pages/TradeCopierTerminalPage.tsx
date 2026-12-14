@@ -76,6 +76,7 @@ export function TradeCopierTerminalPage() {
   const [notice, setNotice] = useState('Workspace ready · simulation mode');
   const [showNotice, setShowNotice] = useState(true);
   const [showAdd, setShowAdd] = useState(false);
+  const [showResetConfirm, setShowResetConfirm] = useState(false);
   const [newName, setNewName] = useState('');
   const [newRole, setNewRole] = useState<'Source' | 'Destination'>('Destination');
   const [editingAccountId, setEditingAccountId] = useState<string | null>(null);
@@ -125,6 +126,37 @@ export function TradeCopierTerminalPage() {
   const routingPreview = useMemo(() => buildRoutingPreview({ sourceSymbol: previewSymbol, sampleDirection: 'Long', sampleSession: 'London', directionFilter: previewDirection, sessionFilter: previewSession, aliases: previewAliases, destinations: destinations.map(account => ({ id: account.id, name: account.name, status: account.status, enabled: mapping[account.id] ?? false })) }), [previewSymbol, previewAliases, previewDirection, previewSession, destinations, mapping]);
   const filteredEvents = useMemo(() => events.filter(e => (historyStatus === 'ALL' || e.status.toUpperCase() === historyStatus) && (e.type + ' ' + e.detail + ' ' + e.status).toLowerCase().includes(search.toLowerCase())), [events, search, historyStatus]);
   const eventCounts = useMemo(() => ({ total: events.length, pass: events.filter(e => e.status.toUpperCase() === 'PASS').length, review: events.filter(e => e.status.toUpperCase() === 'REVIEW').length, errors: events.filter(e => e.status.toUpperCase() === 'ERROR').length }), [events]);
+  const resetDemoWorkspace = () => {
+    setAccounts(initialAccounts);
+    setEvents(initialEvents);
+    setMapping({ 'AC-101': true, 'AC-102': false });
+    setDailyLimit(2);
+    setMaxProfiles(3);
+    setRequireReview(true);
+    setPaused(false);
+    setConnectionProfiles([]);
+    setConnectionChecks([]);
+    setSimulationResult(null);
+    setSimulationRunAt('');
+    setEditingAccountId(null);
+    resetConnectionProfileForm();
+    setSearch('');
+    setHistoryStatus('ALL');
+    setPreviewSymbol('EURUSD');
+    setPreviewAliases({});
+    setPreviewDirection('Any');
+    setPreviewSession('Any');
+    setNewName('');
+    setNewRole('Destination');
+    setEditName('');
+    setEditVenue('');
+    setEditBalance('');
+    setEditRole('Destination');
+    setShowNotice(true);
+    setShowAdd(false);
+    setShowResetConfirm(false);
+    setNotice('Demo workspace reset to initial state');
+  };
   const resetConnectionProfileForm = () => {
     setEditingConnectionProfileId(null); setProfileName(''); setProfileAdapter('mt5-demo'); setProfileEnvironment('DEMO');
     setProfileMappings('EURUSD=EURUSD.DEMO\\nXAUUSD=GOLD'); setProfileErrors([]);
@@ -333,7 +365,18 @@ export function TradeCopierTerminalPage() {
         {section === 'controls' && <section className="copier-panel"><div className="copier-panel-head"><div><h2>Configuration guardrails</h2><p>Set local validation thresholds for the demo topology.</p></div><ShieldCheck size={18}/></div><div className="copier-control-grid"><label><span>Maximum daily reference threshold (%)</span><input type="number" min=".1" max="5" step=".1" value={dailyLimit} onChange={e=>setDailyLimit(Number(e.target.value))}/><small>Validation range: 0.1%–5%. This does not monitor or control a live account.</small></label><label><span>Maximum destination profiles</span><select value={maxProfiles} onChange={e=>setMaxProfiles(Number(e.target.value))}><option value={1}>1 profile</option><option value={3}>3 profiles</option><option value={5}>5 profiles</option><option value={10}>10 profiles</option></select><small>Local topology capacity check.</small></label></div><div className="copier-setting-row"><div><b>Require manual review flag</b><small>Mark the workspace as requiring review before a hypothetical future integration.</small></div><button className={'copier-switch '+(requireReview?'on':'')} onClick={()=>setRequireReview(v=>!v)} aria-pressed={requireReview}><i/></button></div><div className="copier-setting-row"><div><b>Pause simulation by default</b><small>Pause/resume affects only the local demo status.</small></div><button className={'copier-switch '+(paused?'on':'')} onClick={()=>setPaused(v=>!v)} aria-pressed={paused}><i/></button></div><div className="copier-actions"><button className="copier-button primary" onClick={validate}><Check size={14}/> Validate configuration</button><button className="copier-button subtle" onClick={()=>{setDailyLimit(2);setMaxProfiles(3);setRequireReview(true);addEvent('Risk controls','Guardrail values restored to defaults');}}>Reset defaults</button></div></section>}
         {section === 'monitoring' && <><div className="copier-kpis"><article><span>EVENTS RECORDED</span><strong>{eventCounts.total.toString().padStart(2,'0')}</strong><small>Local browser history</small><Activity/></article><article><span>VALIDATION PASSES</span><strong>{eventCounts.pass.toString().padStart(2,'0')}</strong><small>Recorded PASS events</small><ShieldCheck/></article><article><span>REVIEW FLAGS</span><strong>{eventCounts.review.toString().padStart(2,'0')}</strong><small>Require local attention</small><CircleHelp/></article><article><span>ERROR EVENTS</span><strong>{eventCounts.errors.toString().padStart(2,'0')}</strong><small>Recorded error status</small><Bell/></article></div><div className="copier-grid-main"><section className="copier-panel"><div className="copier-panel-head"><div><h2>Workspace monitor</h2><p>Local application state, not network telemetry.</p></div><Activity size={16}/></div><div className="copier-health"><div><span>Local UI</span><b className="good">● Running</b></div><div><span>Demo profile registry</span><b className="good">● {accounts.length} profiles</b></div><div><span>Ready profiles</span><b className="good">● {readyCount} ready</b></div><div><span>External broker bridge</span><b className="muted">● Not connected</b></div><div><span>Copy engine</span><b className="muted">● Disabled</b></div><div><span>Simulation mode</span><b className={paused?'muted':'good'}>● {paused?'Paused':'Ready'}</b></div></div></section><section className="copier-panel"><div className="copier-panel-head"><div><h2>Diagnostics</h2><p>Workspace-level checks</p></div><Cpu size={16}/></div><div className="copier-diagnostic"><Gauge/><div><b>Network latency</b><span>Not measured — no network connection is used.</span></div></div><div className="copier-diagnostic"><Radio/><div><b>Message queue</b><span>Inactive — no copier messages are generated.</span></div></div><div className="copier-diagnostic"><SlidersHorizontal/><div><b>Configuration</b><span>{readyCount} profiles currently marked ready.</span></div></div><div className="copier-health-note">All diagnostics describe this browser workspace. No remote service or external account is monitored.</div></section></div><section className="copier-panel"><div className="copier-panel-head"><div><h2>Latest activity</h2><p>Most recent local events</p></div><button onClick={()=>setSection('history')}>Open event history <ChevronRight size={13}/></button></div><EventTable events={events.slice(0,5)}/></section></>}
         {section === 'history' && <section className="copier-panel"><div className="copier-panel-head"><div><h2>Event history</h2><p>Searchable local workspace actions and validation results.</p></div><button className="copier-button subtle" onClick={()=>{if(!window.confirm('Clear all local event history? This cannot be undone.'))return;setEvents([]);setNotice('Local event history cleared');setShowNotice(true);}}><Trash2 size={13}/> Clear history</button></div><div className="copier-search"><Search size={14}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search events, details or status..."/><select aria-label="Filter event status" value={historyStatus} onChange={e=>setHistoryStatus(e.target.value as typeof historyStatus)}><option value="ALL">All statuses</option><option value="INFO">Info</option><option value="PASS">Pass</option><option value="REVIEW">Review</option><option value="ERROR">Error</option></select></div><div className="copier-history-summary"><span>{filteredEvents.length} shown</span><span>{eventCounts.pass} passed</span><span>{eventCounts.review} need review</span><span>{eventCounts.errors} errors</span></div><EventTable events={filteredEvents}/></section>}
-        {section === 'settings' && <section className="copier-panel"><div className="copier-panel-head"><div><h2>Workspace settings</h2><p>Local presentation and environment preferences.</p></div><Settings2 size={17}/></div><div className="copier-setting-row"><div><b>Environment</b><small>Offline development preview</small></div><span className="copier-readonly">LOCKED · LOCAL</span></div><div className="copier-setting-row"><div><b>External integrations</b><small>Broker bridges, remote accounts and order transmission are not available in this build.</small></div><span className="copier-readonly">DISABLED</span></div><div className="copier-setting-row"><div><b>Data handling</b><small>Demo profiles, routing and preferences are saved locally in this browser on this device. Clearing browser storage removes them.</small></div><span className="copier-readonly">LOCAL STORAGE</span></div><div className="copier-actions"><button className="copier-button subtle" onClick={()=>{if(!window.confirm('Reset the entire local demo workspace? This clears account profiles, provider-profile metadata, adapter check history, event history and simulation results on this device.'))return;setAccounts(initialAccounts);setEvents(initialEvents);setMapping({'AC-101':true,'AC-102':false});setDailyLimit(2);setMaxProfiles(3);setRequireReview(true);setPaused(false);setConnectionProfiles([]);setConnectionChecks([]);setSimulationResult(null);setSimulationRunAt('');setEditingAccountId(null);resetConnectionProfileForm();setSearch('');setHistoryStatus('ALL');setPreviewSymbol('EURUSD');setPreviewAliases({});setPreviewDirection('Any');setPreviewSession('Any');setNewName('');setNewRole('Destination');setEditName('');setEditVenue('');setEditBalance('');setEditRole('Destination');setShowNotice(true);setShowAdd(false);setNotice('Demo workspace reset to initial state');}}>Reset demo workspace</button></div></section>}
+        {section === 'settings' && <section className="copier-panel"><div className="copier-panel-head"><div><h2>Workspace settings</h2><p>Local presentation and environment preferences.</p></div><Settings2 size={17}/></div><div className="copier-setting-row"><div><b>Environment</b><small>Offline development preview</small></div><span className="copier-readonly">LOCKED · LOCAL</span></div><div className="copier-setting-row"><div><b>External integrations</b><small>Broker bridges, remote accounts and order transmission are not available in this build.</small></div><span className="copier-readonly">DISABLED</span></div><div className="copier-setting-row"><div><b>Data handling</b><small>Demo profiles, routing and preferences are saved locally in this browser on this device. Clearing browser storage removes them.</small></div><span className="copier-readonly">LOCAL STORAGE</span></div><div className="copier-actions"><button className="copier-button subtle" onClick={()=>setShowResetConfirm(true)}>Reset demo workspace</button></div></section>}
+        {showResetConfirm && <div className="copier-confirm-backdrop" role="presentation" onMouseDown={event=>{if(event.target===event.currentTarget)setShowResetConfirm(false);}}>
+          <section className="copier-confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="copier-reset-title" aria-describedby="copier-reset-description">
+            <span className="copier-confirm-eyebrow">LOCAL WORKSPACE ACTION</span>
+            <h2 id="copier-reset-title">Reset demo workspace?</h2>
+            <p id="copier-reset-description">This restores the original fictional profiles and clears local provider profiles, assignments, adapter checks, event history, simulation results, filters and unsaved form values on this device. This cannot be undone.</p>
+            <div className="copier-confirm-actions">
+              <button type="button" className="copier-button subtle" onClick={()=>setShowResetConfirm(false)}>Cancel</button>
+              <button type="button" className="copier-button danger" onClick={resetDemoWorkspace}>Reset workspace</button>
+            </div>
+          </section>
+        </div>}
         <footer className="copier-footer"><span>MEVO QUANT · TRADE COPIER TERMINAL</span><span>{notice}</span><span>OFFLINE DEMONSTRATION · NO BROKER CONNECTION</span></footer>
       </div>
     </main>

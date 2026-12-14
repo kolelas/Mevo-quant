@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import{applyAdvancedConditions,calculateScreeningScores,createDemoUniverse,DEFAULT_SCREENING_FILTERS,filterAndSortUniverse,selectUniverse,serializeScreeningCsv,paginateScreeningRows,ScreeningFilters}from'./engine';
+import{applyAdvancedConditions,calculateScreeningScores,createDemoUniverse,DEFAULT_SCREENING_FILTERS,filterAndSortUniverse,selectUniverse,serializeScreeningCsv,paginateScreeningRows,ScreeningFilters,DEFAULT_SCREENING_COLUMNS,normalizeScreeningColumns,reorderScreeningColumns}from'./engine';
 test('demo universes are deterministic and asset-class specific',()=>{assert.deepEqual(createDemoUniverse('stocks'),createDemoUniverse('stocks'));assert.notDeepEqual(createDemoUniverse('stocks'),createDemoUniverse('crypto'));});
 test('the unified universe combines all asset classes into one expanded synthetic set',()=>{const all=createDemoUniverse('all');assert.equal(all.length,118);assert.equal(new Set(all.map(r=>r.symbol)).size,118);assert.deepEqual(new Set(all.map(r=>r.market)),new Set(['NASDAQ','NYSE','DIGITAL ASSETS','G10 FX']));assert.deepEqual(all,createDemoUniverse('all'));});
 test('filter matrix applies search, liquidity, momentum, spread and RSI gates',()=>{const f:ScreeningFilters={...DEFAULT_SCREENING_FILTERS,search:'USD',minChangePct:0,minLiquidityUsd:1e9,maxSpreadBps:3.5,minRsi:35,maxRsi:70};const rows=filterAndSortUniverse(createDemoUniverse('forex'),f);assert.ok(rows.every(r=>r.symbol.includes('USD')&&r.changePct>=0&&r.liquidityUsd>=1e9&&r.spreadBps<=3.5&&r.rsi>=35&&r.rsi<=70));});
@@ -21,3 +21,11 @@ test('screening score weights are normalized and zero weights return neutral sco
 test('pagination returns stable bounded slices and handles invalid page inputs',()=>{const rows=createDemoUniverse('all');assert.deepEqual(paginateScreeningRows(rows,1,25),rows.slice(0,25));assert.deepEqual(paginateScreeningRows(rows,2,25),rows.slice(25,50));assert.deepEqual(paginateScreeningRows(rows,5,25),rows.slice(100,118));assert.deepEqual(paginateScreeningRows(rows,0,0),rows.slice(0,1));assert.equal(paginateScreeningRows(rows,1,1000).length,118);});
 
 test('advanced condition groups support AND and OR across quantitative fields',()=>{const rows=createDemoUniverse('stocks');const conditions=[{id:'a',field:'rsi' as const,operator:'gte' as const,value:50},{id:'b',field:'atrPct' as const,operator:'lte' as const,value:3}];const andRows=applyAdvancedConditions(rows,conditions,'and'),orRows=applyAdvancedConditions(rows,conditions,'or');assert.ok(andRows.every(row=>row.rsi>=50&&row.atrPct<=3));assert.ok(orRows.every(row=>row.rsi>=50||row.atrPct<=3));assert.ok(orRows.length>=andRows.length);assert.deepEqual(applyAdvancedConditions(rows,[]),rows);});
+
+test('column layouts retain valid unique columns and support stable reordering',()=>{
+ const moved=reorderScreeningColumns(DEFAULT_SCREENING_COLUMNS,2,'up');
+ assert.deepEqual(moved.slice(0,4),['instrument','price','market','changePct']);
+ assert.deepEqual(reorderScreeningColumns(DEFAULT_SCREENING_COLUMNS,0,'up'),DEFAULT_SCREENING_COLUMNS);
+ assert.deepEqual(normalizeScreeningColumns(['instrument','price','instrument','bad']),['instrument','price']);
+ assert.deepEqual(normalizeScreeningColumns(null),DEFAULT_SCREENING_COLUMNS);
+});

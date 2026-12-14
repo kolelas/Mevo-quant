@@ -35,3 +35,10 @@
 .copier-routing-preview-table td{padding:9px 10px;border-top:1px solid #8e9cba18;color:#b9c5db;font-size:8px;min-width:110px}.copier-routing-preview-table td:first-child{min-width:140px}.copier-routing-preview-table td:last-child{min-width:210px}
 .copier-cell-sub{display:block;margin-top:3px;color:#8190aa;font-size:7px}.copier-alias-input{max-width:150px}.copier-preview-conflicts{display:grid;gap:6px;padding:11px 14px;border-top:1px solid var(--cline);color:#9aa8c0;font-size:8px}
 .copier-preview-conflicts b{color:#d9e2f5;font-size:9px}.copier-preview-conflicts ul{margin:0;padding-left:16px;color:#e6bf81;line-height:1.6}@media(max-width:720px){.copier-routing-controls{grid-template-columns:1fr}.copier-routing-preview-head{align-items:flex-start;flex-direction:column}}
+
+
+/* Phase 4 — monitoring and event-history refinement */
+.copier-history-summary{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 14px;color:var(--copier-muted,#9290a7);font-size:11px}
+.copier-history-summary span{padding:6px 10px;border:1px solid rgba(160,145,210,.16);border-radius:7px;background:rgba(90,70,140,.08)}
+.copier-search select{min-width:130px;border:1px solid rgba(160,145,210,.22);border-radius:7px;background:#171326;color:inherit;padding:9px 10px;font:inherit}
+@media(max-width:640px){.copier-search{flex-wrap:wrap}.copier-search input{min-width:0;flex:1}.copier-search select{width:100%}}

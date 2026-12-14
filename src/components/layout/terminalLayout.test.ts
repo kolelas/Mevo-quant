@@ -14,7 +14,8 @@ test('standalone terminal routes bypass the marketing-site shell', () => {
     '/screeners',
     '/screeners/stocks',
     '/screeners/crypto',
-    '/screeners/forex',\n    '/trade-copier',
+    '/screeners/forex',
+    '/trade-copier',
   ]) {
     assert.equal(isStandaloneTerminalPath(pathname), true, pathname);
   }
@@ -34,7 +35,13 @@ test('marketing and product routes retain the main website shell', () => {
 });
 
 
-test('trade copier route is standalone', () => {\n  assert.equal(isTradeCopierTerminalPath('/trade-copier'), true);\n  assert.equal(isTradeCopierTerminalPath('/trade-copier/'), true);\n  assert.equal(isTradeCopierTerminalPath('/products/trade-copier'), false);\n});\n\ntest('screening routes are standalone and distinct from charting routes', () => {
+test('trade copier route is standalone', () => {
+  assert.equal(isTradeCopierTerminalPath('/trade-copier'), true);
+  assert.equal(isTradeCopierTerminalPath('/trade-copier/'), true);
+  assert.equal(isTradeCopierTerminalPath('/products/trade-copier'), false);
+});
+
+test('screening routes are standalone and distinct from charting routes', () => {
   assert.equal(isScreeningTerminalPath('/screeners'), true);
   assert.equal(isScreeningTerminalPath('/screeners/stocks'), true);
   assert.equal(isScreeningTerminalPath('/screeners/forex'), true);

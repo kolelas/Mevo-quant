@@ -23,3 +23,24 @@ test('each provider adapter only performs a local contract check', () => {
 test('unknown providers are rejected', () => {
   assert.throws(() => runOfflineConnectionCheck('unknown'), /Unknown offline adapter/);
 });
+
+
+import { sanitizeOfflineConnectionChecks } from './connectionInfrastructure';
+
+test('connection check history accepts only known, offline-safe records', () => {
+  const valid = runOfflineConnectionCheck('mt5-demo', new Date('2026-12-14T10:00:00.000Z'));
+  const result = sanitizeOfflineConnectionChecks([
+    valid,
+    { ...valid, networkRequests: 1 },
+    { ...valid, providerId: 'unknown' },
+    { ...valid, orderChannelAvailable: true },
+    null,
+  ]);
+  assert.deepEqual(result, [valid]);
+});
+
+test('connection check history rejects malformed data and caps retained records', () => {
+  assert.deepEqual(sanitizeOfflineConnectionChecks({ records: [] }), []);
+  const valid = runOfflineConnectionCheck('sandbox');
+  assert.equal(sanitizeOfflineConnectionChecks(Array.from({ length: 25 }, (_, index) => ({ ...valid, id: 'check-' + index }))).length, 20);
+});

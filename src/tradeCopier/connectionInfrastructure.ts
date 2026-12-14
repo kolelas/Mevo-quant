@@ -50,3 +50,20 @@ export function assertOfflineConnectionPolicy(): typeof OFFLINE_CONNECTION_POLIC
   }
   return OFFLINE_CONNECTION_POLICY;
 }
+
+export function sanitizeOfflineConnectionChecks(value: unknown): OfflineConnectionCheck[] {
+  if (!Array.isArray(value)) return [];
+  const allowed = new Map(OFFLINE_CONNECTION_ADAPTERS.map(adapter => [adapter.id, adapter.label]));
+  return value.filter((item): item is OfflineConnectionCheck => {
+    if (!item || typeof item !== 'object') return false;
+    const check = item as Partial<OfflineConnectionCheck>;
+    return typeof check.id === 'string' && check.id.length <= 120 &&
+      typeof check.providerId === 'string' && allowed.has(check.providerId as ConnectionProviderId) &&
+      check.providerLabel === allowed.get(check.providerId as ConnectionProviderId) &&
+      typeof check.checkedAt === 'string' && Number.isFinite(Date.parse(check.checkedAt)) &&
+      check.status === 'SIMULATED_ONLY' && check.transport === 'LOCAL_ADAPTER' &&
+      check.networkRequests === 0 && check.accountDataRead === false &&
+      check.orderChannelAvailable === false && typeof check.message === 'string' &&
+      check.message.length <= 240;
+  }).slice(0, 20);
+}

@@ -6,13 +6,20 @@ import { removeDestinationMapping, updateDestinationMapping } from '../tradeCopi
 import { sanitizeWorkspaceSnapshot, validateWorkspace, type WorkspaceAccount, type WorkspaceEvent, type WorkspaceSnapshot } from '../tradeCopier/workspace';
 import { runLocalSimulation, type SimulationResult } from '../tradeCopier/simulation';
 import { buildRoutingPreview, type PreviewDirection, type PreviewSession } from '../tradeCopier/routingPreview';
-import { OFFLINE_CONNECTION_ADAPTERS, runOfflineConnectionCheck, type OfflineConnectionCheck } from '../tradeCopier/connectionInfrastructure';
+import { OFFLINE_CONNECTION_ADAPTERS, runOfflineConnectionCheck, sanitizeOfflineConnectionChecks, type OfflineConnectionCheck } from '../tradeCopier/connectionInfrastructure';
 
 type Section = 'overview' | 'accounts' | 'routing' | 'connections' | 'simulation' | 'controls' | 'monitoring' | 'history' | 'settings';
 type Account = WorkspaceAccount;
 type EventRow = WorkspaceEvent;
 
 const STORAGE_KEY = 'mevo.trade-copier.workspace.v1';
+const CONNECTION_HISTORY_KEY = 'mevo.trade-copier.connection-checks.v1';
+function loadConnectionChecks(): OfflineConnectionCheck[] {
+  try {
+    const raw = window.localStorage.getItem(CONNECTION_HISTORY_KEY);
+    return raw ? sanitizeOfflineConnectionChecks(JSON.parse(raw)) : [];
+  } catch { return []; }
+}
 function loadWorkspace(defaults: WorkspaceSnapshot): WorkspaceSnapshot {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
@@ -70,7 +77,7 @@ export function TradeCopierTerminalPage() {
   const [editBalance, setEditBalance] = useState('');
   const [editRole, setEditRole] = useState<'Source' | 'Destination'>('Destination');
   const [simulationResult, setSimulationResult] = useState<SimulationResult | null>(null);
-  const [connectionChecks, setConnectionChecks] = useState<OfflineConnectionCheck[]>([]);
+  const [connectionChecks, setConnectionChecks] = useState<OfflineConnectionCheck[]>(() => typeof window === 'undefined' ? [] : loadConnectionChecks());
   const [simulationRunAt, setSimulationRunAt] = useState('');
   const [previewSymbol, setPreviewSymbol] = useState('EURUSD');
   const [previewAliases, setPreviewAliases] = useState<Record<string, string>>({});
@@ -83,6 +90,11 @@ export function TradeCopierTerminalPage() {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
     } catch { /* Storage may be unavailable; the workspace remains usable for this session. */ }
   }, [accounts, events, dailyLimit, maxProfiles, requireReview, paused, mapping]);
+
+  useEffect(() => {
+    try { window.localStorage.setItem(CONNECTION_HISTORY_KEY, JSON.stringify(sanitizeOfflineConnectionChecks(connectionChecks))); }
+    catch { /* Connection diagnostics remain available for the current session. */ }
+  }, [connectionChecks]);
 
   const addEvent = (type: string, detail: string, status = 'INFO') => {
     setEvents(list => [{ id: createLocalId('EVT'), time: new Date().toLocaleTimeString('en-GB'), type, detail, status }, ...list].slice(0, 100));

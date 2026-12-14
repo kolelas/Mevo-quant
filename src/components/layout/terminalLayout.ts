@@ -10,7 +10,7 @@ export function isScreeningTerminalPath(pathname: string): boolean {
   return pathname === '/screeners' || pathname.startsWith('/screeners/');
 }
 
-export function isStandaloneTerminalPath(pathname: string): boolean {
+export function isTradeCopierTerminalPath(pathname: string): boolean {\n  return pathname === '/trade-copier' || pathname.startsWith('/trade-copier/');\n}\n\nexport function isStandaloneTerminalPath(pathname: string): boolean {
   return (
     pathname === '/strategy-lab' ||
     pathname.startsWith('/strategy-lab/') ||
@@ -18,6 +18,6 @@ export function isStandaloneTerminalPath(pathname: string): boolean {
     pathname === '/quant-lab' ||
     pathname === '/integration/quant-lab' ||
     isChartingTerminalPath(pathname) ||
-    isScreeningTerminalPath(pathname)
+    isScreeningTerminalPath(pathname) ||\n    isTradeCopierTerminalPath(pathname)
   );
 }

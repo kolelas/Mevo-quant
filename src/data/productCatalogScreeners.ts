@@ -20,35 +20,32 @@ const SCREENER_FAMILY_COMPARISON = [
 
 export const SCREENER_PRODUCTS: ProductDefinition[] = [
   {
-    id: 'prod-screener-stocks',
-    slug: 'screener-stocks',
-    canonicalPath: '/products/screeners/stocks',
-    name: 'Stock Screener',
+    id: 'prod-market-screener',
+    slug: 'market-screener',
+    canonicalPath: '/products/market-screeners',
+    name: 'Mevo Market Screener',
     categoryId: 'market-intelligence',
     categoryLabel: 'Market Screeners',
-    familyId: 'market-screeners',
-    familyLabel: 'Market Screeners',
-    familyPath: '/products/market-screeners',
-    editionLabel: 'Equities Scanner',
-    entitlementCode: 'SCREENER_STOCK',
+    editionLabel: 'Unified Multi-Asset Scanner',
+    entitlementCode: 'MARKET_SCREENER',
     tagline:
-      'Quantitative equities scanner focused on institutional liquidity, relative volume, momentum dispersion, and volatility regimes.',
+      'One unified market intelligence terminal scanning equities, digital assets, and foreign exchange in a single cross-market universe.',
     shortDescription:
-      'Filter global equity universes by relative volume, dollar liquidity, ATR volatility compression, and structured watchlist exports.',
+      'Scan multiple markets together, then organise results with asset-class categories, cross-market filters, rankings, and saved watchlists.',
     highlights: [
-      'Relative volume (RVOL), dollar turnover & spread liquidity gates',
-      'Volatility contraction (ATR/BB squeeze) & multi-timeframe momentum',
-      'Dynamic equity watchlists synchronized to systematic workflows',
+      'One combined universe across equities, digital assets, and FX',
+      'Category filters with shared search, liquidity, volatility, momentum, and RSI criteria',
+      'Cross-market ranking, saved scans, and a unified watchlist',
     ],
     fullDescription:
-      'The MEVO Stock Screener is built specifically for equity and CFD stock traders who need quantitative pre-market and intraday filtering without manual chart flipping. It evaluates equities across institutional liquidity floors, unusual relative volume spikes, momentum rank dispersion, and volatility regimes.',
+      'Mevo Market Screener brings multiple asset classes into one terminal. Users can scan the combined universe, narrow results by category, and apply a consistent filter matrix without switching between separate stock, crypto, or forex products.',
     introduction: {
-      positioning: 'Equities Liquidity, Relative Volume & Volatility Screening Module',
-      audience: 'Systematic equity traders, momentum swing traders, and intraday stock desk operators.',
+      positioning: 'Unified Cross-Market Discovery and Quantitative Screening Terminal',
+      audience: 'Market researchers who need to compare opportunities across several asset classes in one workspace.',
       problemSolved:
         'Scanning thousands of listed equities manually wastes session time and exposes strategies to illiquid tickers with wide spreads.',
       ecosystemRole:
-        'Supplies clean, liquidity-qualified equity watchlists to Strategy Lab model templates, Quant Lab symbol pools, and upcoming MEVO Charting workspaces.',
+        'Provides one combined, filterable discovery universe for research workflows and manual market study.',
     },
     status: 'In Development',
     featured: false,
@@ -130,14 +127,11 @@ export const SCREENER_PRODUCTS: ProductDefinition[] = [
       'Focuses exclusively on equity-specific mechanics such as sessions, gaps, and dollar volume.',
       'Replaces cluttered browser tabs with repeatable quantitative filter presets.',
     ],
-    editionComparison: SCREENER_FAMILY_COMPARISON.map((row) => ({
-      ...row,
-      isCurrent: row.editionName === 'Stock Screener',
-    })),
+    editionComparison: [],
     specs: [
-      { label: 'Asset Coverage', value: 'Equities / Stock Universe' },
-      { label: 'Dedicated URL', value: '/products/screeners/stocks' },
-      { label: 'Primary Metrics', value: 'Relative Volume, Liquidity, Momentum, ATR%' },
+      { label: 'Asset Coverage', value: 'Equities, Digital Assets, and FX' },
+      { label: 'Dedicated URL', value: '/products/market-screeners' },
+      { label: 'Primary Metrics', value: 'Cross-market Liquidity, Momentum, Volatility, RSI' },
       { label: 'Workflow Output', value: 'Saved Presets & Structured Watchlists' },
       { label: 'Current Stage', value: 'Planned — Coming Soon' },
     ],
@@ -148,21 +142,21 @@ export const SCREENER_PRODUCTS: ProductDefinition[] = [
     pricingNote: 'Available standalone or inside multi-screener packages upon release.',
     faqs: [
       {
-        question: 'Why does Stock Screener have a dedicated module separate from Crypto and Forex?',
+        question: 'Are Stock, Crypto, and Forex separate products?',
         answer:
-          'Equities trade within market sessions with opening gaps, share float/turnover liquidity, and sector benchmarks that differ fundamentally from 24/7 crypto pairs or FX currency strength matrices.',
+          'No. They are categories within one unified terminal. The categories help organise the combined market universe; they do not open separate products or terminals.',
       },
     ],
     documentationLinks: [
-      { title: 'Compare All Market Screeners', path: '/products/market-screeners' },
+      { title: 'Open Mevo Market Screener', path: '/screeners' },
       { title: 'Ecosystem Roadmap', path: '/resources?item=ecosystem-roadmap' },
     ],
     nextAction: {
-      primaryLabel: 'View Screener Licensing Tiers',
-      primaryPath: '/pricing',
-      secondaryLabel: 'Explore Crypto Screener',
-      secondaryPath: '/products/screeners/crypto',
-      availabilitySummary: 'Coming Soon. Stock Screener joins the MEVO intelligence suite in an upcoming release.',
+      primaryLabel: 'Open Market Screener',
+      primaryPath: '/screeners',
+      secondaryLabel: 'View All Products',
+      secondaryPath: '/products',
+      availabilitySummary: 'One unified market-screening terminal. Category tabs filter the combined universe.',
     },
   },
   {

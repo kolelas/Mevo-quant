@@ -55,3 +55,25 @@
 .copier-connection-history-head{margin-top:6px}
 @media(max-width:900px){.copier-connection-grid{grid-template-columns:1fr 1fr}.copier-connection-policy{grid-template-columns:1fr 1fr}}
 @media(max-width:560px){.copier-connection-grid,.copier-connection-policy{grid-template-columns:1fr}.copier-connection-card p{min-height:0}}
+
+
+/* Phase 7 — local connection profile registry */
+.copier-profile-manager{margin:0 14px 16px;border:1px solid #a58aff30;border-radius:10px;background:linear-gradient(145deg,#14172c,#101827);overflow:hidden}
+.copier-profile-manager-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px;border-bottom:1px solid var(--cline)}
+.copier-profile-manager-head h3{margin:0 0 5px;color:#eeeaff;font-size:12px}.copier-profile-manager-head p{margin:0;color:#91a0ba;font-size:8px}
+.copier-profile-form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;padding:14px;border-bottom:1px solid var(--cline)}
+.copier-profile-form label{display:grid;align-content:start;gap:6px;color:#b7c2d8;font-size:8px}
+.copier-profile-form input,.copier-profile-form select,.copier-profile-form textarea{width:100%;min-width:0;border:1px solid var(--cline);border-radius:6px;background:#090f1d;color:#e6ecfb;padding:9px;font:inherit;font-size:9px}
+.copier-profile-form textarea{resize:vertical;line-height:1.5}.copier-profile-form label small{color:#7f8da8;font-size:7px}
+.copier-profile-mappings{grid-column:1/-1}.copier-profile-form-actions{grid-column:1/-1;display:flex;justify-content:flex-end;gap:8px}
+.copier-profile-errors{grid-column:1/-1;display:grid;gap:4px;padding:9px 11px;border:1px solid #d58d6044;border-radius:6px;background:#d58d6010;color:#f0bb8c;font-size:8px}
+.copier-profile-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:13px}
+.copier-profile-item{display:grid;gap:10px;min-width:0;padding:12px;border:1px solid var(--cline);border-radius:8px;background:linear-gradient(145deg,#17162e,#0d1728)}
+.copier-profile-item-main,.copier-profile-item-foot{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.copier-profile-item-main>div{display:grid;gap:4px;min-width:0}.copier-profile-item-main b{color:#f0edff;font-size:10px;overflow-wrap:anywhere}.copier-profile-item-main span:not(.copier-readonly){color:#8f9db6;font-size:8px}
+.copier-profile-symbols{display:flex;flex-wrap:wrap;gap:5px;min-height:20px}.copier-profile-symbols code{padding:4px 6px;border:1px solid #9d7cf02b;border-radius:4px;background:#9d7cf010;color:#c8b8ff;font-size:8px}.copier-profile-symbols>span{color:#7f8da8;font-size:8px}
+.copier-profile-item-foot{padding-top:8px;border-top:1px solid var(--cline)}.copier-profile-item-foot small{color:#7f8da8;font-size:7px}.copier-profile-item-foot>div{display:flex;gap:10px}
+.copier-profile-item-foot .copier-text-button{display:inline-flex;align-items:center;gap:4px}.copier-profile-item-foot .danger{color:#e39a9a}
+.copier-profile-empty{grid-column:1/-1;padding:22px}
+@media(max-width:760px){.copier-profile-form{grid-template-columns:1fr 1fr}.copier-profile-list{grid-template-columns:1fr}}
+@media(max-width:520px){.copier-profile-form{grid-template-columns:1fr}.copier-profile-mappings,.copier-profile-form-actions,.copier-profile-errors{grid-column:1}.copier-profile-manager-head{align-items:flex-start;flex-direction:column}.copier-profile-item-main{align-items:flex-start;flex-direction:column}}

@@ -10,10 +10,11 @@ export function ComparativePerformancePanel({ timeframe }: { timeframe: string }
   const [symbols, setSymbols] = useState(['EURUSD', 'BTCUSD', 'XAUUSD']);
   const [benchmark, setBenchmark] = useState('EURUSD');
   const [candidate, setCandidate] = useState('MSFT');
+  const anchorTime = useMemo(() => Date.now(), [timeframe]);
   const result = useMemo(() => buildRelativePerformance(
-    symbols.map((symbol) => ({ symbol, bars: createSimulatedBars(symbol, timeframe, 180) })),
+    symbols.map((symbol) => ({ symbol, bars: createSimulatedBars(symbol, timeframe, 180, anchorTime) })),
     benchmark,
-  ), [symbols, timeframe, benchmark]);
+  ), [symbols, timeframe, benchmark, anchorTime]);
   const allValues = result.series.flatMap((item) => item.points.map((point) => point.value));
   const low = Math.min(100, ...allValues);
   const high = Math.max(100, ...allValues);

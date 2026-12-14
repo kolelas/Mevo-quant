@@ -53,6 +53,7 @@ export const COPIER_PRODUCTS: ProductDefinition[] = [
     status: 'Coming Soon',
     featured: false,
     isIndependentApp: false,
+    integrationEntryPath: '/trade-copier',
     heroImage: '/src/assets/images/ecosystem_execution_nodes_1796906012691.jpg',
     accentTone: 'emerald',
     features: [
@@ -218,6 +219,7 @@ export const COPIER_PRODUCTS: ProductDefinition[] = [
     status: 'Coming Soon',
     featured: false,
     isIndependentApp: false,
+    integrationEntryPath: '/trade-copier',
     heroImage: '/src/assets/images/ecosystem_execution_nodes_1796906012691.jpg',
     accentTone: 'violet',
     features: [
@@ -375,6 +377,7 @@ export const COPIER_PRODUCTS: ProductDefinition[] = [
     status: 'Coming Soon',
     featured: false,
     isIndependentApp: false,
+    integrationEntryPath: '/trade-copier',
     heroImage: '/src/assets/images/ecosystem_execution_nodes_1796906012691.jpg',
     accentTone: 'cyan',
     features: [

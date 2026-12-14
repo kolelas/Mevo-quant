@@ -19,6 +19,13 @@ export function evaluateProfileAssignment(account: Pick<WorkspaceAccount, 'venue
 }
 
 
+export function createConnectionWorkspaceBackup(accounts: WorkspaceAccount[], connectionProfiles: ConnectionProfile[], exportedAt = new Date().toISOString()) {
+  const safeAccounts = accounts.map(({ id, name, role, status, venue, balance, connectionProfileId }) => ({
+    id, name, role, status, venue, balance, connectionProfileId: connectionProfileId ?? null,
+  }));
+  return { version: 1 as const, exportedAt, accounts: safeAccounts, connectionProfiles: sanitizeConnectionProfiles(connectionProfiles) };
+}
+
 export function createImportedDestinationMapping(accounts: Pick<WorkspaceAccount, 'id' | 'role'>[]): Record<string, boolean> {
   return Object.fromEntries(accounts.filter(account => account.role === 'Destination').map(account => [account.id, false]));
 }

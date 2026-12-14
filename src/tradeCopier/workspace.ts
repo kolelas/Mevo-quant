@@ -1,10 +1,71 @@
 export type WorkspaceProfile = { id: string; name: string; role: 'Source' | 'Destination'; status: 'Ready' | 'Paused' };
+export type WorkspaceAccount = WorkspaceProfile & { venue: string; balance: number };
+export type WorkspaceEvent = { id: string | number; time: string; type: string; detail: string; status: string };
+export type WorkspaceSnapshot = {
+  accounts: WorkspaceAccount[];
+  events: WorkspaceEvent[];
+  dailyLimit: number;
+  maxProfiles: number;
+  requireReview: boolean;
+  paused: boolean;
+  mapping: Record<string, boolean>;
+};
 export type WorkspaceValidation = {
   profiles: WorkspaceProfile[];
   mapping: Record<string, boolean>;
   maxDestinations: number;
   dailyLimit: number;
 };
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  value !== null && typeof value === 'object' && !Array.isArray(value);
+const isText = (value: unknown, max = 120): value is string =>
+  typeof value === 'string' && value.trim().length > 0 && value.length <= max;
+
+export function sanitizeWorkspaceSnapshot(value: unknown, defaults: WorkspaceSnapshot): WorkspaceSnapshot {
+  if (!isRecord(value)) return defaults;
+  let accounts = defaults.accounts;
+  if (Array.isArray(value.accounts)) {
+    const seen = new Set<string>();
+    accounts = value.accounts.flatMap((item): WorkspaceAccount[] => {
+      if (!isRecord(item) || !isText(item.id, 80) || !isText(item.name, 40) ||
+          !isText(item.venue, 80) || !Number.isFinite(item.balance) || Number(item.balance) < 0 ||
+          (item.role !== 'Source' && item.role !== 'Destination') ||
+          (item.status !== 'Ready' && item.status !== 'Paused') || seen.has(item.id)) return [];
+      seen.add(item.id);
+      return [{ id: item.id, name: item.name.trim(), venue: item.venue, balance: Number(item.balance),
+        role: item.role, status: item.status }];
+    }).slice(0, 50);
+  }
+  let events = defaults.events;
+  if (Array.isArray(value.events)) {
+    events = value.events.flatMap((item): WorkspaceEvent[] => {
+      if (!isRecord(item) || !(typeof item.id === 'string' || (typeof item.id === 'number' && Number.isFinite(item.id))) ||
+          !isText(item.time, 40) || !isText(item.type, 60) || !isText(item.detail, 500) ||
+          !isText(item.status, 24)) return [];
+      return [{ id: item.id, time: item.time, type: item.type, detail: item.detail, status: item.status }];
+    }).slice(0, 100);
+  }
+  const destinationIds = new Set(accounts.filter(a => a.role === 'Destination').map(a => a.id));
+  const sourceMapping = isRecord(value.mapping) ? value.mapping : defaults.mapping;
+  const mapping: Record<string, boolean> = {};
+  for (const [id, enabled] of Object.entries(sourceMapping)) {
+    if (destinationIds.has(id) && typeof enabled === 'boolean') mapping[id] = enabled;
+  }
+  for (const [id, enabled] of Object.entries(defaults.mapping)) {
+    if (destinationIds.has(id) && mapping[id] === undefined) mapping[id] = enabled;
+  }
+  const dailyLimit = typeof value.dailyLimit === 'number' && Number.isFinite(value.dailyLimit) &&
+    value.dailyLimit >= 0.1 && value.dailyLimit <= 5 ? value.dailyLimit : defaults.dailyLimit;
+  const maxProfiles = [1, 3, 5, 10].includes(Number(value.maxProfiles)) ? Number(value.maxProfiles) : defaults.maxProfiles;
+  return {
+    accounts, events, dailyLimit, maxProfiles,
+    requireReview: typeof value.requireReview === 'boolean' ? value.requireReview : defaults.requireReview,
+    paused: typeof value.paused === 'boolean' ? value.paused : defaults.paused,
+    mapping,
+  };
+}
+
 export function validateWorkspace(config: WorkspaceValidation): string[] {
   const errors: string[] = [];
   const sources = config.profiles.filter(profile => profile.role === 'Source' && profile.status === 'Ready');

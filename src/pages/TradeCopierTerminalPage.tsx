@@ -3,24 +3,18 @@ import { Link } from 'react-router-dom';
 import { Activity, ArrowLeft, ArrowLeftRight, Bell, BookOpen, Check, ChevronRight, CircleHelp, Clock3, Cpu, Gauge, GitBranch, LayoutDashboard, Plus, Radio, RefreshCw, Search, Settings2, ShieldCheck, SlidersHorizontal, Trash2, Users, X } from 'lucide-react';
 import './trade-copier-terminal.css';
 import { removeDestinationMapping, updateDestinationMapping } from '../tradeCopier/routing';
-import { validateWorkspace } from '../tradeCopier/workspace';
+import { sanitizeWorkspaceSnapshot, validateWorkspace, type WorkspaceAccount, type WorkspaceEvent, type WorkspaceSnapshot } from '../tradeCopier/workspace';
 
 type Section = 'overview' | 'accounts' | 'routing' | 'controls' | 'monitoring' | 'history' | 'settings';
-type Account = { id: string; name: string; role: 'Source' | 'Destination'; venue: string; balance: number; status: 'Ready' | 'Paused' };
-type EventRow = { id: string; time: string; type: string; detail: string; status: string };
+type Account = WorkspaceAccount;
+type EventRow = WorkspaceEvent;
 
 const STORAGE_KEY = 'mevo.trade-copier.workspace.v1';
-type WorkspaceSnapshot = {
-  accounts: Account[]; events: EventRow[]; dailyLimit: number; maxProfiles: number;
-  requireReview: boolean; paused: boolean; mapping: Record<string, boolean>;
-};
-function loadWorkspace(): Partial<WorkspaceSnapshot> {
+function loadWorkspace(defaults: WorkspaceSnapshot): WorkspaceSnapshot {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return {};
-    const parsed = JSON.parse(raw) as Partial<WorkspaceSnapshot>;
-    return parsed && typeof parsed === 'object' ? parsed : {};
-  } catch { return {}; }
+    return raw ? sanitizeWorkspaceSnapshot(JSON.parse(raw), defaults) : defaults;
+  } catch { return defaults; }
 }
 function createLocalId(prefix: string) {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
@@ -50,15 +44,15 @@ const nav: { id: Section; label: string; icon: typeof LayoutDashboard }[] = [
 
 export function TradeCopierTerminalPage() {
   const [section, setSection] = useState<Section>('overview');
-  const [initialWorkspace] = useState(loadWorkspace);
-  const [accounts, setAccounts] = useState<Account[]>(() => Array.isArray(initialWorkspace.accounts) ? initialWorkspace.accounts : initialAccounts);
-  const [events, setEvents] = useState<EventRow[]>(() => Array.isArray(initialWorkspace.events) ? initialWorkspace.events : initialEvents);
+  const [initialWorkspace] = useState(() => loadWorkspace({ accounts: initialAccounts, events: initialEvents, dailyLimit: 2, maxProfiles: 3, requireReview: true, paused: false, mapping: { 'AC-101': true, 'AC-102': false } }));
+  const [accounts, setAccounts] = useState<Account[]>(initialWorkspace.accounts);
+  const [events, setEvents] = useState<EventRow[]>(initialWorkspace.events);
   const [search, setSearch] = useState('');
-  const [dailyLimit, setDailyLimit] = useState(() => Number.isFinite(initialWorkspace.dailyLimit) ? Number(initialWorkspace.dailyLimit) : 2);
-  const [maxProfiles, setMaxProfiles] = useState(() => [1, 3, 5, 10].includes(Number(initialWorkspace.maxProfiles)) ? Number(initialWorkspace.maxProfiles) : 3);
-  const [requireReview, setRequireReview] = useState(() => typeof initialWorkspace.requireReview === 'boolean' ? initialWorkspace.requireReview : true);
-  const [paused, setPaused] = useState(() => typeof initialWorkspace.paused === 'boolean' ? initialWorkspace.paused : false);
-  const [mapping, setMapping] = useState<Record<string, boolean>>(() => initialWorkspace.mapping && typeof initialWorkspace.mapping === 'object' ? initialWorkspace.mapping : { 'AC-101': true, 'AC-102': false });
+  const [dailyLimit, setDailyLimit] = useState(initialWorkspace.dailyLimit);
+  const [maxProfiles, setMaxProfiles] = useState(initialWorkspace.maxProfiles);
+  const [requireReview, setRequireReview] = useState(initialWorkspace.requireReview);
+  const [paused, setPaused] = useState(initialWorkspace.paused);
+  const [mapping, setMapping] = useState<Record<string, boolean>>(initialWorkspace.mapping);
   const [notice, setNotice] = useState('Workspace ready · simulation mode');
   const [showNotice, setShowNotice] = useState(true);
   const [showAdd, setShowAdd] = useState(false);

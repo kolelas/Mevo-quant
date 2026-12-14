@@ -2,6 +2,10 @@ export type ScreeningAssetClass='stocks'|'crypto'|'forex';
 export type ScreeningUniverse=ScreeningAssetClass|'all';
 export type ScreeningSortKey='changePct'|'liquidityUsd'|'relativeVolume'|'atrPct'|'rsi'|'strengthScore';
 export interface ScreeningRow{symbol:string;name:string;market:string;price:number;changePct:number;liquidityUsd:number;relativeVolume:number;atrPct:number;rsi:number;spreadBps:number;strengthScore:number;correlationBtc:number;sessionRangePct:number}
+export type AdvancedMetric='price'|'atrPct'|'sessionRangePct'|'spreadBps'|'relativeVolume'|'liquidityUsd'|'rsi'|'strengthScore'|'changePct';
+export type AdvancedOperator='gt'|'gte'|'lt'|'lte';
+export interface AdvancedCondition{ id:string;field:AdvancedMetric;operator:AdvancedOperator;value:number }
+export function applyAdvancedConditions<T extends ScreeningRow>(rows:T[],conditions:AdvancedCondition[],logic:'and'|'or'='and'):T[]{if(!conditions.length)return rows;return rows.filter(row=>{const matches=conditions.map(condition=>{const value=row[condition.field];return condition.operator==='gt'?value>condition.value:condition.operator==='gte'?value>=condition.value:condition.operator==='lt'?value<condition.value:value<=condition.value;});return logic==='or'?matches.some(Boolean):matches.every(Boolean);});}
 export interface ScreeningFilters{search:string;minChangePct:number;minLiquidityUsd:number;minRelativeVolume:number;maxSpreadBps:number;minRsi:number;maxRsi:number;minStrengthScore:number;maxAbsBtcCorrelation:number}
 export const DEFAULT_SCREENING_FILTERS:ScreeningFilters={search:'',minChangePct:-100,minLiquidityUsd:0,minRelativeVolume:0,maxSpreadBps:100,minRsi:0,maxRsi:100,minStrengthScore:0,maxAbsBtcCorrelation:1};
 const SYMBOLS:Record<ScreeningAssetClass,[string,string,string,number][]>={

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import{applyAdvancedConditions,calculateScreeningScores,createDemoUniverse,DEFAULT_SCREENING_FILTERS,filterAndSortUniverse,selectUniverse,serializeScreeningCsv,paginateScreeningRows,ScreeningFilters,DEFAULT_SCREENING_COLUMNS,normalizeScreeningColumns,reorderScreeningColumns,buildIllustrativeSeries,metricPercentile}from'./engine';
+import{applyAdvancedConditions,calculateScreeningScores,createDemoUniverse,DEFAULT_SCREENING_FILTERS,filterAndSortUniverse,selectUniverse,serializeScreeningCsv,paginateScreeningRows,ScreeningFilters,DEFAULT_SCREENING_COLUMNS,normalizeScreeningColumns,reorderScreeningColumns,buildIllustrativeSeries,metricPercentile,metricDistribution}from'./engine';
 test('demo universes are deterministic and asset-class specific',()=>{assert.deepEqual(createDemoUniverse('stocks'),createDemoUniverse('stocks'));assert.notDeepEqual(createDemoUniverse('stocks'),createDemoUniverse('crypto'));});
 test('the unified universe combines all asset classes into one expanded synthetic set',()=>{const all=createDemoUniverse('all');assert.equal(all.length,118);assert.equal(new Set(all.map(r=>r.symbol)).size,118);assert.deepEqual(new Set(all.map(r=>r.market)),new Set(['NASDAQ','NYSE','DIGITAL ASSETS','G10 FX']));assert.deepEqual(all,createDemoUniverse('all'));});
 test('filter matrix applies search, liquidity, momentum, spread and RSI gates',()=>{const f:ScreeningFilters={...DEFAULT_SCREENING_FILTERS,search:'USD',minChangePct:0,minLiquidityUsd:1e9,maxSpreadBps:3.5,minRsi:35,maxRsi:70};const rows=filterAndSortUniverse(createDemoUniverse('forex'),f);assert.ok(rows.every(r=>r.symbol.includes('USD')&&r.changePct>=0&&r.liquidityUsd>=1e9&&r.spreadBps<=3.5&&r.rsi>=35&&r.rsi<=70));});
@@ -46,4 +46,19 @@ test('peer percentile research returns bounded and direction-aware ranks',()=>{
  assert.ok(high>=0&&high<=100);
  assert.equal(Number((high+low).toFixed(1)),100);
  assert.equal(metricPercentile(rows,'UNKNOWN','rsi'),50);
+});
+
+test('peer metric distributions calculate interpolated quartiles and empty-set defaults',()=>{
+ const base=createDemoUniverse('stocks')[0];
+ const rows=[1,2,3,4].map((value,index)=>({...base,symbol:'TEST'+index,changePct:value}));
+ const distribution=metricDistribution(rows,'changePct');
+ assert.deepEqual(distribution,{min:1,q1:1.75,median:2.5,q3:3.25,max:4,count:4});
+ assert.deepEqual(metricDistribution([],'changePct'),{min:0,q1:0,median:0,q3:0,max:0,count:0});
+});
+test('peer metric distributions remain sorted and scoped to the supplied comparison set',()=>{
+ const rows=createDemoUniverse('crypto').slice(0,8);
+ const stats=metricDistribution(rows,'atrPct');
+ assert.equal(stats.count,8);
+ assert.ok(stats.min<=stats.q1&&stats.q1<=stats.median&&stats.median<=stats.q3&&stats.q3<=stats.max);
+ assert.equal(metricDistribution(rows.slice(0,3),'atrPct').count,3);
 });

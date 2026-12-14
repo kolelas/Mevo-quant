@@ -111,7 +111,7 @@ export const COPIER_PRODUCTS: ProductDefinition[] = [
     benefits: [
       'Keeps local profile metadata and symbol-label validation in one place.',
       'Makes simulated profile and routing configuration easier to inspect.',
-      'Combines the copier's planned product scope under one Pro identity.',
+      "Combines the copier's planned product scope under one Pro identity.",
     ],
     editionComparison: [],
     specs: [

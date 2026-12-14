@@ -343,3 +343,22 @@
 .mevo-chart-saved-item>span{flex:1 1 150px}
 .mevo-chart-saved-item button{min-height:25px;white-space:nowrap}
 .mevo-chart-workspace-rename{width:100%;min-width:0;height:27px;padding:0 7px;border:1px solid rgba(181,140,255,.45);border-radius:5px;background:#080f20;color:#e8efff;font-size:10px}
+
+
+/* Professional chart styles and volume-at-price study */
+.mevo-chart-style-select{display:inline-flex;align-items:center;gap:5px;min-height:28px;padding:0 7px;border:1px solid rgba(132,148,179,.2);border-radius:5px;background:rgba(8,15,29,.8);color:#aebed7}
+.mevo-chart-style-select select{max-width:112px;border:0;outline:0;background:transparent;color:#e5edfc;font-size:9px;cursor:pointer}
+.mevo-chart-style-select option{background:#0b1426;color:#e5edfc}
+.mevo-chart-volume-profile{margin:0 10px 12px;padding:11px 13px;border:1px solid rgba(132,148,179,.16);border-radius:8px;background:linear-gradient(135deg,rgba(12,20,37,.94),rgba(7,13,27,.94))}
+.mevo-chart-volume-profile-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.mevo-chart-volume-profile-head strong{color:#e4edff;font-size:10px;letter-spacing:.04em}
+.mevo-chart-volume-profile-head span{color:#8294b3;font-size:8px}
+.mevo-chart-volume-profile-rows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 12px}
+.mevo-chart-volume-profile-row{display:grid;grid-template-columns:72px minmax(0,1fr) 52px;align-items:center;gap:7px;min-width:0;color:#9eacc4;font-size:8px;font-variant-numeric:tabular-nums}
+.mevo-chart-volume-profile-row>span{text-align:right}
+.mevo-chart-volume-profile-row>div{height:7px;overflow:hidden;border-radius:3px;background:rgba(132,148,179,.1)}
+.mevo-chart-volume-profile-row>div i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#397ac9,#8c65d9)}
+.mevo-chart-volume-profile-row>b{color:#aebed7;font-size:8px;font-weight:600}
+.mevo-chart-volume-profile-row.is-poc>span,.mevo-chart-volume-profile-row.is-poc>b{color:#f3bd72;font-weight:800}
+.mevo-chart-volume-profile-row.is-poc>div i{background:linear-gradient(90deg,#d18c35,#f3bd72)}
+@media(max-width:640px){.mevo-chart-volume-profile-rows{grid-template-columns:minmax(0,1fr)}.mevo-chart-volume-profile-head{align-items:flex-start;flex-direction:column;gap:4px}.mevo-chart-style-select select{max-width:88px}}

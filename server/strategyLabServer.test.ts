@@ -6,6 +6,7 @@ import path from 'node:path';
 import express from 'express';
 import { createStrategyLabRouter } from './strategyLabRoutes';
 import { StoreError, StrategyLabStore } from './strategyLabStore';
+import { computeSpecHash } from '../src/strategyLab/schema';
 
 test('StrategyLabStore enforces scrypt auth, cross-user 403 isolation, disk reload persistence, versions, and proposal accept/reject', () => {
   const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mevo-sl-test-'));
@@ -302,7 +303,13 @@ test('Strategy Lab HTTP API completes create, edit, version, restore, duplicate,
     );
     assert.equal(restoreResponse.status, 200);
     const { project: restored } = (await restoreResponse.json()) as {
-      project: { name: string };
+      project: {
+        id: string;
+        name: string;
+        currentVersionNumber: number;
+        updatedAt: string;
+        spec: Parameters<typeof computeSpecHash>[0];
+      };
     };
     assert.equal(restored.name, 'HTTP Workflow Edited');
 
@@ -314,10 +321,79 @@ test('Strategy Lab HTTP API completes create, edit, version, restore, duplicate,
     assert.notEqual(duplicate.id, created.id);
     assert.equal(duplicate.name, 'HTTP Workflow Edited (Copy)');
 
-    const exportResponse = await request(`/projects/${created.id}/export/quant-lab`, 'POST', {});
-    assert.equal(exportResponse.status, 200);
-    const exportResult = (await exportResponse.json()) as Record<string, unknown>;
-    assert.ok(exportResult.exportPackage || exportResult.package || exportResult.project);
+    const exportRequest = (project: {
+      currentVersionNumber: number;
+      updatedAt: string;
+      spec: Parameters<typeof computeSpecHash>[0];
+    }) => request(`/projects/${created.id}/export/quant-lab`, 'POST', {
+      expectedVersionNumber: project.currentVersionNumber,
+      expectedUpdatedAt: project.updatedAt,
+      expectedSpecHash: computeSpecHash(project.spec),
+    });
+    const firstExportResponse = await exportRequest(restored);
+    assert.equal(firstExportResponse.status, 200);
+    const firstExport = (await firstExportResponse.json()) as {
+      project: {
+        currentVersionNumber: number;
+        updatedAt: string;
+        spec: Parameters<typeof computeSpecHash>[0];
+      };
+      exportPackage: {
+        handoffId: string;
+        projectVersionId: string;
+        projectVersionNumber: number;
+        projectContentHash: string;
+        integrityStatus: string;
+        validationMetadata: { status: string; compilerStatus: string; runtimeSimulationStatus: string };
+        sourceFiles: Array<{ path: string; content: string }>;
+      };
+    };
+    assert.equal(firstExport.exportPackage.integrityStatus, 'server-verified');
+    assert.equal(firstExport.exportPackage.validationMetadata.status, 'passed');
+    assert.equal(firstExport.exportPackage.validationMetadata.compilerStatus, 'not_executed');
+    assert.equal(firstExport.exportPackage.validationMetadata.runtimeSimulationStatus, 'deferred_to_quant_lab');
+    assert.ok(/^[a-f0-9]{64}$/i.test(firstExport.exportPackage.projectContentHash));
+    assert.ok(firstExport.exportPackage.sourceFiles.some((file) => file.path.endsWith('.mq5') && file.content.length > 0));
+    assert.equal(firstExport.exportPackage.projectVersionNumber, firstExport.project.currentVersionNumber);
+    assert.ok(firstExport.exportPackage.projectVersionId);
+    const repeatedExport = await exportRequest(firstExport.project);
+    assert.equal(repeatedExport.status, 200);
+    const repeatedBody = (await repeatedExport.json()) as { exportPackage: { handoffId: string } };
+    assert.equal(repeatedBody.exportPackage.handoffId, firstExport.exportPackage.handoffId);
+
+    const changedSpec = {
+      ...firstExport.project.spec,
+      eaConfig: {
+        ...firstExport.project.spec.eaConfig,
+        positionManagement: {
+          ...firstExport.project.spec.eaConfig.positionManagement,
+          stopLossValue: firstExport.project.spec.eaConfig.positionManagement.stopLossValue + 1,
+        },
+      },
+    };
+    const changedUpdate = await request(`/projects/${created.id}`, 'PATCH', { spec: changedSpec });
+    assert.equal(changedUpdate.status, 200);
+    const staleExport = await exportRequest(firstExport.project);
+    assert.equal(staleExport.status, 409);
+    const staleBody = (await staleExport.json()) as { error: string };
+    assert.equal(staleBody.error, 'STALE_EXPORT_REQUEST');
+    const changedProjectResponse = await request(`/projects/${created.id}`);
+    const changedProjectBody = (await changedProjectResponse.json()) as {
+      project: {
+        currentVersionNumber: number;
+        updatedAt: string;
+        spec: Parameters<typeof computeSpecHash>[0];
+      };
+    };
+    const nextExportResponse = await exportRequest(changedProjectBody.project);
+    assert.equal(nextExportResponse.status, 200);
+    const nextExport = (await nextExportResponse.json()) as {
+      project: { currentVersionNumber: number };
+      exportPackage: { handoffId: string; projectVersionNumber: number; projectVersionId: string };
+    };
+    assert.equal(nextExport.project.currentVersionNumber, firstExport.project.currentVersionNumber + 1);
+    assert.equal(nextExport.exportPackage.projectVersionNumber, nextExport.project.currentVersionNumber);
+    assert.notEqual(nextExport.exportPackage.handoffId, firstExport.exportPackage.handoffId);
 
     const projectResponse = await request(`/projects/${created.id}`);
     const projectResult = (await projectResponse.json()) as {
@@ -330,7 +406,15 @@ test('Strategy Lab HTTP API completes create, edit, version, restore, duplicate,
     );
     const invalidSourceUpdate = await request(`/projects/${created.id}`, 'PATCH', { files: invalidFiles });
     assert.equal(invalidSourceUpdate.status, 200);
-    const blockedExport = await request(`/projects/${created.id}/export/quant-lab`, 'POST', {});
+    const blockedProjectResponse = await request(`/projects/${created.id}`);
+    const blockedProjectBody = (await blockedProjectResponse.json()) as {
+      project: {
+        currentVersionNumber: number;
+        updatedAt: string;
+        spec: Parameters<typeof computeSpecHash>[0];
+      };
+    };
+    const blockedExport = await exportRequest(blockedProjectBody.project);
     assert.equal(blockedExport.status, 409);
     const blockedBody = (await blockedExport.json()) as { error: string };
     assert.equal(blockedBody.error, 'EXPORT_VALIDATION_FAILED');

@@ -120,10 +120,14 @@ export const strategyLabApi = {
       token
     );
   },
-  exportQuantLab(token: string, projectId: string) {
+  exportQuantLab(
+    token: string,
+    projectId: string,
+    expected: { expectedVersionNumber: number; expectedUpdatedAt: string; expectedSpecHash: string }
+  ) {
     return requestJson<{ project: StrategyLabProject; exportPackage: QuantLabExportPackage }>(
       `/projects/${projectId}/export/quant-lab`,
-      { method: 'POST' },
+      { method: 'POST', body: JSON.stringify(expected) },
       token
     );
   },

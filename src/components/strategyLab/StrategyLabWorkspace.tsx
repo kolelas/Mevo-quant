@@ -39,6 +39,7 @@ import { createStarterProjectData } from '../../strategyLab/defaults';
 import { specToVisualGraph, visualGraphToSpec } from '../../strategyLab/graphSync';
 import { generateMql5FromSpec } from '../../strategyLab/mql5Generator';
 import { validateProject } from '../../strategyLab/validationEngine';
+import { computeSpecHash } from '../../strategyLab/schema';
 import { buildQuantLabExportPackage } from '../../strategyLab/quantLabPackage';
 import { buildStrategyProjectFile, MAX_STRATEGY_PROJECT_FILE_BYTES, parseStrategyProjectFile } from '../../strategyLab/projectFile';
 import { clearStrategyProjectRecoveryDraft, readStrategyProjectRecoveryDraft, saveStrategyProjectRecoveryDraft, StrategyProjectRecoveryDraft } from '../../strategyLab/projectRecovery';
@@ -257,7 +258,7 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
       );
 
       try {
-        await request;
+        const savedResponse = await request;
         if (saveRevisionsByProjectRef.current.get(project.id) === revision) {
           pendingSavesByProjectRef.current.delete(project.id);
           if (pendingSaveRef.current?.id === project.id) pendingSaveRef.current = null;
@@ -267,6 +268,7 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
             setSaveError(null);
           }
         }
+        return savedResponse.project;
       } catch (error) {
         if (saveRevisionsByProjectRef.current.get(project.id) === revision && isActive()) {
           setSaveState('error');
@@ -297,7 +299,7 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
       }
       const latest = pendingSavesByProjectRef.current.get(project.id) || project;
       const revision = saveRevisionsByProjectRef.current.get(project.id) ?? saveRevisionRef.current;
-      await persistProject(latest, revision);
+      return await persistProject(latest, revision);
     },
     [persistProject]
   );
@@ -759,12 +761,14 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
     }
   };
 
-  // Export to Quant Lab
+  // Export a server-persisted, version-pinned snapshot to the offline Quant Lab package boundary.
   const handlePrepareQuantLabExport = async () => {
     const target = currentProject;
     if (!target) return;
     try {
-      const readiness = validateProject(target);
+      setSaving(true);
+      const savedTarget = await flushCurrentProject(target);
+      const readiness = validateProject(savedTarget);
       const blockingIssues = [
         ...readiness.specification.issues,
         ...readiness.logical.issues,
@@ -776,26 +780,28 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
         showToast(`Export blocked: resolve ${blockingIssues.length} validation error(s) first.`);
         return;
       }
-      setSaving(true);
-      await flushCurrentProject(target);
-      const resp = await strategyLabApi.exportQuantLab(token || '', target.id);
+      const resp = await strategyLabApi.exportQuantLab(token || '', savedTarget.id, {
+        expectedVersionNumber: savedTarget.currentVersionNumber,
+        expectedUpdatedAt: savedTarget.updatedAt,
+        expectedSpecHash: computeSpecHash(savedTarget.spec),
+      });
       setProjects((prev) => prev.map((p) => (p.id === resp.project.id ? resp.project : p)));
       if (activeProjectIdRef.current === target.id) setCurrentProject(resp.project);
       setExportPackage(resp.exportPackage);
       setDrawerOpen(true);
-      showToast('Built Quant Lab deployment package.');
+      showToast('Prepared version-pinned Quant Lab package. Import is not yet connected.');
     } catch (error) {
       if (typeof error === 'object' && error !== null && 'status' in error && error.status === 409) {
         setExportPackage(null);
         setDrawerOpen(true);
-        showToast(error instanceof Error ? error.message : 'Export blocked by server validation.');
+        showToast(error instanceof Error ? error.message : 'Export blocked by validation or a stale project version.');
         return;
       }
-      // Local fallback is an offline file preparation only; it is not a recorded Quant Lab handoff.
+      // Local fallback is an offline preview only; it is not a server-recorded handoff.
       const pkg = buildQuantLabExportPackage(target);
       setExportPackage(pkg);
       setDrawerOpen(true);
-      showToast('Local package prepared only; Quant Lab handoff was not recorded.');
+      showToast('Local package preview only; server handoff was not recorded.');
     } finally {
       if (activeProjectIdRef.current === target.id) setSaving(false);
     }

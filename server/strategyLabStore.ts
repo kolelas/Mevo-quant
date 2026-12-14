@@ -16,6 +16,7 @@ import {
   StrategyLabUser,
   StrategySpecification,
   VisualGraphState,
+  QuantLabValidationMetadata,
 } from '../src/strategyLab/types';
 
 interface StoredUserRecord extends StrategyLabUser {
@@ -37,6 +38,27 @@ export class StoreError extends Error {
     this.status = status;
     this.code = code;
   }
+}
+
+function stableJsonValue(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(stableJsonValue);
+  if (typeof value !== 'object' || value === null) return value;
+  return Object.fromEntries(Object.keys(value as Record<string, unknown>).sort().map((key) => [
+    key,
+    stableJsonValue((value as Record<string, unknown>)[key]),
+  ]));
+}
+
+function computeProjectContentHash(projectId: string, spec: StrategySpecification, graph: VisualGraphState, files: SourceFileRecord[]): string {
+  const sourceFiles = files.map((file) => ({
+    path: file.path,
+    language: file.language,
+    content: file.content,
+    readOnly: file.readOnly ?? false,
+    manualOverride: file.manualOverride ?? false,
+  }));
+  const canonical = JSON.stringify(stableJsonValue({ projectId, spec, graph, sourceFiles }));
+  return crypto.createHash('sha256').update(canonical, 'utf8').digest('hex');
 }
 
 const RUNTIME_TOKEN_SECRET = crypto.randomBytes(32).toString('hex');
@@ -354,9 +376,10 @@ export class StrategyLabStore {
         versionNumber: 1,
         label: `Duplicated from ${source.name}`,
         createdAt: now,
-        spec: copy.spec,
-        visualGraph: copy.visualGraph,
-        files: copy.files,
+        contentHash: computeProjectContentHash(newId, copy.spec, copy.visualGraph, copy.files),
+        spec: JSON.parse(JSON.stringify(copy.spec)),
+        visualGraph: JSON.parse(JSON.stringify(copy.visualGraph)),
+        files: JSON.parse(JSON.stringify(copy.files)),
       },
     ];
     copy.auditLog = [
@@ -389,6 +412,7 @@ export class StrategyLabStore {
       versionNumber: nextVersionNumber,
       label: label.trim() || `Saved Snapshot v${nextVersionNumber}`,
       createdAt: now,
+      contentHash: computeProjectContentHash(project.id, project.spec, project.visualGraph, project.files),
       spec: JSON.parse(JSON.stringify(project.spec)),
       visualGraph: JSON.parse(JSON.stringify(project.visualGraph)),
       files: JSON.parse(JSON.stringify(project.files)),
@@ -528,25 +552,90 @@ export class StrategyLabStore {
     return project;
   }
 
-  exportToQuantLab(userId: string, projectId: string): {
-    project: StrategyLabProject;
-    exportPackage: QuantLabExportPackage;
-  } {
+  exportToQuantLab(
+    userId: string,
+    projectId: string,
+    expected: { expectedVersionNumber: number; expectedUpdatedAt: string; expectedSpecHash: string }
+  ): { project: StrategyLabProject; exportPackage: QuantLabExportPackage } {
     const project = this.getProjectForUser(userId, projectId);
+    if (
+      !Number.isSafeInteger(expected.expectedVersionNumber) ||
+      typeof expected.expectedUpdatedAt !== 'string' ||
+      typeof expected.expectedSpecHash !== 'string' ||
+      !expected.expectedSpecHash
+    ) {
+      throw new StoreError(400, 'EXPORT_PRECONDITION_REQUIRED', 'Export requires the current project version, update timestamp and specification hash.');
+    }
+    if (
+      project.currentVersionNumber !== expected.expectedVersionNumber ||
+      project.updatedAt !== expected.expectedUpdatedAt ||
+      computeSpecHash(project.spec) !== expected.expectedSpecHash
+    ) {
+      throw new StoreError(409, 'STALE_EXPORT_REQUEST', 'The project changed after this export was requested. Refresh the project and retry.');
+    }
+
     const validation = validateProject(project);
-    const blockingIssues = [
+    const allIssues = [
       ...validation.specification.issues,
       ...validation.logical.issues,
       ...validation.staticCode.issues,
-    ].filter((issue) => issue.severity === 'error');
+    ];
+    const blockingIssues = allIssues.filter((issue) => issue.severity === 'error');
     if (blockingIssues.length > 0) {
-      throw new StoreError(
-        409,
-        'EXPORT_VALIDATION_FAILED',
-        `Quant Lab export is blocked by ${blockingIssues.length} validation error(s). Resolve the project issues and try again.`
-      );
+      throw new StoreError(409, 'EXPORT_VALIDATION_FAILED', `Quant Lab export is blocked by ${blockingIssues.length} validation error(s). Resolve the project issues and try again.`);
     }
-    const exportPackage = buildQuantLabExportPackage(project);
+
+    const contentHash = computeProjectContentHash(project.id, project.spec, project.visualGraph, project.files);
+    let snapshot = project.versions.find((version) => version.versionNumber === project.currentVersionNumber);
+    const snapshotHash = snapshot
+      ? snapshot.contentHash ?? computeProjectContentHash(project.id, snapshot.spec, snapshot.visualGraph, snapshot.files)
+      : null;
+    if (!snapshot || snapshotHash !== contentHash) {
+      if (project.currentVersionNumber >= Number.MAX_SAFE_INTEGER) {
+        throw new StoreError(409, 'PROJECT_VERSION_EXHAUSTED', 'The project version counter cannot be advanced safely.');
+      }
+      const now = new Date().toISOString();
+      const nextVersionNumber = project.currentVersionNumber + 1;
+      snapshot = {
+        versionId: `${project.id}-v${nextVersionNumber}`,
+        versionNumber: nextVersionNumber,
+        label: 'Quant Lab handoff snapshot',
+        createdAt: now,
+        contentHash,
+        spec: JSON.parse(JSON.stringify(project.spec)),
+        visualGraph: JSON.parse(JSON.stringify(project.visualGraph)),
+        files: JSON.parse(JSON.stringify(project.files)),
+      };
+      project.currentVersionNumber = nextVersionNumber;
+      project.versions.unshift(snapshot);
+    } else if (!snapshot.contentHash) {
+      snapshot.contentHash = contentHash;
+    }
+
+    const existing = project.lastExportedPackage;
+    if (existing && existing.projectContentHash === contentHash && existing.projectVersionId === snapshot.versionId) {
+      return { project, exportPackage: existing };
+    }
+
+    const entryFile = project.files.find((file) => file.path === project.spec.sourceAssociations.entryFilePath) ?? project.files[0];
+    const validationMetadata: QuantLabValidationMetadata = {
+      status: 'passed',
+      checkedAt: validation.checkedAt,
+      specificationValid: validation.specification.valid,
+      logicalValid: validation.logical.valid,
+      staticCodeValid: validation.staticCode.valid,
+      warningCount: allIssues.filter((issue) => issue.severity === 'warning').length,
+      compilerStatus: 'not_executed',
+      runtimeSimulationStatus: 'deferred_to_quant_lab',
+    };
+    const exportPackage = buildQuantLabExportPackage(project, {
+      handoffId: crypto.randomUUID(),
+      projectVersionId: snapshot.versionId,
+      projectContentHash: contentHash,
+      sourceSha256: crypto.createHash('sha256').update(entryFile?.content ?? '', 'utf8').digest('hex'),
+      validationMetadata,
+      integrityStatus: 'server-verified',
+    });
     const now = new Date().toISOString();
     project.lastExportedPackage = exportPackage;
     project.auditLog.unshift({
@@ -554,7 +643,7 @@ export class StrategyLabStore {
       timestamp: now,
       actorId: userId,
       action: 'QUANT_LAB_EXPORTED',
-      summary: `Prepared Quant Lab package for v${project.currentVersionNumber} (${exportPackage.sourceCodeReference.specHash})`,
+      summary: `Prepared immutable Quant Lab package ${exportPackage.handoffId} for v${snapshot.versionNumber} (${contentHash})`,
     });
     project.updatedAt = now;
     this.persist();

@@ -415,9 +415,22 @@ export interface ProjectVersionSnapshot {
   versionNumber: number;
   label: string;
   createdAt: string;
+  /** SHA-256 of this immutable specification, graph and source snapshot. */
+  contentHash?: string;
   spec: StrategySpecification;
   visualGraph: VisualGraphState;
   files: SourceFileRecord[];
+}
+
+export interface QuantLabValidationMetadata {
+  status: 'passed' | 'client_precheck_only';
+  checkedAt: string;
+  specificationValid: boolean;
+  logicalValid: boolean;
+  staticCodeValid: boolean;
+  warningCount: number;
+  compilerStatus: 'not_executed';
+  runtimeSimulationStatus: 'deferred_to_quant_lab';
 }
 
 export interface QuantLabExportPackage {
@@ -426,8 +439,12 @@ export interface QuantLabExportPackage {
   sourceApplication: 'MEVO Strategy Lab';
   targetApplication: 'MEVO Quant Lab';
   transportState: 'fixture-validated-awaiting-quant-lab-repo';
+  integrityStatus: 'server-verified' | 'local-preview';
+  handoffId: string;
   projectId: string;
+  projectVersionId: string;
   projectVersionNumber: number;
+  projectContentHash: string;
   projectName: string;
   projectType: ProjectKind;
   targetPlatform: TargetPlatform;
@@ -441,9 +458,12 @@ export interface QuantLabExportPackage {
     exitRules: LogicGroupNode;
   };
   parameterDefinitions: InputParameterSpec[];
+  sourceFiles: SourceFileRecord[];
+  validationMetadata: QuantLabValidationMetadata;
   sourceCodeReference: {
     entryFilePath: string;
     specHash: string;
+    sourceSha256: string;
     mql5ByteLength: number;
   };
   platformRequirements: string[];

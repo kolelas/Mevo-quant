@@ -207,7 +207,12 @@ export function createStrategyLabRouter(
   // Quant Lab Export Contract
   router.post('/projects/:id/export/quant-lab', requireAuth, (req: AuthedRequest, res) => {
     try {
-      const result = store.exportToQuantLab(req.strategyLabUser!.id, String(req.params.id));
+      const body = req.body ?? {};
+      const result = store.exportToQuantLab(req.strategyLabUser!.id, String(req.params.id), {
+        expectedVersionNumber: body.expectedVersionNumber,
+        expectedUpdatedAt: body.expectedUpdatedAt,
+        expectedSpecHash: body.expectedSpecHash,
+      });
       res.json(result);
     } catch (err) {
       handleStoreError(err, res);

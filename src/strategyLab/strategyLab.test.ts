@@ -915,6 +915,10 @@ test('Quant Lab Export Package builds and validates contract fixture cleanly', (
   assert.equal(check.valid, true, JSON.stringify(check.errors));
   assert.equal(pkg.targetApplication, 'MEVO Quant Lab');
   assert.equal(pkg.transportState, 'fixture-validated-awaiting-quant-lab-repo');
+  assert.equal(pkg.integrityStatus, 'local-preview');
+  assert.ok(pkg.projectVersionId);
+  assert.ok(pkg.sourceFiles.some((file) => file.path.endsWith('.mq5')));
+  assert.equal(pkg.validationMetadata.status, 'client_precheck_only');
 });
 
 
@@ -1391,6 +1395,14 @@ test('Quant Lab package validation detects stale hashes and mismatched duplicate
   badLength.sourceCodeReference.mql5ByteLength = -1;
   const lengthCheck = validateQuantLabPackage(badLength);
   assert.ok(lengthCheck.errors.some((error) => error.includes('mql5ByteLength')));
+
+  const missingIdentity = cloneSpec(validPackage);
+  missingIdentity.projectVersionId = '';
+  assert.ok(validateQuantLabPackage(missingIdentity).errors.some((error) => error.includes('projectVersionId')));
+
+  const missingSource = cloneSpec(validPackage);
+  missingSource.sourceFiles = [];
+  assert.ok(validateQuantLabPackage(missingSource).errors.some((error) => error.includes('Entry source file')));
 });
 
 test('Strategy Lab project files round-trip the spec, graph and source files', async () => {

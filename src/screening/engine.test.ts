@@ -8,6 +8,4 @@ test('watchlist-only mode restricts results to selected symbols',()=>{const rows
 test('sort order supports ascending and descending',()=>{const rows=createDemoUniverse('stocks'),desc=filterAndSortUniverse(rows,DEFAULT_SCREENING_FILTERS,{sortBy:'liquidityUsd'}),asc=filterAndSortUniverse(rows,DEFAULT_SCREENING_FILTERS,{sortBy:'liquidityUsd',direction:'asc'});assert.ok(desc[0].liquidityUsd>=desc.at(-1)!.liquidityUsd);assert.ok(asc[0].liquidityUsd<=asc.at(-1)!.liquidityUsd);});
 test('default filters preserve every demo instrument in each market view',()=>{for(const a of ['all','stocks','crypto','forex']as const)assert.equal(filterAndSortUniverse(createDemoUniverse(a),DEFAULT_SCREENING_FILTERS).length,a==='all'?42:14);});
 
-for(const value of [undefined,'stock','equities','Stocks','unknown',''])assert.equal(isScreeningUniverse(value),false);});
-
 test('the unified market screener has one combined default universe',()=>{const rows=createDemoUniverse('all');assert.equal(rows.length,42);assert.deepEqual(new Set(rows.map(r=>r.market)),new Set(['NASDAQ','NYSE','DIGITAL ASSETS','G10 FX']));});

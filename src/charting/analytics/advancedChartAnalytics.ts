@@ -56,6 +56,7 @@ export function buildVolumeAtPriceProfile(
   const highest = Math.max(...bars.map((bar) => bar.high));
   const span = highest - lowest;
   const width = span === 0 ? Math.max(Math.abs(highest) * 0.0001, 0.0001) : span / requestedBins;
+  const profileHighest = span === 0 ? lowest + width * requestedBins : highest;
   const volumes = Array.from({ length: requestedBins }, () => 0);
 
   bars.forEach((bar) => {
@@ -68,7 +69,7 @@ export function buildVolumeAtPriceProfile(
   const pointOfControl = volumes.indexOf(maxVolume);
   return volumes.map((volume, index) => {
     const low = lowest + index * width;
-    const high = index === requestedBins - 1 ? highest : low + width;
+    const high = index === requestedBins - 1 ? profileHighest : low + width;
     return {
       index,
       low,

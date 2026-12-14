@@ -1,6 +1,7 @@
 import {
   BacktestConfig,
   DatasetInfo,
+  EquityPoint,
   OptimisationAxis,
   StrategyDefinition,
   TickRecord,
@@ -8,8 +9,77 @@ import {
   WalkForwardReport,
 } from '../types/quant';
 import { runBacktest, runOptimisationSearch } from './backtestEngine';
+import { computeBarReturnSeries, periodsPerYearForTimeframe } from './statistics';
 import { TIMEFRAME_MS } from './marketData';
 import { sanitizeParamsToStrategy } from './genericOptimiser';
+
+export interface StitchedOosMetrics {
+  equityCurve: EquityPoint[];
+  netProfit: number;
+  maxDrawdownPct: number;
+  sharpeRatio: number;
+}
+
+/**
+ * Combines sequential out-of-sample fold equity paths without resetting the
+ * account's high-water mark at fold boundaries. Each fold must already have
+ * been simulated from the carried ending balance of the previous fold.
+ */
+export function computeStitchedOosMetrics(
+  foldCurves: EquityPoint[][],
+  initialCapital: number,
+  timeframe: BacktestConfig['timeframe'],
+  is24x7 = false
+): StitchedOosMetrics {
+  const equityCurve: EquityPoint[] = [];
+  let lastTime = Number.NEGATIVE_INFINITY;
+
+  for (const foldCurve of foldCurves) {
+    for (const point of foldCurve) {
+      if (
+        !Number.isFinite(point.time) ||
+        !Number.isFinite(point.equity) ||
+        !Number.isFinite(point.balance) ||
+        point.time <= lastTime
+      ) continue;
+      equityCurve.push({ ...point });
+      lastTime = point.time;
+    }
+  }
+
+  let peakEquity = Number.isFinite(initialCapital) && initialCapital > 0 ? initialCapital : 0;
+  let maxDrawdownPct = 0;
+  for (const point of equityCurve) {
+    if (point.equity > peakEquity) peakEquity = point.equity;
+    const drawdownPct = peakEquity > 0
+      ? ((peakEquity - point.equity) / peakEquity) * 100
+      : 0;
+    if (drawdownPct > maxDrawdownPct) maxDrawdownPct = drawdownPct;
+  }
+
+  const returns = computeBarReturnSeries(equityCurve);
+  const mean = returns.length > 0
+    ? returns.reduce((sum, value) => sum + value, 0) / returns.length
+    : 0;
+  const variance = returns.length > 1
+    ? returns.reduce((sum, value) => sum + (value - mean) ** 2, 0) / (returns.length - 1)
+    : 0;
+  const stdDev = Math.sqrt(variance);
+  const periodsPerYear = periodsPerYearForTimeframe(timeframe, is24x7);
+  const sharpeRatio = stdDev > 1e-12 && Number.isFinite(periodsPerYear)
+    ? (mean / stdDev) * Math.sqrt(periodsPerYear)
+    : 0;
+  const endingEquity = equityCurve.length > 0
+    ? equityCurve[equityCurve.length - 1].equity
+    : initialCapital;
+
+  return {
+    equityCurve,
+    netProfit: endingEquity - initialCapital,
+    maxDrawdownPct,
+    sharpeRatio: Number.isFinite(sharpeRatio) ? sharpeRatio : 0,
+  };
+}
 
 export interface WalkForwardOptions {
   mode: 'anchored' | 'rolling';
@@ -98,9 +168,8 @@ export function runWalkForwardValidation(
   let zeroLeakageVerified = true;
   const chosenParamSnapshots: Record<string, unknown>[] = [];
   let combinedOosTrades = 0;
-  let combinedOosNetProfit = 0;
-  let combinedOosMaxDd = 0;
-  const oosSharpes: number[] = [];
+  let carriedBalance = config.initialCapital;
+  const oosEquityCurves: EquityPoint[][] = [];
 
   for (let k = 0; k < foldCount; k++) {
     const trainStartIdx = mode === 'anchored' ? 0 : k * segLen;
@@ -176,6 +245,7 @@ export function runWalkForwardValidation(
       combinedOosFeed,
       {
         ...config,
+        initialCapital: carriedBalance,
         dateFrom: testFrom,
         dateTo: testTo,
         params: selectedParams,
@@ -192,11 +262,9 @@ export function runWalkForwardValidation(
     );
 
     combinedOosTrades += oosRes.analytics.totalTrades;
-    combinedOosNetProfit += oosRes.analytics.netProfit;
-    if (oosRes.analytics.maxDrawdownPct > combinedOosMaxDd) {
-      combinedOosMaxDd = oosRes.analytics.maxDrawdownPct;
-    }
-    oosSharpes.push(oosRes.analytics.sharpeRatio);
+    oosEquityCurves.push(oosRes.equityCurve);
+    const finalFoldPoint = oosRes.equityCurve[oosRes.equityCurve.length - 1];
+    carriedBalance = finalFoldPoint?.balance ?? (carriedBalance + oosRes.analytics.netProfit);
 
     folds.push({
       foldIndex: k + 1,
@@ -297,10 +365,13 @@ export function runWalkForwardValidation(
     if (checks > 0) stabilityScore = Number(((stable / checks) * 100).toFixed(1));
   }
 
-  const combinedOosSharpe =
-    oosSharpes.length > 0
-      ? Number((oosSharpes.reduce((a, b) => a + b, 0) / oosSharpes.length).toFixed(2))
-      : 0;
+  const stitchedOos = computeStitchedOosMetrics(
+    oosEquityCurves,
+    config.initialCapital,
+    config.timeframe,
+    is24x7
+  );
+  const combinedOosSharpe = Number(stitchedOos.sharpeRatio.toFixed(2));
 
   return {
     status,
@@ -314,14 +385,14 @@ export function runWalkForwardValidation(
     holdoutNetProfit,
     holdoutSharpe,
     combinedOosTrades,
-    combinedOosNetProfit: Number(combinedOosNetProfit.toFixed(2)),
+    combinedOosNetProfit: Number(stitchedOos.netProfit.toFixed(2)),
     combinedOosSharpe,
-    combinedOosMaxDrawdownPct: Number(combinedOosMaxDd.toFixed(2)),
+    combinedOosMaxDrawdownPct: Number(stitchedOos.maxDrawdownPct.toFixed(2)),
     parameterStabilityScore: stabilityScore,
     zeroLeakageVerified,
     methodologyNote:
       status === 'INSUFFICIENT_DATA'
         ? `INSUFFICIENT_DATA: Only ${folds.length} valid walk-forward fold(s) formed from ${total} ticks.`
-        : `${mode === 'anchored' ? 'Anchored' : 'Rolling'} chronological walk-forward across ${folds.length} validation folds plus an untouched ${holdoutPct}% final holdout period. Each fold optimizes strictly on past bar buckets (trainEndBarBucket < testStartBarBucket) and warms up indicators causally on prior bars before scoring OOS trades.`,
+        : `${mode === 'anchored' ? 'Anchored' : 'Rolling'} chronological walk-forward across ${folds.length} validation folds plus an untouched ${holdoutPct}% final holdout period. Each fold optimizes strictly on past bar buckets (trainEndBarBucket < testStartBarBucket), warms up indicators causally on prior bars, and carries the simulated account balance into the next OOS fold. Combined OOS Sharpe and drawdown are recalculated from the stitched OOS equity path rather than averaging fold ratios or taking the largest isolated fold drawdown.`,
   };
 }

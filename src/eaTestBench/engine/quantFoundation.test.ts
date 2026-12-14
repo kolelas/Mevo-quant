@@ -27,7 +27,7 @@ import {
 } from './mt5BridgeContract';
 import { buildServerIntegrationsStatus } from './providerContracts';
 import { runMonteCarloSimulation } from './monteCarlo';
-import { runWalkForwardValidation } from './walkForward';
+import { computeStitchedOosMetrics, runWalkForwardValidation } from './walkForward';
 import {
   buildSupervisorReviewPackage,
   hasBlockingFindings,
@@ -359,6 +359,48 @@ test('Monte Carlo runs all 7 modes deterministically and separates DD breach fro
       `Mode ${mode}: actual ruin (${res.actualRuinProbabilityPct}%) > DD breach (${res.drawdownBreachProbabilityPct}%)`
     );
   }
+});
+
+test('Stitched out-of-sample metrics preserve the prior fold high-water mark and calculate pooled Sharpe', () => {
+  const baseTs = Date.parse('2026-09-01T00:00:00Z');
+  const point = (timeIndex: number, equity: number): EquityPoint => ({
+    time: baseTs + timeIndex * 3_600_000,
+    balance: equity,
+    equity,
+    drawdownAbs: 0,
+    drawdownPct: 0,
+  });
+
+  // Fold 2 begins below the previous fold's high-water mark. The stitched
+  // series correctly catches a 50% drawdown instead of the smaller local DDs.
+  const metrics = computeStitchedOosMetrics(
+    [
+      [point(0, 100), point(1, 200), point(2, 150)],
+      [point(3, 150), point(4, 100), point(5, 125)],
+    ],
+    100,
+    'D1'
+  );
+  assert.equal(metrics.netProfit, 25);
+  assert.equal(metrics.maxDrawdownPct, 50);
+
+  const returns = [1, -0.25, 0, -1 / 3, 0.25];
+  const mean = returns.reduce((sum, value) => sum + value, 0) / returns.length;
+  const variance = returns.reduce((sum, value) => sum + (value - mean) ** 2, 0) / (returns.length - 1);
+  const expectedSharpe = (mean / Math.sqrt(variance)) * Math.sqrt(252);
+  assert.ok(Math.abs(metrics.sharpeRatio - expectedSharpe) < 1e-9);
+  assert.equal(metrics.equityCurve.length, 6);
+
+  const duplicateBoundary = computeStitchedOosMetrics(
+    [
+      [point(0, 100), point(1, 110)],
+      [point(1, 110), point(2, 121)],
+    ],
+    100,
+    'D1'
+  );
+  assert.equal(duplicateBoundary.equityCurve.length, 3);
+  assert.equal(duplicateBoundary.netProfit, 21);
 });
 
 test('Chronological Walk-Forward enforces zero future leakage across rolling & anchored folds + holdout', () => {

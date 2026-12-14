@@ -139,7 +139,7 @@ export const INTEGRATION_CONTRACTS: IntegrationContract[] = [
   {
     productId: 'prod-mevo-trade-copier-pro',
     productName: 'Mevo Trade-Copier Pro',
-    runtimeModel: 'Browser-based Offline Simulation Terminal',
+    runtimeModel: 'Desktop / Terminal Module',
     authProtocol: 'Central License Key Verification API',
     entitlementEndpoint: '/api/v1/integration/boundary',
     integrationState: 'Local simulation terminal — /products/trade-copier/pro',

@@ -42,3 +42,16 @@
 .copier-history-summary span{padding:6px 10px;border:1px solid rgba(160,145,210,.16);border-radius:7px;background:rgba(90,70,140,.08)}
 .copier-search select{min-width:130px;border:1px solid rgba(160,145,210,.22);border-radius:7px;background:#171326;color:inherit;padding:9px 10px;font:inherit}
 @media(max-width:640px){.copier-search{flex-wrap:wrap}.copier-search input{min-width:0;flex:1}.copier-search select{width:100%}}
+
+/* Phase 5 — offline connection adapter hub */
+.copier-connection-banner{display:grid;gap:6px;margin:14px;padding:14px 16px;border:1px solid #a58aff45;border-radius:9px;background:linear-gradient(110deg,#21183d,#15243a)}
+.copier-connection-banner b{color:#eee8ff;font-size:11px}.copier-connection-banner span{color:#aab5cb;font-size:9px;line-height:1.6}
+.copier-connection-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:0 14px 14px}
+.copier-connection-card{display:flex;flex-direction:column;align-items:flex-start;gap:9px;min-width:0;padding:14px;border:1px solid var(--cline);border-radius:9px;background:linear-gradient(145deg,#17162e,#101a2c)}
+.copier-connection-card-head{display:flex;align-items:center;justify-content:space-between;width:100%;gap:8px}.copier-connection-icon{display:grid;place-items:center;width:30px;height:30px;border:1px solid #a58aff40;border-radius:8px;background:#a58aff12;color:#c3afff}
+.copier-connection-card h3{margin:2px 0 0;color:#eeeaff;font-size:11px}.copier-connection-card p{min-height:32px;margin:0;color:#94a2bb;font-size:8px;line-height:1.55}.copier-connection-card ul{display:grid;gap:6px;margin:0 0 5px;padding-left:15px;color:#b3bfd3;font-size:8px}.copier-connection-card .copier-button{margin-top:auto}
+.copier-connection-policy{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:14px;border-top:1px solid var(--cline);border-bottom:1px solid var(--cline)}
+.copier-connection-policy h3{grid-column:1/-1;margin:0 0 3px;color:#e9e4ff;font-size:10px}.copier-connection-policy div{display:grid;gap:5px;padding:10px;border:1px solid var(--cline);border-radius:7px;background:#0a1020}.copier-connection-policy span{color:#8593ad;font-size:8px}.copier-connection-policy b{color:#e4c17f;font-size:8px;letter-spacing:.04em}
+.copier-connection-history-head{margin-top:6px}
+@media(max-width:900px){.copier-connection-grid{grid-template-columns:1fr 1fr}.copier-connection-policy{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.copier-connection-grid,.copier-connection-policy{grid-template-columns:1fr}.copier-connection-card p{min-height:0}}

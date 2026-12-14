@@ -72,3 +72,10 @@ test('metric correlation is bounded, direction-aware and handles constant or tin
  assert.deepEqual(metricCorrelation(rows.slice(0,1),'changePct','atrPct'),{correlation:0,sampleSize:1});
  assert.deepEqual(metricCorrelation(rows.map(row=>({...row,atrPct:2})),'changePct','atrPct'),{correlation:0,sampleSize:4});
 });
+
+test('illustrative series are deterministic and clamp requested point counts',()=>{
+ const row=createDemoUniverse('stocks')[0];
+ assert.deepEqual(buildIllustrativeSeries(row,8),buildIllustrativeSeries(row,8));
+ assert.equal(buildIllustrativeSeries(row,1).length,2);
+ assert.equal(buildIllustrativeSeries(row,500).length,120);
+});

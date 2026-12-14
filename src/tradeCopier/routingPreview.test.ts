@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { buildRoutingPreview } from './routingPreview';
+const destinations = [{ id: 'D1', name: 'Destination one', status: 'Ready' as const, enabled: true }, { id: 'D2', name: 'Destination two', status: 'Ready' as const, enabled: true }, { id: 'D3', name: 'Destination three', status: 'Paused' as const, enabled: true }];
+const base = { sourceSymbol: 'EURUSD', sampleDirection: 'Long' as const, sampleSession: 'London' as const, directionFilter: 'Any' as const, sessionFilter: 'Any' as const, aliases: {}, destinations };
+test('creates independent alias previews for ready destinations', () => { const result = buildRoutingPreview(base); assert.equal(result.rows[0].state, 'PREVIEW'); assert.equal(result.rows[0].alias, 'EURUSD'); assert.equal(result.rows[2].state, 'PAUSED'); });
+test('flags duplicate aliases as conflicts and invalid rows', () => { const result = buildRoutingPreview({ ...base, aliases: { D2: 'eurusd' } }); assert.equal(result.conflicts.length, 1); assert.equal(result.rows[0].state, 'INVALID'); assert.equal(result.rows[1].state, 'INVALID'); });
+test('rejects invalid aliases', () => { const result = buildRoutingPreview({ ...base, aliases: { D1: 'EU/USD' } }); assert.equal(result.rows[0].state, 'INVALID'); assert.equal(result.conflicts.length, 1); });
+test('applies direction and session as display-only filters', () => { assert.equal(buildRoutingPreview({ ...base, directionFilter: 'Short' }).rows[0].state, 'FILTERED'); assert.equal(buildRoutingPreview({ ...base, sessionFilter: 'New York' }).rows[0].state, 'FILTERED'); });
+test('filters disabled mappings without treating them as conflicts', () => { const result = buildRoutingPreview({ ...base, destinations: [{ ...destinations[0], enabled: false }] }); assert.equal(result.rows[0].state, 'FILTERED'); assert.equal(result.conflicts.length, 0); });

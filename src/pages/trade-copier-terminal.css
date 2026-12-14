@@ -25,3 +25,13 @@
 .copier-account-actions{white-space:nowrap}.copier-account-actions .copier-text-button{display:inline-flex;align-items:center;gap:4px}
 @media(max-width:850px){.copier-edit-form{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.copier-edit-form{grid-template-columns:1fr}.copier-edit-title,.copier-edit-actions{grid-column:1}}
+/* Advanced offline routing preview */
+.copier-routing-preview{margin:0 13px 13px;border:1px solid #9d7cf033;border-radius:9px;background:linear-gradient(145deg,#121a2c,#111426);overflow:hidden}
+.copier-routing-preview-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px;border-bottom:1px solid var(--cline)}
+.copier-routing-preview-head h3{margin:5px 0;color:#f0edff;font-size:11px}.copier-routing-preview-head p{margin:0;color:#8795af;font-size:8px}
+.copier-routing-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:12px 14px}.copier-routing-controls label{display:grid;gap:6px;color:#aebbd2;font-size:8px}
+.copier-routing-controls input,.copier-routing-controls select,.copier-alias-input{width:100%;min-width:0;min-height:31px;padding:0 8px;border:1px solid var(--cline);border-radius:5px;background:#090f1d;color:#e6ecfb;font-size:9px}
+.copier-routing-preview-table{overflow:auto}.copier-routing-preview-table table{width:100%;border-collapse:collapse;white-space:normal}.copier-routing-preview-table th{padding:9px 10px;background:#0a101e;color:#7e8ca7;text-align:left;font-size:7px;letter-spacing:.08em}
+.copier-routing-preview-table td{padding:9px 10px;border-top:1px solid #8e9cba18;color:#b9c5db;font-size:8px;min-width:110px}.copier-routing-preview-table td:first-child{min-width:140px}.copier-routing-preview-table td:last-child{min-width:210px}
+.copier-cell-sub{display:block;margin-top:3px;color:#8190aa;font-size:7px}.copier-alias-input{max-width:150px}.copier-preview-conflicts{display:grid;gap:6px;padding:11px 14px;border-top:1px solid var(--cline);color:#9aa8c0;font-size:8px}
+.copier-preview-conflicts b{color:#d9e2f5;font-size:9px}.copier-preview-conflicts ul{margin:0;padding-left:16px;color:#e6bf81;line-height:1.6}@media(max-width:720px){.copier-routing-controls{grid-template-columns:1fr}.copier-routing-preview-head{align-items:flex-start;flex-direction:column}}

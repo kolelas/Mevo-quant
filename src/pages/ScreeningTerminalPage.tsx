@@ -1,7 +1,7 @@
 import{useEffect,useMemo,useState}from'react';
 import{Link}from'react-router-dom';
 import{ArrowDownUp,ArrowLeft,Bookmark,Check,Download,Filter,LayoutDashboard,ListFilter,Search,SlidersHorizontal,Star,Trash2,X}from'lucide-react';
-import{applyAdvancedConditions,calculateScreeningScores,createDemoUniverse,DEFAULT_SCREENING_FILTERS,DEFAULT_SCREENING_SCORE_WEIGHTS,filterAndSortUniverse,selectUniverse,formatScreeningValue,serializeScreeningCsv,paginateScreeningRows,AdvancedCondition,AdvancedMetric,applyAdvancedConditions,ScreeningScoreFactor,ScreeningScoreWeights,ScreeningUniverse,ScreeningFilters,ScreeningSortKey}from'../screening/engine';
+import{calculateScreeningScores,createDemoUniverse,DEFAULT_SCREENING_FILTERS,DEFAULT_SCREENING_SCORE_WEIGHTS,filterAndSortUniverse,selectUniverse,formatScreeningValue,serializeScreeningCsv,paginateScreeningRows,AdvancedCondition,AdvancedMetric,applyAdvancedConditions,ScreeningScoreFactor,ScreeningScoreWeights,ScreeningUniverse,ScreeningFilters,ScreeningSortKey}from'../screening/engine';
 import'../screening/screening-terminal.css';
 type Preset={id:string;name:string;assetClass:ScreeningUniverse;filters:ScreeningFilters;rule?:CustomRule;ruleEnabled?:boolean;advancedConditions?:AdvancedCondition[];advancedLogic?:'and'|'or'};
 type CustomRule={field:'changePct'|'liquidityUsd'|'relativeVolume'|'atrPct'|'rsi'|'spreadBps'|'strengthScore';operator:'gt'|'lt'|'gte'|'lte';value:number};

@@ -8,6 +8,7 @@ import { buildIndicatorBandPaths } from '../indicators/indicatorRendering';
 import { toggleIndicatorVisibility } from '../indicators/indicatorVisibility';
 import { createSimulatedBars } from '../data/createSimulatedBars';
 import { buildVolumeAtPriceProfile, createHeikinAshiBars } from '../analytics/advancedChartAnalytics';
+import { advanceReplayIndex, getReplayWindow } from '../analytics/replayTimeline';
 
 type Bar = { time: number; open: number; high: number; low: number; close: number; volume?: number };
 type AssetClass = 'stocks' | 'forex' | 'crypto' | 'commodities';
@@ -335,7 +336,7 @@ function ChartPanel({ symbol, timeframe, studies, indicatorSettings, indicatorPa
   useEffect(() => {
     if (!bars.length) return;
     if (replayIndex === null) setVisibleRange({ start: Math.max(0, bars.length - 120), end: bars.length });
-    else { const end = Math.max(1, Math.min(bars.length, replayIndex + 1)); setVisibleRange({ start: Math.max(0, end - 120), end }); }
+    else setVisibleRange(getReplayWindow(replayIndex, bars.length, 120));
   }, [replayIndex, bars.length]);
   const [panGesture, setPanGesture] = useState<{ pointerId: number; clientX: number; start: number; end: number } | null>(null);
   const [drawingDrag, setDrawingDrag] = useState<{ id: string; mode: 'move' | 'start' | 'end'; pointerId: number; originX: number; originY: number; original: Drawing; originalDrawings: Drawing[] } | null>(null);
@@ -444,7 +445,8 @@ function ChartPanel({ symbol, timeframe, studies, indicatorSettings, indicatorPa
   const hoveredBar = crosshair && plot && bars.length ? bars[Math.max(0,Math.min(bars.length-1,Math.floor((crosshair.x-plot.left)/plot.xStep+plot.start)))] : null;
   const hoveredBarTime = hoveredBar ? new Date(hoveredBar.time * 1000).toLocaleString() : '';
   const hoveredBarIndex = hoveredBar ? bars.indexOf(hoveredBar) : -1;
-  const activeInspectorIndex = Math.min(bars.length - 1, inspectedBarIndex ?? (hoveredBarIndex >= 0 ? hoveredBarIndex : Math.max(0, (replayIndex ?? bars.length - 1))));
+  const maxInspectableIndex = Math.max(0, Math.min(bars.length - 1, replayIndex ?? bars.length - 1));
+  const activeInspectorIndex = Math.max(0, Math.min(maxInspectableIndex, inspectedBarIndex ?? (hoveredBarIndex >= 0 ? hoveredBarIndex : maxInspectableIndex)));
   const inspectedBar = bars[activeInspectorIndex];
   const inspectorIndicatorValues = [
     ...(studies.includes('ema') ? [{ name: 'EMA 20', value: metrics.ema[activeInspectorIndex] }] : []),
@@ -790,10 +792,8 @@ export function ChartingTerminal({ initialSymbol, initialAssetClass }: { initial
   useEffect(() => { const timer=window.setInterval(()=>setClock(new Date()),1000);return ()=>window.clearInterval(timer); }, []);
   useEffect(() => {
     if (!replayPlaying || replayIndex === null) return;
-    const timer = window.setInterval(() => setReplayIndex((current) => {
-      if (current === null || current >= 179) { setReplayPlaying(false); return 179; }
-      return current + 1;
-    }), 1000 / replaySpeed);
+    if (replayIndex >= 179) { setReplayPlaying(false); return; }
+    const timer = window.setInterval(() => setReplayIndex((current) => current === null ? 0 : advanceReplayIndex(current, 180)), 1000 / replaySpeed);
     return () => window.clearInterval(timer);
   }, [replayPlaying, replayIndex, replaySpeed]);
   const updateSessionPreferences=(next:SessionPreferences)=>{setSessionPreferences(next);try{localStorage.setItem(CHART_PREFERENCES_KEY,JSON.stringify(next));}catch{setStatus('Browser storage is unavailable; preferences were not saved.');}};
@@ -870,7 +870,7 @@ export function ChartingTerminal({ initialSymbol, initialAssetClass }: { initial
           {replayIndex !== null && <>
             <button type="button" className="mevo-chart-action-button" aria-label="Replay step backward" onClick={() => { setReplayPlaying(false); setReplayIndex((value) => Math.max(0, (value ?? 0) - 1)); }}>◀</button>
             <button type="button" className="mevo-chart-action-button" aria-label={replayPlaying ? 'Pause replay' : 'Play replay'} onClick={() => setReplayPlaying((value) => !value)}>{replayPlaying ? 'Ⅱ Pause' : '▶ Play'}</button>
-            <button type="button" className="mevo-chart-action-button" aria-label="Replay step forward" onClick={() => { setReplayPlaying(false); setReplayIndex((value) => Math.min(179, (value ?? 0) + 1)); }}>▶</button>
+            <button type="button" className="mevo-chart-action-button" aria-label="Replay step forward" onClick={() => { setReplayPlaying(false); setReplayIndex((value) => advanceReplayIndex(value ?? 0, 180)); }}>▶</button>
             <label className="mevo-chart-replay-speed">Speed<select aria-label="Replay speed" value={replaySpeed} onChange={(event) => setReplaySpeed(Number(event.target.value))}><option value={0.5}>0.5×</option><option value={1}>1×</option><option value={2}>2×</option><option value={4}>4×</option></select></label>
             <label className="mevo-chart-replay-position">BAR {replayIndex + 1}/180<input aria-label="Replay position" type="range" min="0" max="179" value={replayIndex} onChange={(event) => { setReplayPlaying(false); setReplayIndex(Number(event.target.value)); }} /></label>
           </>}

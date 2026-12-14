@@ -7,6 +7,7 @@ import { calculateIndicator, getIndicatorSeries, INDICATOR_CATALOG, type Indicat
 import { buildIndicatorBandPaths } from '../indicators/indicatorRendering';
 import { toggleIndicatorVisibility } from '../indicators/indicatorVisibility';
 import { createSimulatedBars } from '../data/createSimulatedBars';
+import { buildVolumeAtPriceProfile, createHeikinAshiBars } from '../analytics/advancedChartAnalytics';
 
 type Bar = { time: number; open: number; high: number; low: number; close: number; volume?: number };
 type AssetClass = 'stocks' | 'forex' | 'crypto' | 'commodities';
@@ -345,7 +346,9 @@ function ChartPanel({ symbol, timeframe, studies, indicatorSettings, indicatorPa
   }, [index, symbol, timeframe]);
   const [symbolMenu, setSymbolMenu] = useState(false);
   const [query, setQuery] = useState('');
-  const [chartStyle, setChartStyle] = useState<'candles' | 'line'>('candles');
+  const [chartStyle, setChartStyle] = useState<'candles' | 'line' | 'ohlc' | 'heikin-ashi'>('candles');
+  const [showVolumeProfile, setShowVolumeProfile] = useState(false);
+  const displayBars = useMemo(() => chartStyle === 'heikin-ashi' ? createHeikinAshiBars(bars) : bars, [bars, chartStyle]);
   const selected = SYMBOLS.find((item) => item.symbol === symbol) ?? { symbol, assetClass: initialAssetClass ?? (symbol.startsWith('BTC') || symbol.startsWith('ETH') || symbol.startsWith('SOL') ? 'crypto' : symbol.includes('USD') ? 'forex' : 'stocks'), label: 'Synthetic screener instrument' };
 
   useEffect(() => {
@@ -432,6 +435,7 @@ function ChartPanel({ symbol, timeframe, studies, indicatorSettings, indicatorPa
     return { width, height, left, right, top, bottom, low, high, xStep, x, y, points, start, end, count, last: visibleBars[visibleBars.length - 1] };
   }, [bars, visibleRange, metrics, studies, indicatorInstances]);
 
+  const volumeProfile = useMemo(() => plot ? buildVolumeAtPriceProfile(bars.slice(plot.start, plot.end), 24) : [], [bars, plot]);
   const hoveredBar = crosshair && plot && bars.length ? bars[Math.max(0,Math.min(bars.length-1,Math.floor((crosshair.x-plot.left)/plot.xStep+plot.start)))] : null;
   const hoveredBarTime = hoveredBar ? new Date(hoveredBar.time * 1000).toLocaleString() : '';
   const hoveredBarIndex = hoveredBar ? bars.indexOf(hoveredBar) : -1;
@@ -537,7 +541,8 @@ function ChartPanel({ symbol, timeframe, studies, indicatorSettings, indicatorPa
         </div>
         <div className="mevo-chart-panel-actions">
           <div className="mevo-chart-timeframes">{TIMEFRAMES.map((item) => <button type="button" key={item.value} className={timeframe === item.value ? 'active' : ''} onClick={() => onTimeframeChange(item.value)}>{item.label}</button>)}</div>
-          <button type="button" className={'mevo-chart-icon-action ' + (chartStyle === 'line' ? 'active' : '')} title="Toggle line/candles" onClick={() => setChartStyle(chartStyle === 'candles' ? 'line' : 'candles')}><CandlestickChart size={14} /></button>
+          <label className="mevo-chart-style-select"><CandlestickChart size={13}/><select aria-label="Chart style" value={chartStyle} onChange={(event) => setChartStyle(event.target.value as typeof chartStyle)}><option value="candles">Candles</option><option value="ohlc">OHLC bars</option><option value="heikin-ashi">Heikin-Ashi</option><option value="line">Line</option></select></label>
+          <button type="button" className={'mevo-chart-icon-action ' + (showVolumeProfile ? 'active' : '')} title="Toggle illustrative volume-at-price profile" aria-pressed={showVolumeProfile} onClick={() => setShowVolumeProfile((value) => !value)}>VAP</button>
           <button type="button" className="mevo-chart-icon-action" title="Zoom in" aria-label="Zoom in" onClick={() => { if (!plot) return; const count = Math.max(20, Math.floor(plot.count * .8)); const start = Math.max(0, Math.min(bars.length - count, plot.end - count)); setVisibleRange({ start, end: start + count }); }}>+</button>
           <button type="button" className="mevo-chart-icon-action" title="Zoom out" aria-label="Zoom out" onClick={() => { if (!plot) return; const count = Math.min(bars.length, Math.ceil(plot.count * 1.25)); const start = Math.max(0, plot.end - count); setVisibleRange({ start, end: start + count }); }}>−</button>
           <button type="button" className="mevo-chart-icon-action" title="Reset zoom" onClick={() => setVisibleRange({ start: Math.max(0, bars.length - 120), end: bars.length })}>Reset</button>
@@ -580,7 +585,7 @@ function ChartPanel({ symbol, timeframe, studies, indicatorSettings, indicatorPa
               const x=plot.x(i); return [<g key={event.id} className={'mevo-chart-news-marker impact-'+event.impact}><line x1={x} x2={x} y1={plot.top} y2={plot.height-plot.bottom}/><circle cx={x} cy={plot.top+8} r="5"/><text x={x+7} y={plot.top+11}>{event.title}</text></g>];
             })}
 
-            {bars.slice(plot?.start ?? 0,plot?.end ?? 0).map((bar,offset) => { const i=plot.start+offset; const x = plot.x(i); const bodyTop = plot.y(Math.max(bar.open, bar.close)); const bodyBottom = plot.y(Math.min(bar.open, bar.close)); const bullish = bar.close >= bar.open; const candleWidth = Math.max(1.4, plot.xStep * 0.62); return chartStyle === 'line' ? null : <g key={bar.time}><line x1={x} x2={x} y1={plot.y(bar.high)} y2={plot.y(bar.low)} className={bullish ? 'mevo-chart-wick up' : 'mevo-chart-wick down'} /><rect x={x - candleWidth / 2} y={bodyTop} width={candleWidth} height={Math.max(1.2, bodyBottom - bodyTop)} rx=".7" className={bullish ? 'mevo-chart-candle up' : 'mevo-chart-candle down'} /></g>; })}
+            {displayBars.slice(plot?.start ?? 0,plot?.end ?? 0).map((bar,offset) => { const i=plot.start+offset; const x = plot.x(i); const bodyTop = plot.y(Math.max(bar.open, bar.close)); const bodyBottom = plot.y(Math.min(bar.open, bar.close)); const bullish = bar.close >= bar.open; const candleWidth = Math.max(1.4, plot.xStep * 0.62); if(chartStyle === 'line') return null; if(chartStyle === 'ohlc') return <g key={bar.time}><line x1={x} x2={x} y1={plot.y(bar.high)} y2={plot.y(bar.low)} className={bullish ? 'mevo-chart-wick up' : 'mevo-chart-wick down'} /><line x1={x-candleWidth*.55} x2={x} y1={plot.y(bar.open)} y2={plot.y(bar.open)} className={bullish ? 'mevo-chart-wick up' : 'mevo-chart-wick down'} /><line x1={x} x2={x+candleWidth*.55} y1={plot.y(bar.close)} y2={plot.y(bar.close)} className={bullish ? 'mevo-chart-wick up' : 'mevo-chart-wick down'} /></g>; return <g key={bar.time}><line x1={x} x2={x} y1={plot.y(bar.high)} y2={plot.y(bar.low)} className={bullish ? 'mevo-chart-wick up' : 'mevo-chart-wick down'} /><rect x={x - candleWidth / 2} y={bodyTop} width={candleWidth} height={Math.max(1.2, bodyBottom - bodyTop)} rx=".7" className={bullish ? 'mevo-chart-candle up' : 'mevo-chart-candle down'} /></g>; })}
             {chartStyle === 'line' && <polyline points={bars.slice(plot?.start ?? 0,plot?.end ?? 0).map((bar,offset) => plot.x(plot.start+offset) + ',' + plot.y(bar.close)).join(' ')} className="mevo-chart-close-line" />}
             {studies.includes('ema') && !hiddenIndicatorLines['study:ema:value'] && (() => { const style = { ...DEFAULT_INDICATOR_STYLE, ...(indicatorStyles.ema ?? {}), color: indicatorStyles.ema?.color ?? '#46c6ff' }; return <polyline points={plot.points(metrics.ema)} className="mevo-chart-study ema" style={{ stroke: style.color, strokeWidth: style.lineWidth, strokeDasharray: style.lineStyle === 'dashed' ? '7 4' : style.lineStyle === 'dotted' ? '2 4' : 'none', opacity: style.opacity }} />; })()}
             {studies.includes('sma') && !hiddenIndicatorLines['study:sma:value'] && (() => { const style = { ...DEFAULT_INDICATOR_STYLE, ...(indicatorStyles.sma ?? {}), color: indicatorStyles.sma?.color ?? '#f3bd72' }; return <polyline points={plot.points(metrics.sma)} className="mevo-chart-study sma" style={{ stroke: style.color, strokeWidth: style.lineWidth, strokeDasharray: style.lineStyle === 'dashed' ? '7 4' : style.lineStyle === 'dotted' ? '2 4' : 'none', opacity: style.opacity }} />; })()}
@@ -653,6 +658,7 @@ function ChartPanel({ symbol, timeframe, studies, indicatorSettings, indicatorPa
           </svg>
         )}
       </div>
+      {showVolumeProfile && !loading && plot && <div className="mevo-chart-volume-profile"><div className="mevo-chart-volume-profile-head"><strong>Illustrative Volume-at-Price</strong><span>Visible bars · candle volume allocated to typical price · synthetic demo only</span></div><div className="mevo-chart-volume-profile-rows">{volumeProfile.map((bin) => <div className={'mevo-chart-volume-profile-row' + (bin.isPointOfControl ? ' is-poc' : '')} key={bin.index}><span>{formatPrice(bin.price,symbol)}</span><div><i style={{width:(bin.volume / Math.max(1,...volumeProfile.map((entry)=>entry.volume))*100)+'%'}}/></div><b>{Math.round(bin.volume).toLocaleString()}</b></div>)}</div></div>}
       <div className="mevo-chart-inspector">
         <div className="mevo-chart-inspector-head">
           <div><strong>Bar inspector</strong><span>{inspectedBar ? new Date(inspectedBar.time * 1000).toLocaleString() : 'No candle selected'}</span></div>

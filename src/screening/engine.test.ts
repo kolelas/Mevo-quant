@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import{applyAdvancedConditions,calculateScreeningScores,createDemoUniverse,DEFAULT_SCREENING_FILTERS,filterAndSortUniverse,selectUniverse,serializeScreeningCsv,paginateScreeningRows,ScreeningFilters,DEFAULT_SCREENING_COLUMNS,normalizeScreeningColumns,reorderScreeningColumns,buildIllustrativeSeries,metricPercentile,metricDistribution}from'./engine';
+import{applyAdvancedConditions,calculateScreeningScores,createDemoUniverse,DEFAULT_SCREENING_FILTERS,filterAndSortUniverse,selectUniverse,serializeScreeningCsv,paginateScreeningRows,ScreeningFilters,DEFAULT_SCREENING_COLUMNS,normalizeScreeningColumns,reorderScreeningColumns,buildIllustrativeSeries,metricPercentile,metricDistribution,metricCorrelation}from'./engine';
 test('demo universes are deterministic and asset-class specific',()=>{assert.deepEqual(createDemoUniverse('stocks'),createDemoUniverse('stocks'));assert.notDeepEqual(createDemoUniverse('stocks'),createDemoUniverse('crypto'));});
 test('the unified universe combines all asset classes into one expanded synthetic set',()=>{const all=createDemoUniverse('all');assert.equal(all.length,118);assert.equal(new Set(all.map(r=>r.symbol)).size,118);assert.deepEqual(new Set(all.map(r=>r.market)),new Set(['NASDAQ','NYSE','DIGITAL ASSETS','G10 FX']));assert.deepEqual(all,createDemoUniverse('all'));});
 test('filter matrix applies search, liquidity, momentum, spread and RSI gates',()=>{const f:ScreeningFilters={...DEFAULT_SCREENING_FILTERS,search:'USD',minChangePct:0,minLiquidityUsd:1e9,maxSpreadBps:3.5,minRsi:35,maxRsi:70};const rows=filterAndSortUniverse(createDemoUniverse('forex'),f);assert.ok(rows.every(r=>r.symbol.includes('USD')&&r.changePct>=0&&r.liquidityUsd>=1e9&&r.spreadBps<=3.5&&r.rsi>=35&&r.rsi<=70));});
@@ -61,4 +61,14 @@ test('peer metric distributions remain sorted and scoped to the supplied compari
  assert.equal(stats.count,8);
  assert.ok(stats.min<=stats.q1&&stats.q1<=stats.median&&stats.median<=stats.q3&&stats.q3<=stats.max);
  assert.equal(metricDistribution(rows.slice(0,3),'atrPct').count,3);
+});
+
+test('metric correlation is bounded, direction-aware and handles constant or tiny samples',()=>{
+ const base=createDemoUniverse('stocks')[0];
+ const rows=[1,2,3,4].map((value,index)=>({...base,symbol:'COR'+index,changePct:value,relativeVolume:value*2,atrPct:5-value}));
+ assert.deepEqual(metricCorrelation(rows,'changePct','relativeVolume'),{correlation:1,sampleSize:4});
+ assert.deepEqual(metricCorrelation(rows,'changePct','atrPct'),{correlation:-1,sampleSize:4});
+ assert.deepEqual(metricCorrelation(rows,'changePct','changePct'),{correlation:1,sampleSize:4});
+ assert.deepEqual(metricCorrelation(rows.slice(0,1),'changePct','atrPct'),{correlation:0,sampleSize:1});
+ assert.deepEqual(metricCorrelation(rows.map(row=>({...row,atrPct:2})),'changePct','atrPct'),{correlation:0,sampleSize:4});
 });

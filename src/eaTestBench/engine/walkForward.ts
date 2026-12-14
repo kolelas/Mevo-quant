@@ -121,6 +121,7 @@ export function runWalkForwardValidation(
   const sortedTicks = [...validTicks].sort((a, b) => a.timestampUtc - b.timestampUtc);
   const total = sortedTicks.length;
   const tfMs = TIMEFRAME_MS[config.timeframe];
+  const is24x7 = dataset.assetClass === 'Crypto';
 
   const firstSortedTs = sortedTicks[0]?.timestampUtc ?? 0;
   const lastSortedTs = sortedTicks[total - 1]?.timestampUtc ?? 0;

@@ -19,5 +19,5 @@ export function serializeScreeningCsv(rows:ScreeningRow[]):string{
  const headers=['Symbol','Instrument','Market','Demo last','Change %','Liquidity USD','Relative volume','ATR %','RSI','Spread bps','Strength score','BTC correlation','Session range %','Data status'];
  const quote=(value:string)=>'"'+value.replace(/"/g,'""')+'"';
  const records=rows.map(r=>[quote(r.symbol),quote(r.name),quote(r.market),r.price,r.changePct,r.liquidityUsd,r.relativeVolume,r.atrPct,r.rsi,r.spreadBps,r.strengthScore,r.correlationBtc,r.sessionRangePct,quote('SYNTHETIC DEMO')].join(','));
- return [headers.map(quote).join(','),...records].join('\\r\\n');
+ return [headers.map(quote).join(','),...records].join('\r\n');
 }

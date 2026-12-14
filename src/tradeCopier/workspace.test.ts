@@ -91,7 +91,7 @@ test('drops persisted account balances above the supported reference ceiling', (
     { ...defaults.accounts[0], balance: 1_000_000_000_001 },
     { ...defaults.accounts[1], id: 'valid-destination' },
   ] }, defaults);
-  assert.deepEqual(restored.accounts.map(account => account.id), ['DST-1']);
+  assert.deepEqual(restored.accounts.map(account => account.id), ['valid-destination']);
 });
 
 test('caps persisted account collections and clears whitespace-only provider assignments', () => {

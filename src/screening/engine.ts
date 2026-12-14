@@ -87,3 +87,14 @@ export function metricPercentile(rows:ScreeningRow[],symbol:string,field:keyof P
  const percentile=((below+(equal-1)/2)/Math.max(1,rows.length-1))*100;
  return Number((higherIsBetter?percentile:100-percentile).toFixed(1));
 }
+
+
+export type ResearchMetricKey = 'changePct'|'liquidityUsd'|'relativeVolume'|'atrPct'|'rsi'|'spreadBps'|'strengthScore';
+export interface MetricDistribution { min:number; q1:number; median:number; q3:number; max:number; count:number }
+/** Quartile summary for a metric within a supplied synthetic peer universe. */
+export function metricDistribution(rows:ScreeningRow[],field:ResearchMetricKey):MetricDistribution {
+ const values=rows.map(row=>row[field]).filter(Number.isFinite).sort((a,b)=>a-b);
+ if(!values.length)return {min:0,q1:0,median:0,q3:0,max:0,count:0};
+ const quantile=(p:number)=>{const position=(values.length-1)*p,lower=Math.floor(position),fraction=position-lower;return values[lower]+((values[Math.min(lower+1,values.length-1)]-values[lower])*fraction);};
+ return {min:values[0],q1:quantile(.25),median:quantile(.5),q3:quantile(.75),max:values[values.length-1],count:values.length};
+}

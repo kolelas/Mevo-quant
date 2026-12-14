@@ -61,7 +61,7 @@ export function ChartingWorkspacePage() {
             <div className="mevo-charting-heading">
               <div>
                 <div className="mevo-charting-eyebrow">Market visualisation workspace</div>
-                <h1 className="mevo-charting-title">Advanced Charting</h1>
+                <h1 className="mevo-charting-title">Mevo Charts</h1>
                 <p className="mevo-charting-subtitle">A dedicated chart research environment, separate from Strategy Lab and Quant Lab.</p>
               </div>
               <div className="mevo-charting-demo-note">
@@ -123,7 +123,7 @@ export function ChartingWorkspacePage() {
           </div>
 
           <footer className="mevo-charting-footer">
-            MEVO QUANT · Charting Terminal · Development preview · All chart data will be clearly labelled as simulated or historical educational data.
+            MEVO QUANT · Mevo Charts · Development preview · All chart data will be clearly labelled as simulated or historical educational data.
           </footer>
         </main>
       </div>

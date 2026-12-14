@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { buildRelativePerformance } from '../analytics/relativePerformance';
+import { calculateRelativeStrength, calculateSeasonality } from '../analytics/marketContextAnalytics';
 import { createSimulatedBars } from '../data/createSimulatedBars';
 
 const SYMBOL_OPTIONS = ['EURUSD', 'GBPUSD', 'USDJPY', 'XAUUSD', 'XAGUSD', 'BTCUSD', 'ETHUSD', 'SOLUSD', 'AAPL', 'MSFT', 'NVDA', 'TSLA'];
@@ -15,6 +16,9 @@ export function ComparativePerformancePanel({ timeframe }: { timeframe: string }
     symbols.map((symbol) => ({ symbol, bars: createSimulatedBars(symbol, timeframe, 180, anchorTime) })),
     benchmark,
   ), [symbols, timeframe, benchmark, anchorTime]);
+  const strength = useMemo(() => calculateRelativeStrength(symbols.map((symbol) => ({ symbol, bars: createSimulatedBars(symbol, timeframe, 180, anchorTime) })), benchmark, 24), [symbols, timeframe, benchmark, anchorTime]);
+  const [seasonalityDimension, setSeasonalityDimension] = useState<'hour' | 'weekday'>('hour');
+  const seasonalBuckets = useMemo(() => calculateSeasonality(createSimulatedBars(symbols[0], '1h', 180, anchorTime), seasonalityDimension), [symbols, anchorTime, seasonalityDimension]);
   const allValues = result.series.flatMap((item) => item.points.map((point) => point.value));
   const low = Math.min(100, ...allValues);
   const high = Math.max(100, ...allValues);
@@ -53,6 +57,17 @@ export function ComparativePerformancePanel({ timeframe }: { timeframe: string }
         {result.series.map((item, index) => <div key={item.symbol}><span><i style={{ background: SERIES_COLORS[index % SERIES_COLORS.length] }} />{item.symbol}</span><b className={item.totalReturnPct >= 0 ? 'positive' : 'negative'}>{formatPct(item.totalReturnPct)}</b><b className={item.relativeReturnPct >= 0 ? 'positive' : 'negative'}>{formatPct(item.relativeReturnPct)}</b><b>{item.maxDrawdownPct.toFixed(2)}%</b></div>)}
       </div>
     </>}
-    <p className="mevo-chart-comparison-disclaimer">Illustrative synthetic data only. Relative performance is descriptive, not a forecast, recommendation or trading signal.</p>
+    <div className="mevo-chart-insights-grid">
+      <section className="mevo-chart-insight-card">
+        <div className="mevo-chart-insight-title"><strong>Relative strength</strong><span>24-bar lookback · vs {benchmark}</span></div>
+        {strength.length ? <div className="mevo-chart-strength-list">{strength.map((item) => <div key={item.symbol}><b>#{item.rank}</b><strong>{item.symbol}</strong><span className={item.relativePct >= 0 ? 'positive' : 'negative'}>{formatPct(item.relativePct)}</span><small>{item.positiveBarsPct.toFixed(0)}% rising bars</small></div>)}</div> : <p className="mevo-chart-empty">Not enough common bars for this lookback.</p>}
+      </section>
+      <section className="mevo-chart-insight-card">
+        <div className="mevo-chart-insight-title"><strong>Seasonality explorer</strong><span>{symbols[0]} · synthetic hourly sample</span></div>
+        <div className="mevo-chart-seasonality-controls"><button type="button" className={seasonalityDimension === 'hour' ? 'active' : ''} onClick={() => setSeasonalityDimension('hour')}>Hour of day</button><button type="button" className={seasonalityDimension === 'weekday' ? 'active' : ''} onClick={() => setSeasonalityDimension('weekday')}>Weekday</button></div>
+        <div className="mevo-chart-seasonality-list">{seasonalBuckets.map((bucket) => <div key={bucket.key}><span>{bucket.label}</span><div><i style={{ width: Math.min(100, Math.abs(bucket.averageReturnPct) * 18 + 2) + '%', marginLeft: bucket.averageReturnPct < 0 ? 'auto' : 0 }} className={bucket.averageReturnPct >= 0 ? 'positive' : 'negative'} /></div><b className={bucket.averageReturnPct >= 0 ? 'positive' : 'negative'}>{formatPct(bucket.averageReturnPct)}</b><small>{bucket.observations} obs.</small></div>)}</div>
+      </section>
+    </div>
+    <p className="mevo-chart-comparison-disclaimer">Illustrative synthetic data only. Relative performance, strength rankings and seasonality are descriptive research examples, not forecasts, recommendations or trading signals. Seasonality buckets use UTC timestamps.</p>
   </section>;
 }

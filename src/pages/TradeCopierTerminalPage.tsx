@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Activity, ArrowLeft, ArrowLeftRight, Bell, BookOpen, Check, ChevronRight, CircleHelp, Clock3, Cpu, Gauge, GitBranch, LayoutDashboard, Plus, Pencil, Radio, RefreshCw, Search, Settings2, ShieldCheck, SlidersHorizontal, Trash2, Users, X } from 'lucide-react';
-import './trade-copier-terminal.css';
+import './mevo-trade-copier-pro-terminal.css';
 import { removeDestinationMapping, updateDestinationMapping } from '../tradeCopier/routing';
 import { sanitizeWorkspaceSnapshot, validateWorkspace, type WorkspaceAccount, type WorkspaceEvent, type WorkspaceSnapshot } from '../tradeCopier/workspace';
 import { runLocalSimulation, type SimulationResult } from '../tradeCopier/simulation';
@@ -13,9 +13,9 @@ type Section = 'overview' | 'accounts' | 'routing' | 'connections' | 'simulation
 type Account = WorkspaceAccount;
 type EventRow = WorkspaceEvent;
 
-const STORAGE_KEY = 'mevo.trade-copier.workspace.v1';
-const CONNECTION_HISTORY_KEY = 'mevo.trade-copier.connection-checks.v1';
-const CONNECTION_PROFILES_KEY = 'mevo.trade-copier.connection-profiles.v1';
+const STORAGE_KEY = 'mevo.mevo-trade-copier-pro.workspace.v1';
+const CONNECTION_HISTORY_KEY = 'mevo.mevo-trade-copier-pro.connection-checks.v1';
+const CONNECTION_PROFILES_KEY = 'mevo.mevo-trade-copier-pro.connection-profiles.v1';
 function loadConnectionProfiles(): ConnectionProfile[] {
   try { const raw = window.localStorage.getItem(CONNECTION_PROFILES_KEY); return raw ? sanitizeConnectionProfiles(JSON.parse(raw)) : []; }
   catch { return []; }

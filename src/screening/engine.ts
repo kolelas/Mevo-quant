@@ -14,3 +14,10 @@ export function createDemoUniverse(assetClass:ScreeningUniverse):ScreeningRow[]{
 export function selectUniverse(rows:ScreeningRow[],assetClass:ScreeningUniverse):ScreeningRow[]{if(assetClass==='all')return rows;const market=assetClass==='stocks'?new Set(['NASDAQ','NYSE']):assetClass==='crypto'?new Set(['DIGITAL ASSETS']):new Set(['G10 FX']);return rows.filter(row=>market.has(row.market));}
 export function filterAndSortUniverse(rows:ScreeningRow[],f:ScreeningFilters,o:{watchlist?:string[];watchlistOnly?:boolean;sortBy?:ScreeningSortKey;direction?:'asc'|'desc'}={}):ScreeningRow[]{const q=f.search.trim().toLowerCase(),watch=new Set(o.watchlist??[]);return rows.filter(r=>(!q||r.symbol.toLowerCase().includes(q)||r.name.toLowerCase().includes(q))&&r.changePct>=f.minChangePct&&r.liquidityUsd>=f.minLiquidityUsd&&r.spreadBps<=f.maxSpreadBps&&r.rsi>=f.minRsi&&r.rsi<=f.maxRsi&&r.relativeVolume>=f.minRelativeVolume&&r.strengthScore>=f.minStrengthScore&&Math.abs(r.correlationBtc)<=f.maxAbsBtcCorrelation&&(!o.watchlistOnly||watch.has(r.symbol))).sort((a,b)=>{const k=o.sortBy??'changePct',d=o.direction==='asc'?1:-1;return(a[k]-b[k])*d||a.symbol.localeCompare(b.symbol);});}
 export function formatScreeningValue(v:number):string{return v>=1e9?'$'+(v/1e9).toFixed(2)+'B':v>=1e6?'$'+(v/1e6).toFixed(1)+'M':v>=1e3?'$'+(v/1e3).toFixed(1)+'K':'$'+v.toFixed(0);}
+
+export function serializeScreeningCsv(rows:ScreeningRow[]):string{
+ const headers=['Symbol','Instrument','Market','Demo last','Change %','Liquidity USD','Relative volume','ATR %','RSI','Spread bps','Strength score','BTC correlation','Session range %','Data status'];
+ const quote=(value:string)=>'"'+value.replace(/"/g,'""')+'"';
+ const records=rows.map(r=>[quote(r.symbol),quote(r.name),quote(r.market),r.price,r.changePct,r.liquidityUsd,r.relativeVolume,r.atrPct,r.rsi,r.spreadBps,r.strengthScore,r.correlationBtc,r.sessionRangePct,quote('SYNTHETIC DEMO')].join(','));
+ return [headers.map(quote).join(','),...records].join('\\r\\n');
+}

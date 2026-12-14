@@ -764,6 +764,18 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
     const target = currentProject;
     if (!target) return;
     try {
+      const readiness = validateProject(target);
+      const blockingIssues = [
+        ...readiness.specification.issues,
+        ...readiness.logical.issues,
+        ...readiness.staticCode.issues,
+      ].filter((issue) => issue.severity === 'error');
+      if (blockingIssues.length > 0) {
+        setExportPackage(null);
+        setDrawerOpen(true);
+        showToast(`Export blocked: resolve ${blockingIssues.length} validation error(s) first.`);
+        return;
+      }
       setSaving(true);
       await flushCurrentProject(target);
       const resp = await strategyLabApi.exportQuantLab(token || '', target.id);
@@ -772,12 +784,18 @@ export function StrategyLabWorkspace({ sessionUser }: StrategyLabWorkspaceProps)
       setExportPackage(resp.exportPackage);
       setDrawerOpen(true);
       showToast('Built Quant Lab deployment package.');
-    } catch {
-      // Local fallback is built from the captured project, never whichever project is now active.
+    } catch (error) {
+      if (typeof error === 'object' && error !== null && 'status' in error && error.status === 409) {
+        setExportPackage(null);
+        setDrawerOpen(true);
+        showToast(error instanceof Error ? error.message : 'Export blocked by server validation.');
+        return;
+      }
+      // Local fallback is an offline file preparation only; it is not a recorded Quant Lab handoff.
       const pkg = buildQuantLabExportPackage(target);
       setExportPackage(pkg);
       setDrawerOpen(true);
-      showToast('Quant Lab package ready.');
+      showToast('Local package prepared only; Quant Lab handoff was not recorded.');
     } finally {
       if (activeProjectIdRef.current === target.id) setSaving(false);
     }

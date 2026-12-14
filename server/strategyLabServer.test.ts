@@ -319,6 +319,22 @@ test('Strategy Lab HTTP API completes create, edit, version, restore, duplicate,
     const exportResult = (await exportResponse.json()) as Record<string, unknown>;
     assert.ok(exportResult.exportPackage || exportResult.package || exportResult.project);
 
+    const projectResponse = await request(`/projects/${created.id}`);
+    const projectResult = (await projectResponse.json()) as {
+      project: { files: Array<{ path: string; language: string; content: string; updatedAt: string }> };
+    };
+    const invalidFiles = projectResult.project.files.map((file) =>
+      file.path.toLowerCase().endsWith('.mq5')
+        ? { ...file, content: 'void OnTick() {' }
+        : file
+    );
+    const invalidSourceUpdate = await request(`/projects/${created.id}`, 'PATCH', { files: invalidFiles });
+    assert.equal(invalidSourceUpdate.status, 200);
+    const blockedExport = await request(`/projects/${created.id}/export/quant-lab`, 'POST', {});
+    assert.equal(blockedExport.status, 409);
+    const blockedBody = (await blockedExport.json()) as { error: string };
+    assert.equal(blockedBody.error, 'EXPORT_VALIDATION_FAILED');
+
     const deleteResponse = await request(`/projects/${duplicate.id}`, 'DELETE');
     assert.equal(deleteResponse.status, 200);
     const missingResponse = await request(`/projects/${duplicate.id}`);

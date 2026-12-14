@@ -5,6 +5,7 @@ import { createStarterProjectData } from '../src/strategyLab/defaults';
 import { specToVisualGraph } from '../src/strategyLab/graphSync';
 import { generateMql5FromSpec } from '../src/strategyLab/mql5Generator';
 import { buildQuantLabExportPackage } from '../src/strategyLab/quantLabPackage';
+import { validateProject } from '../src/strategyLab/validationEngine';
 import { computeSpecHash, validateSpecAgainstSchema } from '../src/strategyLab/schema';
 import {
   AiProposal,
@@ -532,6 +533,19 @@ export class StrategyLabStore {
     exportPackage: QuantLabExportPackage;
   } {
     const project = this.getProjectForUser(userId, projectId);
+    const validation = validateProject(project);
+    const blockingIssues = [
+      ...validation.specification.issues,
+      ...validation.logical.issues,
+      ...validation.staticCode.issues,
+    ].filter((issue) => issue.severity === 'error');
+    if (blockingIssues.length > 0) {
+      throw new StoreError(
+        409,
+        'EXPORT_VALIDATION_FAILED',
+        `Quant Lab export is blocked by ${blockingIssues.length} validation error(s). Resolve the project issues and try again.`
+      );
+    }
     const exportPackage = buildQuantLabExportPackage(project);
     const now = new Date().toISOString();
     project.lastExportedPackage = exportPackage;

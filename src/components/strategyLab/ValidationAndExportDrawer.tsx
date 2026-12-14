@@ -349,12 +349,13 @@ export function ValidationAndExportDrawer({
 
         <button
           type="button"
-          disabled={busy}
+          disabled={busy || !validationReady}
+          title={validationReady ? 'Prepare a versioned offline Quant Lab package' : 'Resolve validation errors before exporting'}
           onClick={() => void onPrepareQuantLabExport()}
           className="flex w-full items-center justify-center gap-2 rounded-lg border border-[#7357C8]/40 bg-gradient-to-r from-[#7357C8] to-[#5F46AC] px-3 py-2.5 text-xs font-semibold text-white shadow-md shadow-[#7357C8]/10 transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-45"
         >
           <PackageCheck className="h-4 w-4" aria-hidden="true" />
-          Generate Export Package
+          {validationReady ? 'Generate Export Package' : 'Resolve Validation Issues'}
         </button>
 
         <div className="mt-2 grid grid-cols-2 gap-2">

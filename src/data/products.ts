@@ -32,7 +32,7 @@ export const PRODUCT_CATEGORIES: ProductCategory[] = [
     id: 'market-intelligence',
     name: 'Market Screeners',
     description:
-      'Dedicated Stock, Crypto, and Forex quantitative market scanners.',
+      'One combined terminal that scans equities, digital assets, and foreign exchange with category filters.',
   },
   {
     id: 'automated-systems',
@@ -96,12 +96,15 @@ export const PRODUCT_FAMILIES: ProductFamilyDefinition[] = [
 export const PRODUCTS: ProductDefinition[] = [
   ...LAB_PRODUCTS,
   ...COPIER_PRODUCTS,
-  ...SCREENER_PRODUCTS,
+  ...SCREENER_PRODUCTS.slice(0, 1),
   ...SYSTEM_AND_MODULE_PRODUCTS,
 ];
 
 export const LEGACY_PRODUCT_ROUTE_REDIRECTS: Record<string, string> = {
   '/products/trading-signals': '/products/signals',
+  '/products/screeners/stocks': '/products/market-screeners',
+  '/products/screeners/crypto': '/products/market-screeners',
+  '/products/screeners/forex': '/products/market-screeners',
   '/trade-copier': '/products/trade-copier/pro',
   '/products/trade-copiers': '/products/trade-copier/pro',
   '/products/trade-copiers/starter': '/products/trade-copier/pro',

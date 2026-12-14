@@ -53,7 +53,7 @@ export const SCREENER_PRODUCTS: ProductDefinition[] = [
     status: 'In Development',
     featured: false,
     isIndependentApp: true,
-    integrationEntryPath: '/screeners',
+    integrationEntryPath: '/screeners/stocks',
     heroImage: '/src/assets/images/hero_quant_architecture_1796906009563.jpg',
     accentTone: 'cyan',
     features: [
@@ -199,7 +199,7 @@ export const SCREENER_PRODUCTS: ProductDefinition[] = [
     status: 'In Development',
     featured: false,
     isIndependentApp: true,
-    integrationEntryPath: '/screeners',
+    integrationEntryPath: '/screeners/crypto',
     heroImage: '/src/assets/images/hero_quant_architecture_1796906009563.jpg',
     accentTone: 'violet',
     features: [
@@ -345,7 +345,7 @@ export const SCREENER_PRODUCTS: ProductDefinition[] = [
     status: 'In Development',
     featured: false,
     isIndependentApp: true,
-    integrationEntryPath: '/screeners',
+    integrationEntryPath: '/screeners/forex',
     heroImage: '/src/assets/images/hero_quant_architecture_1796906009563.jpg',
     accentTone: 'emerald',
     features: [

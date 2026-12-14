@@ -77,3 +77,12 @@
 .copier-profile-empty{grid-column:1/-1;padding:22px}
 @media(max-width:760px){.copier-profile-form{grid-template-columns:1fr 1fr}.copier-profile-list{grid-template-columns:1fr}}
 @media(max-width:520px){.copier-profile-form{grid-template-columns:1fr}.copier-profile-mappings,.copier-profile-form-actions,.copier-profile-errors{grid-column:1}.copier-profile-manager-head{align-items:flex-start;flex-direction:column}.copier-profile-item-main{align-items:flex-start;flex-direction:column}}
+
+/* Local profile assignment and workspace backup batch */
+.copier-workspace-tools,.copier-assignment-overview,.copier-assignment-audit{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:12px 13px;padding:13px;border:1px solid var(--cline);border-radius:8px;background:linear-gradient(120deg,#17162e,#101b2c)}
+.copier-workspace-tools>div:first-child,.copier-assignment-overview>div:first-child{display:grid;gap:5px}.copier-workspace-tools b,.copier-assignment-overview b,.copier-assignment-audit b{color:#eeeaff;font-size:9px}.copier-workspace-tools span,.copier-assignment-overview span,.copier-assignment-audit span{color:#8795af;font-size:8px;line-height:1.5}
+.copier-workspace-tools>div:last-child{display:flex;gap:7px;flex-wrap:wrap}.copier-import-label{position:relative;overflow:hidden}.copier-import-label input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.copier-assignment-metrics{display:flex;gap:14px;flex-wrap:wrap}.copier-assignment-metrics span{display:grid;gap:3px;text-align:center}.copier-assignment-metrics strong{color:#c8b8ff;font-size:15px}
+.copier-assignment-audit{justify-content:flex-start}.copier-assignment-audit span{flex:1}.copier-assignment-audit button{display:flex;align-items:center;white-space:nowrap}
+.copier-assignment-select{max-width:180px;min-height:29px;padding:5px 7px;border:1px solid var(--cline);border-radius:5px;background:#090f1d;color:#dce5f7;font-size:8px}
+@media(max-width:720px){.copier-workspace-tools,.copier-assignment-overview{align-items:stretch;flex-direction:column}.copier-assignment-audit{align-items:flex-start;flex-direction:column}.copier-assignment-metrics{justify-content:space-between}}

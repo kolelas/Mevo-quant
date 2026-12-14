@@ -1,5 +1,5 @@
 export type WorkspaceProfile = { id: string; name: string; role: 'Source' | 'Destination'; status: 'Ready' | 'Paused' };
-export type WorkspaceAccount = WorkspaceProfile & { venue: string; balance: number };
+export type WorkspaceAccount = WorkspaceProfile & { venue: string; balance: number; connectionProfileId?: string | null };
 export type WorkspaceEvent = { id: string | number; time: string; type: string; detail: string; status: string };
 export type WorkspaceSnapshot = {
   accounts: WorkspaceAccount[];
@@ -34,7 +34,7 @@ export function sanitizeWorkspaceSnapshot(value: unknown, defaults: WorkspaceSna
           (item.status !== 'Ready' && item.status !== 'Paused') || seen.has(item.id)) return [];
       seen.add(item.id);
       return [{ id: item.id, name: item.name.trim(), venue: item.venue, balance: Number(item.balance),
-        role: item.role, status: item.status }];
+        role: item.role, status: item.status, ...(typeof item.connectionProfileId === 'string' && item.connectionProfileId.length <= 100 ? { connectionProfileId: item.connectionProfileId } : {}) }];
     }).slice(0, 50);
   }
   let events = defaults.events;

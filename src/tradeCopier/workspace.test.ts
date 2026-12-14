@@ -63,3 +63,13 @@ test('uses safe defaults for invalid settings and bounds stored collections', ()
   assert.equal(restored.requireReview, true);
   assert.equal(restored.paused, false);
 });
+
+
+test('preserves valid local connection profile assignments and drops malformed values', () => {
+  const restored = sanitizeWorkspaceSnapshot({ accounts: [
+    { ...defaults.accounts[0], connectionProfileId: 'conn-1' },
+    { ...defaults.accounts[1], connectionProfileId: { secret: true } },
+  ] }, defaults);
+  assert.equal(restored.accounts[0].connectionProfileId, 'conn-1');
+  assert.equal(restored.accounts[1].connectionProfileId, undefined);
+});

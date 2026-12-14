@@ -370,3 +370,7 @@
 .mevo-chart-replay-position{min-width:150px}
 .mevo-chart-replay-position input{width:112px;accent-color:#9c65ff;cursor:pointer}
 @media(max-width:720px){.mevo-chart-replay-position{min-width:100%;}.mevo-chart-replay-position input{flex:1;width:auto}.mevo-chart-toolbar-actions{width:100%}}
+
+
+.mevo-chart-synced-crosshair line{stroke:#f2c879;stroke-width:1;stroke-dasharray:4 4;opacity:.9;pointer-events:none}
+.mevo-chart-synced-crosshair circle{fill:#f2c879;stroke:#091323;stroke-width:2;pointer-events:none}

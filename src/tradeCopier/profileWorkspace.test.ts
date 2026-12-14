@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createImportedDestinationMapping, evaluateProfileAssignment, sanitizeConnectionWorkspaceBackup } from './profileWorkspace';
+import { createConnectionWorkspaceBackup, createImportedDestinationMapping, evaluateProfileAssignment, sanitizeConnectionWorkspaceBackup } from './profileWorkspace';
 import type { ConnectionProfile } from './connectionProfiles';
 
 const profile: ConnectionProfile = { id:'p1', name:'MT5 Demo', adapterId:'mt5-demo', environment:'DEMO', symbolLabels:{EURUSD:'EURUSD.DEMO'}, createdAt:'2026-12-14T10:00:00.000Z', updatedAt:'2026-12-14T10:00:00.000Z' };
@@ -72,4 +72,28 @@ test('imported destination mappings start disabled and exclude source profiles',
     { id: 'dest-1', role: 'Destination' },
     { id: 'dest-2', role: 'Destination' },
   ]), { 'dest-1': false, 'dest-2': false });
+});
+
+
+test('builds a sanitized backup that survives a JSON export/import round-trip', () => {
+  const accountWithUnexpectedFields = { ...account, secret: 'must-not-export', endpoint: 'https://private.invalid' };
+  const backup = createConnectionWorkspaceBackup(
+    [accountWithUnexpectedFields as typeof account],
+    [profile],
+    '2026-12-14T12:00:00.000Z',
+  );
+  assert.equal(backup.version, 1);
+  assert.equal(backup.exportedAt, '2026-12-14T12:00:00.000Z');
+  assert.equal('secret' in backup.accounts[0], false);
+  assert.equal('endpoint' in backup.accounts[0], false);
+  const serialized = JSON.stringify(backup);
+  assert.equal(serialized.includes('must-not-export'), false);
+  assert.equal(serialized.includes('private.invalid'), false);
+  const restored = sanitizeConnectionWorkspaceBackup(JSON.parse(serialized));
+  assert.ok(restored);
+  assert.deepEqual(restored.accounts, [{
+    id: account.id, name: account.name, role: account.role, status: account.status,
+    venue: account.venue, balance: account.balance, connectionProfileId: account.connectionProfileId,
+  }]);
+  assert.deepEqual(restored.connectionProfiles, [profile]);
 });

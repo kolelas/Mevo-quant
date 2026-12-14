@@ -24,9 +24,7 @@ const REQUIRED_DEDICATED_PRODUCT_ROUTES = [
   '/products/quant-lab',
   '/products/strategy-lab',
   '/products/trade-copier/pro',
-  '/products/screeners/stocks',
-  '/products/screeners/crypto',
-  '/products/screeners/forex',
+  '/products/market-screeners',
   '/products/expert-advisors/directional',
   '/products/expert-advisors/grid',
   '/products/indicators',
@@ -36,7 +34,7 @@ const REQUIRED_DEDICATED_PRODUCT_ROUTES = [
 
 test('PRODUCTS defines all 11 dedicated MEVO QUANT product pages with unique URLs and complete content sections', () => {
   const canonicalPaths = PRODUCTS.map((p) => p.canonicalPath);
-  assert.equal(PRODUCTS.length, 11);
+  assert.equal(PRODUCTS.length, 9);
   assert.equal(new Set(canonicalPaths).size, 11);
 
   for (const requiredPath of REQUIRED_DEDICATED_PRODUCT_ROUTES) {
@@ -79,15 +77,16 @@ test('Mevo Trade-Copier Pro is the only copier product', () => {
   assert.equal(PRODUCTS.some((product) => /starter|institutional/i.test(product.slug)), false);
 });
 
-test('Stock, Crypto, and Forex Screeners resolve independently with domain-specific metrics', () => {
-  const stocks = getProductByCanonicalPath(PRODUCTS, '/products/screeners/stocks');
-  const crypto = getProductByCanonicalPath(PRODUCTS, '/products/screeners/crypto');
-  const forex = getProductByCanonicalPath(PRODUCTS, '/products/screeners/forex');
-
-  assert.ok(stocks && crypto && forex);
-  assert.ok(stocks.highlights.join(' ').toLowerCase().includes('relative volume'));
-  assert.ok(crypto.highlights.join(' ').toLowerCase().includes('24/7'));
-  assert.ok(forex.highlights.join(' ').toLowerCase().includes('currency strength'));
+test('Mevo Market Screener is one unified cross-market product', () => {
+  const screener = getProductByCanonicalPath(PRODUCTS, '/products/market-screeners');
+  assert.ok(screener);
+  assert.equal(screener.slug, 'market-screener');
+  assert.equal(screener.name, 'Mevo Market Screener');
+  assert.equal(screener.integrationEntryPath, '/screeners');
+  assert.ok(screener.highlights.join(' ').toLowerCase().includes('combined universe'));
+  for (const oldPath of ['/products/screeners/stocks', '/products/screeners/crypto', '/products/screeners/forex']) {
+    assert.deepEqual(resolveProductRoute(PRODUCTS, PRODUCT_FAMILIES, oldPath, LEGACY_PRODUCT_ROUTE_REDIRECTS), {kind:'redirect',to:'/products/market-screeners'});
+  }
 });
 
 test('Directional EA and Grid EA resolve separately with distinct risk profiles', () => {
@@ -135,18 +134,8 @@ test('Product family overview pages resolve for remaining multi-product families
     { kind: 'redirect', to: '/products/trade-copier/pro' }
   );
 
-  const screenerFamily = resolveProductRoute(PRODUCTS, PRODUCT_FAMILIES, '/products/market-screeners');
-  assert.equal(screenerFamily.kind, 'family');
-  if (screenerFamily.kind === 'family') {
-    assert.deepEqual(
-      screenerFamily.members.map((m) => m.canonicalPath),
-      [
-        '/products/screeners/stocks',
-        '/products/screeners/crypto',
-        '/products/screeners/forex',
-      ]
-    );
-  }
+  const screenerRoute = resolveProductRoute(PRODUCTS, PRODUCT_FAMILIES, '/products/market-screeners');
+  assert.equal(screenerRoute.kind, 'product');
 
   const eaFamily = resolveProductRoute(PRODUCTS, PRODUCT_FAMILIES, '/products/expert-advisors');
   assert.equal(eaFamily.kind, 'family');
@@ -202,13 +191,13 @@ test('getProductBySlug, getProductCanonicalPath, and getRelatedProducts handle s
   }
 });
 
-test('filterProducts and summarizeCatalogueCounts accurately reflect all 11 products', () => {
+test('filterProducts and summarizeCatalogueCounts accurately reflect all 9 products', () => {
   const summary = summarizeCatalogueCounts(PRODUCTS);
-  assert.equal(summary.total, 11);
+  assert.equal(summary.total, 9);
   assert.equal(summary.available, 0);
-  assert.equal(summary.inDevelopment, 6);
+  assert.equal(summary.inDevelopment, 4);
   assert.equal(summary.comingSoon, 5);
-  for (const slug of ['screener-stocks', 'screener-crypto', 'screener-forex']) {
+  for (const slug of ['market-screener']) {
     const screener = PRODUCTS.find((product) => product.slug === slug);
     assert.equal(screener?.status, 'In Development');
     assert.equal(screener?.integrationEntryPath, '/screeners');

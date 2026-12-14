@@ -21,3 +21,20 @@ export function serializeScreeningCsv(rows:ScreeningRow[]):string{
  const records=rows.map(r=>[quote(r.symbol),quote(r.name),quote(r.market),r.price,r.changePct,r.liquidityUsd,r.relativeVolume,r.atrPct,r.rsi,r.spreadBps,r.strengthScore,r.correlationBtc,r.sessionRangePct,quote('SYNTHETIC DEMO')].join(','));
  return [headers.map(quote).join(','),...records].join('\r\n');
 }
+
+
+export type ScreeningScoreFactor='momentum'|'liquidity'|'activity'|'stability'|'spread';
+export type ScreeningScoreWeights=Record<ScreeningScoreFactor,number>;
+export interface ScreeningScoreBreakdown{score:number;components:Record<ScreeningScoreFactor,number>}
+export const DEFAULT_SCREENING_SCORE_WEIGHTS:ScreeningScoreWeights={momentum:25,liquidity:25,activity:20,stability:15,spread:15};
+function normalizeMetric(values:number[],invert=false):number[]{
+ const min=Math.min(...values),max=Math.max(...values);
+ if(!Number.isFinite(min)||!Number.isFinite(max)||max===min)return values.map(()=>50);
+ return values.map(v=>{const n=(v-min)/(max-min);return (invert?1-n:n)*100;});
+}
+/** Descriptive 0–100 composite relative to the supplied synthetic comparison universe. */
+export function calculateScreeningScores(rows:ScreeningRow[],weights:ScreeningScoreWeights=DEFAULT_SCREENING_SCORE_WEIGHTS):Map<string,ScreeningScoreBreakdown>{
+ const metrics:Record<ScreeningScoreFactor,number[]>={momentum:normalizeMetric(rows.map(r=>r.changePct)),liquidity:normalizeMetric(rows.map(r=>Math.log1p(Math.max(0,r.liquidityUsd)))),activity:normalizeMetric(rows.map(r=>r.relativeVolume)),stability:normalizeMetric(rows.map(r=>r.atrPct),true),spread:normalizeMetric(rows.map(r=>r.spreadBps),true)};
+ const total=Object.values(weights).reduce((sum,value)=>sum+Math.max(0,Number.isFinite(value)?value:0),0);
+ return new Map(rows.map((row,index)=>{const components=Object.fromEntries((Object.keys(metrics) as ScreeningScoreFactor[]).map(key=>[key,metrics[key][index]])) as Record<ScreeningScoreFactor,number>;const score=total?Object.keys(components).reduce((sum,key)=>{const factor=key as ScreeningScoreFactor;return sum+components[factor]*Math.max(0,Number.isFinite(weights[factor])?weights[factor]:0)/total;},0):50;return[row.symbol,{score:Number(score.toFixed(1)),components}];}));
+}

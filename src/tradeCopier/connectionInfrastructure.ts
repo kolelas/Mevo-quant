@@ -1,6 +1,6 @@
 export type ConnectionProviderId = 'mt5-demo' | 'ctrader-demo' | 'sandbox';
 export type OfflineConnectionCheck = {
-  id: string;
+    id: 'LOCAL-CHECK-' + adapter.id + '-' + checkedAt.getTime(),
   providerId: ConnectionProviderId;
   providerLabel: string;
   checkedAt: string;
@@ -30,7 +30,7 @@ export function runOfflineConnectionCheck(providerId: string, checkedAt = new Da
   const adapter = OFFLINE_CONNECTION_ADAPTERS.find(item => item.id === providerId);
   if (!adapter) throw new Error('Unknown offline adapter.');
   return {
-    id: \`LOCAL-CHECK-\${adapter.id}-\${checkedAt.getTime()}\`,
+    id: 'LOCAL-CHECK-' + adapter.id + '-' + checkedAt.getTime(),
     providerId: adapter.id,
     providerLabel: adapter.label,
     checkedAt: checkedAt.toISOString(),

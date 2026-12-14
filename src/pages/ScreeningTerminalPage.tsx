@@ -23,12 +23,12 @@ export function ScreeningTerminalPage(){
  const[rule,setRule]=useState<CustomRule>({field:'changePct',operator:'gte',value:0}),[ruleEnabled,setRuleEnabled]=useState(false),[selectedSymbol,setSelectedSymbol]=useState<string|null>(null);
  const[scoreWeights,setScoreWeights]=useState<ScreeningScoreWeights>(DEFAULT_SCREENING_SCORE_WEIGHTS),[comparedSymbols,setComparedSymbols]=useState<string[]>([]);
  const active=ASSETS.find(a=>a.id===assetClass)!;
- const moverRows=useMemo(()=>[...scopedUniverse].sort((a,b)=>b.changePct-a.changePct),[scopedUniverse]);
  const workspaceItems:{id:typeof workspaceView;label:string;icon:string}[]=[{id:'overview',label:'Overview',icon:'OV'},{id:'screener',label:'Screener',icon:'SC'},{id:'heatmap',label:'Heatmap',icon:'HM'},{id:'movers',label:'Market movers',icon:'MV'},{id:'watchlists',label:'Watchlists',icon:'WL'},{id:'saved',label:'Saved screens',icon:'SS'}];
  useEffect(()=>{try{localStorage.setItem('mevo-screening-watchlist-v1',JSON.stringify(watchlist));}catch{}},[watchlist]);
  useEffect(()=>{try{localStorage.setItem('mevo-screening-presets-v1',JSON.stringify(presets));}catch{}},[presets]);
  useEffect(()=>{setCurrentPage(1);},[assetClass,filters,watchOnly,rule,ruleEnabled,sortBy,direction,pageSize]);
  const scopedUniverse=useMemo(()=>selectUniverse(universe,assetClass),[universe,assetClass]);
+ const moverRows=useMemo(()=>[...scopedUniverse].sort((a,b)=>b.changePct-a.changePct),[scopedUniverse]);
  const scoreMap=useMemo(()=>calculateScreeningScores(scopedUniverse,scoreWeights),[scopedUniverse,scoreWeights]);
  const scoreFactors:{key:ScreeningScoreFactor;label:string;hint:string}[]=[{key:'momentum',label:'Momentum',hint:'Higher synthetic percentage change'},{key:'liquidity',label:'Liquidity',hint:'Higher relative liquidity'},{key:'activity',label:'Activity',hint:'Higher relative volume'},{key:'stability',label:'Stability',hint:'Lower synthetic ATR volatility'},{key:'spread',label:'Spread efficiency',hint:'Lower synthetic spread'}];
  const compareRows=comparedSymbols.map(symbol=>scopedUniverse.find(row=>row.symbol===symbol)).filter((row):row is typeof scopedUniverse[number]=>!!row);

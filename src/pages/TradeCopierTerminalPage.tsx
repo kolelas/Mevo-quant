@@ -8,7 +8,7 @@ import { runLocalSimulation, type SimulationResult } from '../tradeCopier/simula
 import { buildRoutingPreview, type PreviewDirection, type PreviewSession } from '../tradeCopier/routingPreview';
 import { OFFLINE_CONNECTION_ADAPTERS, runOfflineConnectionCheck, sanitizeOfflineConnectionChecks, type OfflineConnectionCheck } from '../tradeCopier/connectionInfrastructure';
 import { formatConnectionProfileMappings, sanitizeConnectionProfiles, validateConnectionProfileDraft, type ConnectionProfile } from '../tradeCopier/connectionProfiles';
-import { createImportedDestinationMapping, evaluateProfileAssignment, sanitizeConnectionWorkspaceBackup } from '../tradeCopier/profileWorkspace';
+import { createConnectionWorkspaceBackup, createImportedDestinationMapping, evaluateProfileAssignment, sanitizeConnectionWorkspaceBackup } from '../tradeCopier/profileWorkspace';
 
 type Section = 'overview' | 'accounts' | 'routing' | 'connections' | 'simulation' | 'controls' | 'monitoring' | 'history' | 'settings';
 type Account = WorkspaceAccount;
@@ -196,8 +196,7 @@ export function TradeCopierTerminalPage() {
     addEvent('Profile assignment', profile ? (account?.name ?? accountId) + ' assigned to local profile ' + profile.name + '.' : (account?.name ?? accountId) + ' unassigned from its local provider profile.');
   };
   const exportConnectionWorkspace = () => {
-    const safeAccounts = accounts.map(({ id, name, role, status, venue, balance, connectionProfileId }) => ({ id, name, role, status, venue, balance, connectionProfileId: connectionProfileId ?? null }));
-    const payload = { version: 1, exportedAt: new Date().toISOString(), accounts: safeAccounts, connectionProfiles };
+    const payload = createConnectionWorkspaceBackup(accounts, connectionProfiles);
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement('a');

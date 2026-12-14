@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Activity, ArrowLeft, ArrowLeftRight, Bell, BookOpen, Check, ChevronRight, CircleHelp, Clock3, Cpu, Gauge, GitBranch, LayoutDashboard, Plus, Radio, RefreshCw, Search, Settings2, ShieldCheck, SlidersHorizontal, Trash2, Users, X } from 'lucide-react';
 import './trade-copier-terminal.css';
 import { removeDestinationMapping, updateDestinationMapping } from '../tradeCopier/routing';
+import { validateWorkspace } from '../tradeCopier/workspace';
 
 type Section = 'overview' | 'accounts' | 'routing' | 'controls' | 'monitoring' | 'history' | 'settings';
 type Account = { id: string; name: string; role: 'Source' | 'Destination'; venue: string; balance: number; status: 'Ready' | 'Paused' };
@@ -80,14 +81,7 @@ export function TradeCopierTerminalPage() {
   const destinations = accounts.filter(a => a.role === 'Destination');
   const filteredEvents = useMemo(() => events.filter(e => (e.type + ' ' + e.detail + ' ' + e.status).toLowerCase().includes(search.toLowerCase())), [events, search]);
   const validate = () => {
-    const errors: string[] = [];
-    const readySources = accounts.filter(a => a.role === 'Source' && a.status === 'Ready');
-    const readyDestinations = destinations.filter(a => a.status === 'Ready');
-    if (!readySources.length) errors.push('Add or enable at least one ready source profile.');
-    if (!destinations.length) errors.push('Add at least one destination profile.');
-    if (destinations.length > maxProfiles) errors.push('Destination count exceeds the configured profile cap.');
-    if (!readyDestinations.some(a => mapping[a.id])) errors.push('Enable at least one ready destination in the routing preview.');
-    if (!Number.isFinite(dailyLimit) || dailyLimit < 0.1 || dailyLimit > 5) errors.push('Daily limit must be between 0.1% and 5%.');
+    const errors = validateWorkspace({ profiles: accounts, mapping, maxDestinations: maxProfiles, dailyLimit });
     addEvent('Validation', errors.length ? errors.join(' ') : 'All local configuration checks passed.', errors.length ? 'REVIEW' : 'PASS');
   };
   const addAccount = () => {

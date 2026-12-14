@@ -179,3 +179,14 @@
 .screening-dashboard-widget>header button[title="Remove widget"]{border-color:#e17d8a55;color:#f0a7b0}
 .screening-dashboard-widget-options label small{color:#73c9eb;font-size:7px;font-weight:800}
 @media(max-width:760px){.screening-dashboard-widget.widget-size-wide{grid-column:auto}.screening-dashboard-toolbar{width:100%}.screening-dashboard-toolbar>label{flex:1}}
+
+/* Saved dashboard layout profiles */
+.screening-dashboard-profile-bar{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin:0 14px 10px;padding:10px;border:1px solid #8b9ec72b;border-radius:7px;background:#0a1220}
+.screening-dashboard-profile-bar label{display:flex;align-items:center;gap:6px;color:#9eb1ce;font-size:8px;font-weight:800}
+.screening-dashboard-profile-bar select,.screening-dashboard-profile-bar input{min-width:0;max-width:210px;padding:7px 9px;border:1px solid #8b9ec744;border-radius:6px;background:#080f1d;color:#dce9fc;font-size:9px}
+.screening-dashboard-profile-bar input{flex:1}
+.screening-dashboard-profile-bar button{min-height:29px;padding:0 9px;border:1px solid #5fc8ff40;border-radius:6px;background:linear-gradient(110deg,#5fc8ff18,#8d79ff18);color:#bde7ff;font-size:8px;font-weight:800;cursor:pointer}
+.screening-dashboard-profile-bar button:disabled{opacity:.35;cursor:not-allowed}
+.screening-dashboard-profile-bar button.screening-dashboard-delete-layout{border-color:#e17d8a55;color:#f0a7b0;background:#9e39431a}
+.screening-dashboard-profile-bar>small{color:#778ba9;font-size:8px}
+@media(max-width:600px){.screening-dashboard-profile-bar>*{flex:1 1 100%;max-width:none!important}.screening-dashboard-profile-bar input,.screening-dashboard-profile-bar select{width:100%;max-width:none}}

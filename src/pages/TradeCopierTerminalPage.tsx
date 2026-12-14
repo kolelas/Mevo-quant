@@ -72,7 +72,6 @@ export function TradeCopierTerminalPage() {
   const [previewAliases, setPreviewAliases] = useState<Record<string, string>>({});
   const [previewDirection, setPreviewDirection] = useState<PreviewDirection>('Any');
   const [previewSession, setPreviewSession] = useState<PreviewSession>('Any');
-  const routingPreview = useMemo(() => buildRoutingPreview({ sourceSymbol: previewSymbol, sampleDirection: 'Long', sampleSession: 'London', directionFilter: previewDirection, sessionFilter: previewSession, aliases: previewAliases, destinations: destinations.map(account => ({ id: account.id, name: account.name, status: account.status, enabled: mapping[account.id] ?? false })) }), [previewSymbol, previewAliases, previewDirection, previewSession, destinations, mapping]);
 
   useEffect(() => {
     try {
@@ -88,6 +87,7 @@ export function TradeCopierTerminalPage() {
   };
   const readyCount = accounts.filter(a => a.status === 'Ready').length;
   const destinations = accounts.filter(a => a.role === 'Destination');
+  const routingPreview = useMemo(() => buildRoutingPreview({ sourceSymbol: previewSymbol, sampleDirection: 'Long', sampleSession: 'London', directionFilter: previewDirection, sessionFilter: previewSession, aliases: previewAliases, destinations: destinations.map(account => ({ id: account.id, name: account.name, status: account.status, enabled: mapping[account.id] ?? false })) }), [previewSymbol, previewAliases, previewDirection, previewSession, destinations, mapping]);
   const filteredEvents = useMemo(() => events.filter(e => (e.type + ' ' + e.detail + ' ' + e.status).toLowerCase().includes(search.toLowerCase())), [events, search]);
   const runSampleSimulation = () => {
     const result = runLocalSimulation({ profiles: accounts, mapping, paused, requireReview, maxDestinations: maxProfiles });

@@ -15,3 +15,13 @@
 .copier-sim-empty span{color:#8492ac;font-size:8px;text-align:center}
 .copier-sim-intro .copier-button{flex:none}
 @media(max-width:720px){.copier-simulation-launch,.copier-sim-intro{align-items:stretch;flex-direction:column}.copier-sim-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Account profile editor */
+.copier-edit-form{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:14px;border-bottom:1px solid var(--cline);background:linear-gradient(120deg,#17162e,#10192b)}
+.copier-edit-title{grid-column:1/-1;display:flex;align-items:baseline;gap:10px}.copier-edit-title b{color:#f0edff;font-size:10px}.copier-edit-title span{color:#8795af;font-size:8px}
+.copier-edit-form label{display:grid;gap:6px;color:#aebbd2;font-size:8px}
+.copier-edit-form input,.copier-edit-form select{width:100%;min-width:0;min-height:33px;padding:0 9px;border:1px solid var(--cline);border-radius:6px;background:#090f1d;color:#e6ecfb;font-size:9px}
+.copier-edit-actions{grid-column:1/-1;display:flex;gap:7px;justify-content:flex-end}
+.copier-account-actions{white-space:nowrap}.copier-account-actions .copier-text-button{display:inline-flex;align-items:center;gap:4px}
+@media(max-width:850px){.copier-edit-form{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.copier-edit-form{grid-template-columns:1fr}.copier-edit-title,.copier-edit-actions{grid-column:1}}

@@ -26,10 +26,10 @@ export default function App() {
             <Route path="/" element={<HomePage />} />
             <Route path="/products" element={<ProductsPage />} />
             <Route path="/charting/news" element={<ChartingNewsCalendarPage />} />
-            <Route path="/screeners" element={<Navigate to="/screeners/all" replace />} />
+            <Route path="/screeners" element={<ScreeningTerminalPage />} />
             <Route path="/trade-copier" element={<Navigate to="/products/trade-copier/pro" replace />} />
             <Route path="/products/trade-copier/pro" element={<TradeCopierTerminalPage />} />
-            <Route path="/screeners/:assetClass" element={<ScreeningTerminalPage />} />
+            <Route path="/screeners/:assetClass" element={<Navigate to="/screeners" replace />} />
             <Route path="/charting" element={<ChartingWorkspacePage />} />
             <Route path="/products/*" element={<ProductDetailPage />} />
             <Route path="/quant-lab" element={<QuantLabPage />} />

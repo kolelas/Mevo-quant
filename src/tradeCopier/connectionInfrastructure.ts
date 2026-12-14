@@ -1,6 +1,6 @@
 export type ConnectionProviderId = 'mt5-demo' | 'ctrader-demo' | 'sandbox';
 export type OfflineConnectionCheck = {
-    id: 'LOCAL-CHECK-' + adapter.id + '-' + checkedAt.getTime(),
+  id: string;
   providerId: ConnectionProviderId;
   providerLabel: string;
   checkedAt: string;

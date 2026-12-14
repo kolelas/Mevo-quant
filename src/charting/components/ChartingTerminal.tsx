@@ -413,7 +413,7 @@ function ChartPanel({ symbol, timeframe, studies: panelStudies, indicatorSetting
     const indicatorOutputs = Object.fromEntries(INDICATOR_CATALOG.filter((item) => panelStudies.includes(item.id as Study) && item.status === 'available').map((item) => [item.id, calculateIndicator(item.id, bars, { ...item.defaults, ...(indicatorParameters[item.id] ?? {}), ...(item.id === 'rsi' ? { period: indicatorSettings.rsiPeriod } : {}), ...(item.id === 'macd' ? { fast: indicatorSettings.macdFast, slow: indicatorSettings.macdSlow, signal: indicatorSettings.macdSignal } : {}) })]));
     const instanceOutputs = Object.fromEntries(indicatorInstances.map((instance) => [instance.id, calculateIndicator(instance.indicatorId, bars, { ...(INDICATOR_CATALOG.find((item) => item.id === instance.indicatorId)?.defaults ?? {}), ...instance.params })]));
     return { ema, sma, middle, deviation, vwap, rsi, macd, signal, histogram, macdScale, indicatorOutputs, instanceOutputs };
-  }, [bars, indicatorSettings, indicatorParameters, studies, indicatorInstances]);
+  }, [bars, indicatorSettings, indicatorParameters, panelStudies, indicatorInstances]);
 
   const plot = useMemo(() => {
     if (!bars.length) return null;
@@ -444,7 +444,7 @@ function ChartPanel({ symbol, timeframe, studies: panelStudies, indicatorSetting
     const y = (value: number) => top + (high - value) / (high - low) * (height - top - bottom);
     const points = (values: (number | null)[]) => values.map((value, i) => value === null || i < start || i >= end ? '' : x(i) + ',' + y(value)).filter(Boolean).join(' ');
     return { width, height, left, right, top, bottom, low, high, xStep, x, y, points, start, end, count, last: visibleBars[visibleBars.length - 1] };
-  }, [bars, visibleRange, metrics, studies, indicatorInstances]);
+  }, [bars, visibleRange, metrics, panelStudies, indicatorInstances]);
 
   const volumeProfile = useMemo(() => plot ? buildVolumeAtPriceProfile(bars.slice(plot.start, plot.end), 24) : [], [bars, plot]);
   const synchronizedBarIndex = synchronizedTime === null || !bars.length ? -1 : bars.reduce((best, bar, index) => Math.abs(bar.time - synchronizedTime) < Math.abs(bars[best].time - synchronizedTime) ? index : best, 0);

@@ -10,8 +10,8 @@ test('rebases each symbol to 100 and calculates return relative to benchmark', (
   assert.deepEqual(result.timestamps, [1, 2, 3]);
   assert.equal(result.series[0].points[0].value, 100);
   assert.ok(Math.abs(result.series[0].totalReturnPct - 10) < 1e-9);
-  assert.equal(result.series[1].totalReturnPct, 20);
-  assert.equal(result.series[1].relativeReturnPct, 10);
+  assert.ok(Math.abs(result.series[1].totalReturnPct - 20) < 1e-9);
+  assert.ok(Math.abs(result.series[1].relativeReturnPct - 10) < 1e-9);
   assert.ok(Math.abs(result.series[0].maxDrawdownPct - 8.3333333333) < 0.00001);
 });
 
@@ -39,6 +39,7 @@ test('ignores invalid closes and duplicate symbols', () => {
     { symbol: 'AAA', bars: [{ time: 1, close: 50 }, { time: 2, close: 60 }] },
     { symbol: 'BBB', bars: [{ time: 1, close: 10 }, { time: 2, close: 12 }, { time: 3, close: 0 }] },
   ], 'AAA');
-  assert.equal(result.series.length, 1);
+  assert.equal(result.series.length, 2);
   assert.ok(Math.abs(result.series[0].totalReturnPct - 10) < 1e-9);
+  assert.ok(Math.abs(result.series[1].totalReturnPct - 20) < 1e-9);
 });

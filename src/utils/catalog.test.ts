@@ -37,7 +37,7 @@ const REQUIRED_DEDICATED_PRODUCT_ROUTES = [
 test('PRODUCTS defines all 11 dedicated MEVO QUANT product pages with unique URLs and complete content sections', () => {
   const canonicalPaths = PRODUCTS.map((p) => p.canonicalPath);
   assert.equal(PRODUCTS.length, 11);
-  assert.equal(new Set(canonicalPaths).size, 13);
+  assert.equal(new Set(canonicalPaths).size, 11);
 
   for (const requiredPath of REQUIRED_DEDICATED_PRODUCT_ROUTES) {
     assert.ok(

@@ -51,9 +51,7 @@ export function ProductsPage() {
                 MEVO QUANT Ecosystem Products &amp; Editions
               </h1>
               <p className="mt-4 text-base text-slate-600 leading-relaxed">
-                Every platform, Trade Copier tier, asset-class Market Screener, Expert Advisor
-                architecture, indicator suite, and signal channel has its own dedicated URL and
-                detailed product page.
+                Every MEVO product has a clearly designated page. The Trade Copier is offered as one unified product: Mevo Trade-Copier Pro.
               </p>
             </div>
 

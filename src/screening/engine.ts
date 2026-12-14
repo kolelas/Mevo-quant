@@ -38,3 +38,6 @@ export function calculateScreeningScores(rows:ScreeningRow[],weights:ScreeningSc
  const total=Object.values(weights).reduce((sum,value)=>sum+Math.max(0,Number.isFinite(value)?value:0),0);
  return new Map(rows.map((row,index)=>{const components=Object.fromEntries((Object.keys(metrics) as ScreeningScoreFactor[]).map(key=>[key,metrics[key][index]])) as Record<ScreeningScoreFactor,number>;const score=total?Object.keys(components).reduce((sum,key)=>{const factor=key as ScreeningScoreFactor;return sum+components[factor]*Math.max(0,Number.isFinite(weights[factor])?weights[factor]:0)/total;},0):50;return[row.symbol,{score:Number(score.toFixed(1)),components}];}));
 }
+
+/** Return a bounded page slice without mutating the source result set. */
+export function paginateScreeningRows<T>(rows:T[],page:number,pageSize:number):T[]{const safeSize=Math.max(1,Math.min(500,Math.floor(pageSize)||1));const safePage=Math.max(1,Math.floor(page)||1);const start=(safePage-1)*safeSize;return rows.slice(start,start+safeSize);}
